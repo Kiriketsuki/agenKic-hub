@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kimemory/event/problem.close",
+  "title": "KIMemory event problem.close",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "eid",
+    "ts",
+    "host",
+    "op",
+    "actor",
+    "account",
+    "repo",
+    "problem",
+    "reason"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "eid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*\\.E-[0-9A-HJKMNP-TV-Z]{16}$"
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "op": {
+      "const": "problem.close"
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account": {
+      "enum": [
+        "personal",
+        "aurrigo"
+      ]
+    },
+    "repo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "problem": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*\\.P-[0-9A-HJKMNP-TV-Z]{16}$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

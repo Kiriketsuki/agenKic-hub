@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kimemory/event/problem.open",
+  "title": "KIMemory event problem.open",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "eid",
+    "ts",
+    "host",
+    "op",
+    "actor",
+    "account",
+    "repo",
+    "id",
+    "name",
+    "opened_round"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "eid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*\\.E-[0-9A-HJKMNP-TV-Z]{16}$"
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "op": {
+      "const": "problem.open"
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account": {
+      "enum": [
+        "personal",
+        "aurrigo"
+      ]
+    },
+    "repo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*\\.P-[0-9A-HJKMNP-TV-Z]{16}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "slug": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "opened_round": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "frontmatter"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "frontmatter": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
