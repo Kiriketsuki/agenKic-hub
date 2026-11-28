@@ -2,7 +2,8 @@ name: CI
 
 # Runs the tests the repo already has. The kilint job runs its pytest suite.
 # The workflows job runs every smoke test and checks the syntax of every
-# workflow script. The skills job checks the SKILL.md frontmatter.
+# workflow script. The skills job checks the SKILL.md frontmatter. The harness
+# job runs the hook adapter tests and the setup tests.
 
 on:
   pull_request:
@@ -13,6 +14,25 @@ permissions:
   contents: read
 
 jobs:
+  harness-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the hook adapter tests
+        run: |
+          pip install pytest
+          python -m pytest -q harnesses/codex/hooks/tests harnesses/antigravity/hooks/tests
+      - name: Run the setup tests
+        run: |
+          for f in setup/tests/*.test.sh; do
+            echo "::group::$f"
+            bash "$f"
+            echo "::endgroup::"
+          done
+
   kilint-tests:
     runs-on: ubuntu-latest
     steps:

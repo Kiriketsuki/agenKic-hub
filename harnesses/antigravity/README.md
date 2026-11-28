@@ -13,4 +13,6 @@ Install:
 1. Link the adapter: `ln -s <hub>/harnesses/antigravity/hooks/agy-hook-adapter.py ~/.local/bin/agy-hook-adapter`
 2. Copy `hooks.example.json` to `~/.gemini/config/hooks.json`, or merge its entry into the existing file.
 
-The adapter fails open. On any error it prints `{}` and exits 0.
+The adapter fails open. On any error, including bytes that are not UTF-8, it prints
+`{}` and exits 0. The target gets 15 seconds, inside the 20 second hook timeout.
+Tests: `python -m pytest harnesses/antigravity/hooks/tests`.

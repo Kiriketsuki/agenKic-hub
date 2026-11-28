@@ -255,7 +255,15 @@ class HookAdapterTests(unittest.TestCase):
         self.assertIn("missing.sh", result.stderr)
 
     def test_real_python_checker_receives_native_patch_paths(self) -> None:
-        checker = HOOKS.parents[1] / "claude-code/hooks/python-syntax-check.sh"
+        # The hub keeps the checker in harnesses/claude-code/hooks. The vault keeps
+        # it in Agents/Claude/hooks. Use whichever layout this copy sits in.
+        candidates = [
+            HOOKS.parents[1] / "claude-code/hooks/python-syntax-check.sh",
+            HOOKS.parents[1] / "Claude/hooks/python-syntax-check.sh",
+        ]
+        checker = next((c for c in candidates if c.is_file()), None)
+        if checker is None:
+            self.skipTest("python-syntax-check.sh is not in a known layout")
         (self.root / "bad.py").write_text("def broken(:\n")
         (self.root / "good.py").write_text("value = 1\n")
         result = subprocess.run(

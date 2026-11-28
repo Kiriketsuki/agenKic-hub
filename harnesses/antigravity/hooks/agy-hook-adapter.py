@@ -4,10 +4,14 @@
 Usage: agy-hook-adapter.py EVENT TARGET
 
 agy sends a camelCase JSON payload on stdin and expects one JSON object on
-stdout. For SessionStart and PreInvocation, the adapter wraps plain target
-stdout as an injectSteps system message. A target that already prints a JSON
-object passes through. The adapter fails open: on any error it prints {} and
-exits 0, so a broken hook never blocks a session. Reference:
+stdout. For SessionStart, PreInvocation and PostInvocation, the adapter wraps
+plain target stdout as an injectSteps system message. A target that already
+prints a JSON object passes through.
+
+The adapter fails open. On any error, including bytes that are not UTF-8, it
+prints {} and exits 0, so a broken hook never blocks a session. The target
+gets 15 seconds, so the adapter ends inside the 20 second timeout that the
+example hooks.json gives it. Reference:
 antigravity-cli/builtin/skills/agy-customizations/docs/hooks.md.
 """
 
@@ -17,7 +21,7 @@ import sys
 from pathlib import Path
 
 INJECT_EVENTS = {"SessionStart", "PreInvocation", "PostInvocation"}
-TIMEOUT_SECONDS = 20
+TIMEOUT_SECONDS = 15
 
 
 def wrap(event: str, stdout: str) -> dict:
@@ -36,23 +40,32 @@ def wrap(event: str, stdout: str) -> dict:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
-def main() -> int:
-    if len(sys.argv) != 3:
+def run(argv: list[str]) -> dict:
+    if len(argv) != 3:
         print("usage: agy-hook-adapter.py EVENT TARGET", file=sys.stderr)
-        print("{}")
-        return 0
-    event, target = sys.argv[1], str(Path(sys.argv[2]).expanduser())
-    payload = sys.stdin.read()
+        return {}
+    event, target = argv[1], str(Path(argv[2]).expanduser())
+    payload = sys.stdin.buffer.read()
+    done = subprocess.run(["bash", target], input=payload, capture_output=True,
+                          timeout=TIMEOUT_SECONDS)
+    stderr = done.stderr.decode("utf-8", errors="replace").rstrip()
+    if stderr:
+        print(stderr, file=sys.stderr)
+    if done.returncode != 0:
+        return {}
+    return wrap(event, done.stdout.decode("utf-8", errors="replace"))
+
+
+def main() -> int:
     try:
-        done = subprocess.run(["bash", target], input=payload, text=True,
-                              capture_output=True, timeout=TIMEOUT_SECONDS)
-    except (OSError, subprocess.SubprocessError) as error:
-        print(f"agy hook adapter: {error}", file=sys.stderr)
+        result = run(sys.argv)
+    except Exception as error:  # noqa: BLE001 - the adapter must fail open
+        print(f"agy hook adapter: {type(error).__name__}: {error}", file=sys.stderr)
+        result = {}
+    try:
+        print(json.dumps(result))
+    except Exception:  # noqa: BLE001
         print("{}")
-        return 0
-    if done.stderr.strip():
-        print(done.stderr.rstrip(), file=sys.stderr)
-    print(json.dumps(wrap(event, done.stdout) if done.returncode == 0 else {}))
     return 0
 
 

@@ -17,3 +17,7 @@ parses non-empty hook stdout as JSON, so the wrappers convert plain-text output.
 The adapter sets `CODEX_VAULT_ROOT` from the environment, or from the first parent
 directory that holds `000-System`. Codex skips a new hook until you trust it with
 `/hooks` in the Codex TUI.
+
+`setup.sh` installs these files into `~/.codex/hooks/`, without `tests/`. It skips the
+component when `~/.codex` or `~/.codex/hooks` is a link, so it never writes into the
+tree a link points at. Pass `--force` to write through the link.
