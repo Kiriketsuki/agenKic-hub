@@ -383,18 +383,59 @@ run_component() {
         done
         [ "$found" = 1 ] || log "  nothing to link in $source"
     else
-        # install type: copy or render every file except README.md.
-        local f rel any=0
+        # install type: copy or render every file except README.md, tests and caches.
+        local f rel any=0 files link
+        files="$(installable_files "$src_dir")"
+        if link="$(first_link_under "$tgt_dir" "$src_dir" "$files")"; then
+            if [ "$FORCE" = 1 ]; then
+                log "  --force: writing through the link $link"
+            else
+                log "  target resolves elsewhere, skipped. Use --force: $link -> $(readlink "$link")"
+                return
+            fi
+        fi
         while IFS= read -r f; do
             [ -n "$f" ] || continue
             any=1
             rel="${f#"$src_dir"/}"
             install_file "$f" "$tgt_dir/$rel"
         done <<EOF
-$(find "$src_dir" -type f ! -name README.md 2>/dev/null)
+$files
 EOF
         [ "$any" = 1 ] || log "  nothing installable yet (scaffold), skipped"
     fi
+}
+
+# Print the files an install component copies: all files except README.md,
+# anything under a tests/ directory, and Python caches.
+installable_files() {
+    find "$1" -type f ! -name README.md ! -path '*/tests/*' ! -path '*/__pycache__/*' \
+        ! -name '*.pyc' 2>/dev/null
+}
+
+# Print the first symbolic link among the target dir and the directories that
+# the component writes under it. Return 1 when no such link exists.
+# A write through a linked directory lands in another tree, such as a vault
+# that ~/.codex/hooks links into, and its backups land there too.
+first_link_under() {
+    local base="$1" src="$2" files="$3" f rel dir part
+    if [ -L "$base" ]; then printf '%s' "$base"; return 0; fi
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        rel="$(dirname "${f#"$src"/}")"
+        [ "$rel" = "." ] && continue
+        dir="$base"
+        while IFS= read -r part; do
+            [ -n "$part" ] || continue
+            dir="$dir/$part"
+            if [ -L "$dir" ]; then printf '%s' "$dir"; return 0; fi
+        done <<PARTS
+$(printf '%s\n' "$rel" | tr '/' '\n')
+PARTS
+    done <<FILES
+$files
+FILES
+    return 1
 }
 
 list_components() {

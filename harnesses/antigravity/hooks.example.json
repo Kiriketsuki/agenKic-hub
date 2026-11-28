@@ -1,0 +1,11 @@
+{
+  "kimemory-index": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/bin/agy-hook-adapter SessionStart ~/.local/bin/sim-hook",
+        "timeout": 20
+      }
+    ]
+  }
+}

@@ -8,13 +8,15 @@ notes. The setup scripts symlink or copy these into place.
 |:---|:---|:---|
 | Claude Code | `claude-code/` | `~/.claude/` |
 | Codex CLI | `codex/` | `~/.codex/` |
+| Antigravity (agy) | `antigravity/` | `~/.gemini/config/` |
 | OpenCode | `opencode/` | `~/.config/opencode/` |
 | Pi | `pi/` | see its README |
 | Hermes | `hermes/` | see its README |
 
 ## Status
 
-`claude-code/` is the primary harness. The other directories are scaffolds: each README
+`claude-code/` is the primary harness. `codex/hooks/` and `antigravity/hooks/` hold
+ported hook adapters. The other directories are scaffolds: each README
 documents which files belong there and where they install. Real configs land when
 maintainers port and sanitize them.
 
