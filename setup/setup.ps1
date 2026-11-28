@@ -1,12 +1,14 @@
 # agentic-hub installer for Windows PowerShell 5.1+ and PowerShell 7.
-# Usage: .\setup.ps1 [-Profile answers.yml] [-DryRun]
+# Usage: .\setup.ps1 [-Profile answers.yml] [-DryRun] [-Force]
 [CmdletBinding()]
 param(
     # Named AnswersFile because $Profile is a PowerShell automatic variable.
     # The Profile alias keeps the documented -Profile flag working.
     [Alias("Profile")]
     [string]$AnswersFile = "",
-    [switch]$DryRun
+    [switch]$DryRun,
+    # Write an install component even when its target runs through a link.
+    [switch]$Force
 )
 $ErrorActionPreference = "Stop"
 
@@ -132,6 +134,26 @@ function Install-File([string]$Src, [string]$Dst, [hashtable]$Answers) {
     }
 }
 
+# Return the first link (symbolic link or junction) among the target dir and the
+# directories a component writes under it, or $null. A write through a linked
+# directory lands in another tree, and Backup-IfReal leaves its backups there.
+function Find-LinkUnder([string]$Base, [string]$SrcDir, $Files) {
+    $item = Get-Item -LiteralPath $Base -Force -ErrorAction SilentlyContinue
+    if ($item -and $item.LinkType) { return $Base }
+    foreach ($f in $Files) {
+        $rel = Split-Path -Parent ($f.FullName.Substring($SrcDir.Length).TrimStart('\', '/'))
+        if (-not $rel) { continue }
+        $dir = $Base
+        foreach ($part in ($rel -split '[\\/]')) {
+            if (-not $part) { continue }
+            $dir = Join-Path $dir $part
+            $item = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
+            if ($item -and $item.LinkType) { return $dir }
+        }
+    }
+    return $null
+}
+
 function Run-Component([string]$ConfPath, [hashtable]$Answers) {
     $m = Read-FlatFile $ConfPath "="
     $srcDir = Join-Path $RepoDir $m.source
@@ -156,10 +178,23 @@ function Run-Component([string]$ConfPath, [hashtable]$Answers) {
             Make-Link $child.FullName (Join-Path $tgtDir $child.Name)
         }
     } else {
+        # Copy every file except README.md, anything under tests/, and Python caches.
         $files = Get-ChildItem -LiteralPath $srcDir -Recurse -File |
-            Where-Object { $_.Name -ne "README.md" }
+            Where-Object {
+                $_.Name -ne "README.md" -and $_.Extension -ne ".pyc" -and
+                $_.FullName -notmatch '[\\/](tests|__pycache__)[\\/]'
+            }
         if (-not $files) {
             Write-Host "  nothing installable yet (scaffold), skipped"; return
+        }
+        $link = Find-LinkUnder $tgtDir $srcDir $files
+        if ($link) {
+            if ($Force) {
+                Write-Host "  -Force: writing through the link $link"
+            } else {
+                Write-Host "  target resolves elsewhere, skipped. Use -Force: $link"
+                return
+            }
         }
         foreach ($f in $files) {
             $rel = $f.FullName.Substring($srcDir.Length).TrimStart('\', '/')
