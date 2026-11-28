@@ -56,7 +56,7 @@ name, or `*`).
 | attempt `fixed`, `missed`, `passed`, `total` | On `attempt.observe` |
 | attempt `round` | The date or session label of the attempt. There are no RSI rounds |
 | attempt `sample` | Optional label of the candidate, empty by default |
-| attempt `accepted` | True for an edit that was applied |
+| attempt `accepted` | True when the agent applied the edit |
 | attempt `backfilled` | True for an attempt rebuilt from an old feedback memory |
 | `next_id`, `carried_from` | Not used. IDs are machine-prefixed and need no counter |
 
