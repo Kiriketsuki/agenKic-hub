@@ -14,8 +14,10 @@ have FTS5.
 |:---|:---|
 | `events.jsonl`, `events-0002.jsonl`, ... | Git truth. Append-only JSONL segments |
 | `.gitattributes` | `events*.jsonl merge=union` |
-| `kimemory.db` | Gitignored SQLite index, FTS5 with bm25. Rebuilt from the segments |
-| `.kimemory.lock` | Gitignored flock file. Every writer takes it |
+| `kimemory.db` | Gitignored SQLite index, FTS5 with bm25. Built from the segments |
+| `kimemory.db-state` | Gitignored. The saved fold state and the bytes read per segment |
+| `kimemory.db-lock` | Gitignored flock file for the index writer |
+| `.kimemory.lock` | Gitignored flock file. Every event writer takes it |
 | `eval/failure-queries.json` | Optional. Retrieval queries that the user writes |
 
 Rules for the event log:
@@ -27,8 +29,14 @@ Rules for the event log:
   `kiwork-arch.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
 - A writer never renames a segment. At 50 MB (`SIM_ROTATE_BYTES`) it starts the next
   segment. Two clones that start the same new segment still merge with the union driver.
-- The index folds events in `(ts, eid)` order and drops duplicate `eid` values. So any
-  line order from a union merge gives the same content hash.
+- The index drops duplicate `eid` values. An event that names a record that does not
+  exist yet waits until that record appears. When two events compete, the smaller
+  `(ts, eid)` wins. So any line order from a union merge, and clock skew between
+  machines, give the same content hash.
+- The index reads only new bytes. It rebuilds in full only when a segment changed before
+  the saved offset, for example after a union merge.
+- The hook reads at most 4 MB of new log (`SIM_HOOK_BUDGET_BYTES`). For more, it shows
+  the old index with an "index stale" warning and updates the index in the background.
 
 ## Event ops
 
@@ -61,8 +69,11 @@ name, or `*`).
 | `next_id`, `carried_from` | Not used. IDs are machine-prefixed and need no counter |
 
 KIMemory adds `author`, `judge` and `evidence`. An attempt with no observation is
-pending. The fold ignores an observation whose judge equals the author and reports
-it as an anomaly. `sim rebuild --check` lists anomalies and broken lines.
+pending. The CLI and the fold apply one gate (`lib/kimemory/gate.py`). They drop
+format characters, NFKC-normalize, lowercase, and compare the part before `@`. The
+fold refuses an observation with a blank judge or blank evidence. It also refuses a
+judge who is the author. It reports each refusal as an anomaly. `sim rebuild --check` lists anomalies and
+broken lines.
 
 ## Commands
 

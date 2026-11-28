@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 
-from . import index, report, schema, scope, store
+from . import gate, index, report, schema, scope, store
 
 USAGE_EXIT = 2
 
@@ -47,7 +47,7 @@ def search(con, query: str, account: str, repo: str, all_scopes: bool = False,
     where = where.replace("account", "r.account").replace("repo IN", "r.repo IN")
     kind_sql = "AND r.kind = ?" if kind else ""
     sql = f"""SELECT r.id, r.kind, r.type, r.name, r.repo, r.status, bm25(records_fts) AS score
-              FROM records_fts JOIN records r ON r.id = records_fts.id
+              FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
               WHERE records_fts MATCH ? AND {where} {kind_sql}
               ORDER BY score LIMIT ?"""
     args = [_fts_query(query), *params, *([kind] if kind else []), limit]
@@ -134,10 +134,9 @@ def cmd_observe(args, con) -> int:
     attempt = con.execute("SELECT * FROM attempts WHERE id = ?", (args.attempt,)).fetchone()
     if attempt is None:
         return _fail(f"no attempt {args.attempt}")
-    if not args.evidence.strip():
-        return _fail("refused: an observed outcome needs evidence")
-    if args.judge.strip().lower() == attempt["author"].strip().lower():
-        return _fail(f"refused: judge {args.judge!r} is the author of {args.attempt}")
+    reason = gate.refusal(attempt["author"], args.judge, args.evidence)
+    if reason:
+        return _fail(f"refused: {reason}")
     if attempt["observation"]:
         return _fail(f"refused: {args.attempt} already has an observation")
     _write(_event(args, "attempt.observe", attempt=args.attempt, judge=args.judge,

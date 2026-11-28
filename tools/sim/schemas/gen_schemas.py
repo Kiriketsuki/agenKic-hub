@@ -14,10 +14,13 @@ ULID = r"[0-9A-HJKMNP-TV-Z]{16}"
 
 
 def rid(letter: str) -> dict:
-    return {"type": "string", "pattern": rf"^{HOST}\.{letter}-{ULID}$"}
+    return {"type": "string", "pattern": rf"^{HOST}\.{letter}-{ULID}\Z"}
 
 
 TEXT = {"type": "string", "minLength": 1}
+# Non-blank: at least one character that is not whitespace. The fold also drops
+# format characters before it checks a judge or evidence (see lib/kimemory/gate.py).
+NONBLANK = {"type": "string", "minLength": 1, "pattern": r"\S"}
 OPT_TEXT = {"type": "string"}
 STR_LIST = {"type": "array", "items": TEXT}
 COUNT = {"type": "integer", "minimum": 0}
@@ -28,7 +31,7 @@ SOURCE = {
     "required": ["path", "sha256", "frontmatter"],
     "properties": {
         "path": TEXT,
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "sha256": {"type": "string", "pattern": r"^[0-9a-f]{64}\Z"},
         "frontmatter": OPT_TEXT,
         "key": TEXT,
     },
@@ -39,9 +42,9 @@ ENVELOPE = {
     "eid": rid("E"),
     "ts": {
         "type": "string",
-        "pattern": r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$",
+        "pattern": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z\Z",
     },
-    "host": {"type": "string", "pattern": rf"^{HOST}$"},
+    "host": {"type": "string", "pattern": rf"^{HOST}\Z"},
     "op": None,
     "actor": TEXT,
     "account": {"enum": ["personal", "aurrigo"]},
@@ -80,7 +83,7 @@ OPS = {
         {
             "id": rid("A"),
             "problem": rid("P"),
-            "author": TEXT,
+            "author": NONBLANK,
             "round": TEXT,
             "sample": OPT_TEXT,
             "accepted": {"type": "boolean"},
@@ -96,8 +99,8 @@ OPS = {
     "attempt.observe": (
         {
             "attempt": rid("A"),
-            "judge": TEXT,
-            "evidence": TEXT,
+            "judge": NONBLANK,
+            "evidence": NONBLANK,
             "fixed": STR_LIST,
             "missed": STR_LIST,
             "passed": COUNT,

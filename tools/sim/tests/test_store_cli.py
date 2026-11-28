@@ -59,7 +59,7 @@ def test_fold_flags_self_judged_observation(root):
              fixed=[], missed=[], passed=0, total=0)
     store.append([p, a, obs], root)
     result = index.rebuild(root)
-    assert any("judge equals author" in x for x in result["anomalies"])
+    assert any("is the author" in x for x in result["anomalies"])
 
 
 def run(*argv):

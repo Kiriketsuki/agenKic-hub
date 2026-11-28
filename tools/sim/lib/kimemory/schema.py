@@ -8,9 +8,11 @@ the reference jsonschema library on accept and reject cases.
 
 import json
 import re
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 ANNOTATIONS = {"$schema", "$id", "title", "description"}
 KEYWORDS = {
@@ -90,9 +92,17 @@ def _object_errors(value: dict, schema: dict, path: str) -> list[str]:
 
 
 def validate(event: dict) -> None:
-    """Raise SchemaError when the event does not match the schema for its op."""
+    """Raise SchemaError when the event does not match the schema for its op.
+
+    The ts pattern checks the shape only. This function also parses ts, so a
+    date such as month 13 fails.
+    """
     if not isinstance(event, dict) or not isinstance(event.get("op"), str):
         raise SchemaError("event must be an object with a string 'op'")
     problems = errors(event, load(event["op"]))
     if problems:
         raise SchemaError("; ".join(problems))
+    try:
+        datetime.strptime(event["ts"], TS_FORMAT)
+    except ValueError as error:
+        raise SchemaError(f"$.ts: not a real time: {error}") from None

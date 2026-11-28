@@ -142,27 +142,51 @@ def _missing_newline(path: Path) -> bool:
         return handle.read(1) != b"\n"
 
 
-def read_events(root: Path | None = None) -> tuple[list[dict], list[str]]:
-    """Return (events, broken) across all segments.
+def parse_lines(data: bytes, name: str, first_line: int = 1) -> tuple[list[dict], list[str]]:
+    """Parse complete JSONL lines. Return (events, broken).
 
     Broken lists each line that does not parse or fails its schema, as
-    'segment:line: reason'. Duplicate event IDs collapse to one event.
+    'segment:line: reason'.
+    """
+    events, broken = [], []
+    for number, raw in enumerate(data.split(b"\n"), first_line):
+        if not raw.strip():
+            continue
+        try:
+            event = json.loads(raw.decode("utf-8"))
+            schema.validate(event)
+        except (ValueError, schema.SchemaError) as error:
+            broken.append(f"{name}:{number}: {str(error)[:200]}")
+            continue
+        events.append(event)
+    return events, broken
+
+
+def read_tail(path: Path, offset: int) -> tuple[bytes, int]:
+    """Return the complete lines after offset, and the offset after them.
+
+    A last line with no newline is not complete. It stays for the next read.
+    """
+    with open(path, "rb") as handle:
+        handle.seek(offset)
+        data = handle.read()
+    cut = data.rfind(b"\n") + 1
+    return data[:cut], offset + cut
+
+
+def read_events(root: Path | None = None) -> tuple[list[dict], list[str]]:
+    """Return (events, broken) across all segments, in (ts, eid) order.
+
+    Duplicate event IDs collapse to one event.
     """
     events: dict[str, dict] = {}
     broken: list[str] = []
     for seg in segments(root):
-        with open(seg, "rb") as handle:
-            for number, raw in enumerate(handle, 1):
-                if not raw.strip():
-                    continue
-                where = f"{seg.name}:{number}"
-                try:
-                    event = json.loads(raw.decode("utf-8"))
-                    schema.validate(event)
-                except (ValueError, schema.SchemaError) as error:
-                    broken.append(f"{where}: {str(error)[:200]}")
-                    continue
-                events.setdefault(event["eid"], event)
+        data = seg.read_bytes()
+        found, bad = parse_lines(data, seg.name)
+        broken += bad
+        for event in found:
+            events.setdefault(event["eid"], event)
     ordered = sorted(events.values(), key=lambda e: (e["ts"], e["eid"]))
     return ordered, broken
 

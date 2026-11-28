@@ -14,6 +14,9 @@ import time
 from . import index, report, scope, store
 
 FETCH_EVERY_SECONDS = 3600
+# The hook reads at most this many new log bytes before it shows the old index.
+BUDGET_BYTES = int(os.environ.get("SIM_HOOK_BUDGET_BYTES", str(4 * 1024 * 1024)))
+LOCK_WAIT_SECONDS = 1.0
 
 
 def parse_payload(raw: str) -> dict:
@@ -53,6 +56,31 @@ def background_fetch(root) -> None:
         pass
 
 
+def background_update(root) -> None:
+    """Finish the index update in a detached process, so the next session is fresh."""
+    lib = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+            "from kimemory import index; index.update()")
+    try:
+        subprocess.Popen([sys.executable, "-I", "-c", code, lib],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True,
+                         env={**os.environ, "KIMEMORY_DIR": str(root)})
+    except OSError:
+        pass
+
+
+def refresh(root) -> str:
+    """Update the index within the hook budget. Return the index mode."""
+    try:
+        mode = index.update(root, budget_bytes=BUDGET_BYTES, lock_wait=LOCK_WAIT_SECONDS)
+    except index.Busy:
+        mode = "stale" if index.db_path(root).exists() else "missing"
+    if mode in ("stale", "missing"):
+        background_update(root)
+    return mode
+
+
 def main() -> int:
     data = parse_payload(sys.stdin.read())
     cwd = payload_cwd(data)
@@ -64,9 +92,15 @@ def main() -> int:
         print(f"{report.MARKER} store missing at {root}. Clone Kiriketsuki/KIMemory there.")
         return 0
     account, repo = scope.account(cwd), scope.repo(cwd)
-    con = index.open_index(root)
+    mode = refresh(root)
+    if mode == "missing":
+        print(f"{report.MARKER} account={account} repo={repo}: the index is building in "
+              "the background. Run `sim read` in a minute.")
+        return 0
+    con = index.connect(root)
     try:
-        print(report.build(con, account, repo, root, report.hub_root()))
+        print(report.build(con, account, repo, root, report.hub_root(),
+                           stale=mode == "stale"))
     finally:
         con.close()
     background_fetch(root)

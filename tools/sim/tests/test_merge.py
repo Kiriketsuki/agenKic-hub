@@ -23,7 +23,7 @@ def make_base(tmp_path):
     base.mkdir()
     git(base, "init", "-q", "-b", "main")
     (base / ".gitattributes").write_text("events*.jsonl merge=union\n")
-    (base / ".gitignore").write_text("kimemory.db\n.kimemory.lock\n")
+    (base / ".gitignore").write_text("kimemory.db\nkimemory.db-*\n.kimemory.lock\n")
     store.append([fact("shared"), problem("shared problem")], base)
     git(base, "add", "-A")
     git(base, "commit", "-q", "-m", "base")

@@ -76,7 +76,7 @@ def git_warning(label: str, path: Path, local_changes: bool) -> str | None:
 
 
 def build(con, account: str, repo: str, store_root: Path, hub_root: Path | None,
-          max_chars: int = MAX_CHARS) -> str:
+          max_chars: int = MAX_CHARS, stale: bool = False) -> str:
     problems = open_problems(con, account, repo)
     waiting = pending(con, account, repo)
     oldest = _age(waiting[0]["created"]) if waiting else "-"
@@ -86,6 +86,9 @@ def build(con, account: str, repo: str, store_root: Path, hub_root: Path | None,
         "Before a skill, hook or rule edit: `sim cite <id>` or `sim cite --new`, then "
         "`sim predict`. On a failure: `sim search <words>`. Detail: `sim show <id>`.",
     ]
+    if stale:
+        head.append("WARNING KIMemory: index stale. New events are not shown yet. "
+                    "A background update is running.")
     for label, path, local in (("KIMemory", store_root, True), ("agenKic-hub", hub_root, False)):
         warning = git_warning(label, path, local) if path else None
         if warning:
