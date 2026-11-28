@@ -10,18 +10,21 @@ prints a JSON object passes through.
 
 The adapter fails open. On any error, including bytes that are not UTF-8, it
 prints {} and exits 0, so a broken hook never blocks a session. The target
-gets 15 seconds, so the adapter ends inside the 20 second timeout that the
-example hooks.json gives it. Reference:
+gets 15 seconds (AGY_HOOK_TIMEOUT), so the adapter ends inside the 20 second
+timeout that the example hooks.json gives it. On a timeout the adapter kills
+the target's whole process group. Reference:
 antigravity-cli/builtin/skills/agy-customizations/docs/hooks.md.
 """
 
 import json
+import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
 
 INJECT_EVENTS = {"SessionStart", "PreInvocation", "PostInvocation"}
-TIMEOUT_SECONDS = 15
+TIMEOUT_SECONDS = float(os.environ.get("AGY_HOOK_TIMEOUT", "15"))
 
 
 def wrap(event: str, stdout: str) -> dict:
@@ -46,14 +49,30 @@ def run(argv: list[str]) -> dict:
         return {}
     event, target = argv[1], str(Path(argv[2]).expanduser())
     payload = sys.stdin.buffer.read()
-    done = subprocess.run(["bash", target], input=payload, capture_output=True,
-                          timeout=TIMEOUT_SECONDS)
-    stderr = done.stderr.decode("utf-8", errors="replace").rstrip()
+    # A new session makes the target the leader of its own process group, so a
+    # timeout can kill the target and every process it started.
+    proc = subprocess.Popen(["bash", target], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, start_new_session=True)
+    try:
+        out, err = proc.communicate(payload, timeout=TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        kill_group(proc)
+        print(f"agy hook adapter: {target} ran over {TIMEOUT_SECONDS} s, killed", file=sys.stderr)
+        return {}
+    stderr = err.decode("utf-8", errors="replace").rstrip()
     if stderr:
         print(stderr, file=sys.stderr)
-    if done.returncode != 0:
+    if proc.returncode != 0:
         return {}
-    return wrap(event, done.stdout.decode("utf-8", errors="replace"))
+    return wrap(event, out.decode("utf-8", errors="replace"))
+
+
+def kill_group(proc: subprocess.Popen) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.communicate()
 
 
 def main() -> int:

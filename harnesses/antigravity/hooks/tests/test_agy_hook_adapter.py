@@ -1,8 +1,10 @@
 """agy-hook-adapter.py: wrap plain output, pass JSON through, fail open."""
 
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -62,3 +64,16 @@ def test_wrong_arguments_give_empty_object():
     done = subprocess.run([sys.executable, str(ADAPTER)], input=b"", capture_output=True,
                           timeout=30)
     assert done.returncode == 0 and json.loads(done.stdout) == {}
+
+
+def test_timeout_kills_the_whole_process_group(tmp_path):
+    marker = "40.4141"  # a sleep length that no other process uses
+    target = tmp_path / "hook.sh"
+    target.write_text(f"sleep {marker} &\necho partial\nsleep {marker}\n")
+    env = {**os.environ, "AGY_HOOK_TIMEOUT": "1"}
+    done = subprocess.run([sys.executable, str(ADAPTER), "SessionStart", str(target)],
+                          input=b"{}", capture_output=True, timeout=30, env=env)
+    assert done.returncode == 0 and json.loads(done.stdout) == {}
+    time.sleep(0.3)
+    alive = subprocess.run(["pgrep", "-f", f"sleep {marker}"], capture_output=True, text=True)
+    assert alive.stdout.strip() == ""
