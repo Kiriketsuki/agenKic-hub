@@ -121,3 +121,31 @@ def test_schema_rejects_trailing_newline_and_bad_dates(field, value):
     event[field] = value
     with pytest.raises(schema.SchemaError):
         schema.validate(event)
+
+
+@pytest.mark.parametrize("judge", [
+    "clau͏de",      # combining grapheme joiner, category Mn
+    "claude️",      # variation selector 16
+    "ᅟclaude",      # Hangul choseong filler, category Lo
+    "cla\U000e0100ude",  # variation selector 17
+])
+def test_gate_strips_default_ignorable_from_names(judge):
+    assert "is the author" in gate.refusal("claude@a", judge, "log")
+
+
+@pytest.mark.parametrize("evidence", ["ㅤ", "ﾠ", "ᅠ ͏", "️︎"])
+def test_gate_treats_default_ignorable_evidence_as_blank(evidence):
+    assert gate.refusal("claude@a", "codex@b", evidence) == "the evidence is blank"
+
+
+def test_gate_keeps_confusable_letters_visible_only():
+    # Cyrillic a is a real letter. The gate passes it, and sim show prints both names.
+    assert gate.refusal("claude@a", "clаude", "log") is None
+
+
+def test_cli_refuses_retire_of_unknown_fact(root, capsys):
+    store.append([fact()], root)
+    code = cli.main(["--account", "personal", "--repo", "demo", "fact", "retire",
+                     "test-host.F-0123456789ABCDEF", "--reason", "wrong"])
+    assert code == 2 and "no fact" in capsys.readouterr().err
+    assert len(store.read_events(root)[0]) == 1

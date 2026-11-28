@@ -1,34 +1,59 @@
 """Fold events into the current memory state.
 
-The fold gives the same state for any arrival order of the same events:
+The fold of a sorted event list is the definition of the state:
 
-- An event that names a record which does not exist yet waits in `orphans`.
-  It runs when that record appears. So clock skew between machines, such as an
-  observe stamped earlier than its attempt, loses nothing.
-- When two events compete, the one with the smaller (ts, eid) wins. This holds
-  for repeated observations, and the newest put or retire of a fact wins.
+- Events apply in (ts, eid) order. The index applies a new batch to a saved
+  state only when every new event sorts after the newest event it applied
+  before. Otherwise it folds the whole log again. So the result never depends
+  on the order in which lines arrive.
+- An event that names a record which does not exist yet waits in `orphans`
+  until that record appears. So clock skew between machines, such as an observe
+  stamped earlier than its attempt, loses nothing. A waiting event shows as an
+  anomaly until its record appears.
+- When two observations of one attempt compete, the smaller (ts, eid) wins.
 - An event that breaks a rule the schema cannot express becomes an anomaly.
   The fold skips it. `sim rebuild --check` lists anomalies.
 
-The index applies new events to a saved State, so `apply` must stay
-incremental: it may touch only the records an event names. It marks each
-touched record in `dirty`, and the index rewrites only those rows.
+State holds its records in mappings. The full fold uses dicts. The index uses
+mappings backed by SQLite rows, so an incremental update loads and writes only
+the records that a new event names. `apply` marks each record it touches in
+`dirty`.
 """
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from . import gate
 
 
+class Orphans:
+    """Events that wait for a record, keyed by the missing record ID."""
+
+    def __init__(self):
+        self.waiting: dict[str, list[dict]] = {}
+
+    def add(self, missing: str, event: dict) -> None:
+        self.waiting.setdefault(missing, []).append(event)
+
+    def pop(self, missing: str) -> list[dict]:
+        return self.waiting.pop(missing, [])
+
+    def keys(self) -> list[str]:
+        return list(self.waiting)
+
+    def items(self):
+        return self.waiting.items()
+
+
 @dataclass
 class State:
-    facts: dict = field(default_factory=dict)
-    problems: dict = field(default_factory=dict)
-    attempts: dict = field(default_factory=dict)
+    facts: Any = field(default_factory=dict)
+    problems: Any = field(default_factory=dict)
+    attempts: Any = field(default_factory=dict)
     aliases: dict = field(default_factory=dict)
     anomalies: list = field(default_factory=list)
-    orphans: dict = field(default_factory=dict)
-    seen: set = field(default_factory=set)
+    orphans: Any = field(default_factory=Orphans)
+    seen: Any = field(default_factory=set)
     dirty: set = field(default_factory=set)
 
     def resolve(self, problem_id: str) -> str:
@@ -38,15 +63,10 @@ class State:
             problem_id = self.aliases[problem_id]
         return problem_id
 
-    def all_anomalies(self) -> list[str]:
-        """Return recorded anomalies plus events still waiting for a record."""
-        waiting = [f"{e['eid']}: {e['op']} names unknown record {missing}"
-                   for missing, events in self.orphans.items() for e in events]
-        return sorted(self.anomalies + waiting)
 
-
-def _key(event: dict) -> tuple:
-    return (event["ts"], event["eid"])
+def key(event: dict) -> str:
+    """Return the sort key. ts has a fixed width, so string order is time order."""
+    return f"{event['ts']} {event['eid']}"
 
 
 def _scope(event: dict) -> dict:
@@ -55,14 +75,12 @@ def _scope(event: dict) -> dict:
 
 def _fact_put(state: State, e: dict) -> str | None:
     old = state.facts.get(e["id"])
-    if old and old["last"] > _key(e):
-        return None
     state.facts[e["id"]] = {
         "id": e["id"], "type": e["type"], "name": e["name"],
         "description": e.get("description", ""), "body": e["body"],
         "source": e.get("source"), **_scope(e),
-        "created": min(old["created"], e["ts"]) if old else e["ts"],
-        "updated": e["ts"], "retired": None, "actor": e["actor"], "last": _key(e),
+        "created": old["created"] if old else e["ts"],
+        "updated": e["ts"], "retired": None, "actor": e["actor"],
     }
     state.dirty.add(("fact", e["id"]))
     return None
@@ -72,10 +90,8 @@ def _fact_retire(state: State, e: dict) -> str | None:
     fact = state.facts.get(e["id"])
     if fact is None:
         return e["id"]
-    if fact["last"] < _key(e):
-        state.facts[e["id"]] = {**fact, "retired": e["reason"], "updated": e["ts"],
-                                "last": _key(e)}
-        state.dirty.add(("fact", e["id"]))
+    state.facts[e["id"]] = {**fact, "retired": e["reason"], "updated": e["ts"]}
+    state.dirty.add(("fact", e["id"]))
     return None
 
 
@@ -116,7 +132,7 @@ def _problem_close(state: State, e: dict) -> str | None:
     if problem is None:
         return e["problem"]
     _update_problem(state, problem["id"], status="closed", status_reason=e["reason"],
-                    updated=max(problem["updated"], e["ts"]))
+                    updated=e["ts"])
     return None
 
 
@@ -129,9 +145,9 @@ def _problem_merge(state: State, e: dict) -> str | None:
         state.anomalies.append(f"{e['eid']}: merge of {e['from']} into itself")
         return None
     state.aliases[source] = target
-    _update_problem(state, source, status="merged", status_reason=target,
-                    updated=max(state.problems[source]["updated"], e["ts"]))
+    _update_problem(state, source, status="merged", status_reason=target, updated=e["ts"])
     state.dirty.add(("problem", target))
+    # Only the full fold runs a merge (see the module docstring), so a scan is fine.
     for aid, attempt in state.attempts.items():
         if state.resolve(attempt["problem"]) == target:
             state.dirty.add(("attempt", aid))
@@ -165,10 +181,9 @@ def _attempt_observe(state: State, e: dict) -> str | None:
         return None
     old = attempt["observation"]
     if old is not None:
-        loser = max(_key(old), _key(e))
-        state.anomalies.append(
-            f"{loser[1]}: second observation of {e['attempt']}, ignored")
-        if _key(old) < _key(e):
+        loser = max(key(old), key(e)).split(" ", 1)[1]
+        state.anomalies.append(f"{loser}: second observation of {e['attempt']}, ignored")
+        if key(old) < key(e):
             return None
     keys = ("judge", "evidence", "fixed", "missed", "passed", "total")
     observation = {**{k: e[k] for k in keys}, "ts": e["ts"], "eid": e["eid"]}
@@ -188,17 +203,18 @@ HANDLERS = {
     "attempt.observe": _attempt_observe,
 }
 CREATES = {"fact.put": "id", "problem.open": "id", "attempt.add": "id"}
+# Ops that only the full fold may run, because they touch many records.
+FULL_ONLY = {"problem.merge"}
 
 
 def _run(state: State, event: dict) -> None:
     missing = HANDLERS[event["op"]](state, event)
     if missing is not None:
-        state.orphans.setdefault(missing, []).append(event)
+        state.orphans.add(missing, event)
         return
     created = event.get(CREATES.get(event["op"], ""), None)
     for ident in ([created] if created else []) + _released_by_merge(state, event):
-        waiting = state.orphans.pop(ident, [])
-        for orphan in sorted(waiting, key=_key):
+        for orphan in sorted(state.orphans.pop(ident), key=key):
             _run(state, orphan)
 
 
@@ -206,7 +222,7 @@ def _released_by_merge(state: State, event: dict) -> list[str]:
     """A merge can make an alias name resolve, so release events that wait on it."""
     if event["op"] != "problem.merge":
         return []
-    return [ident for ident in list(state.orphans)
+    return [ident for ident in state.orphans.keys()
             if ident in state.aliases and _problem(state, ident) is not None]
 
 
@@ -220,6 +236,11 @@ def apply(state: State, event: dict) -> None:
 
 def fold(events: list[dict], state: State | None = None) -> State:
     state = state or State()
-    for event in sorted(events, key=_key):
+    for event in sorted(events, key=key):
         apply(state, event)
     return state
+
+
+def waiting_anomalies(orphans) -> list[str]:
+    return [f"{e['eid']}: {e['op']} names unknown record {missing}"
+            for missing, events in orphans.items() for e in events]

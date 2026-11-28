@@ -162,6 +162,9 @@ def cmd_fact(args, con) -> int:
                       description=args.description or "", body=args.body))
         print(fid)
     elif args.action == "retire":
+        row = _row(con, args.id)
+        if row is None or row["kind"] != "fact":
+            return _fail(f"no fact {args.id}. Run `sim fact list` to see fact IDs.")
         _write(_event(args, "fact.retire", id=args.id, reason=args.reason))
         print(f"retired {args.id}")
     else:

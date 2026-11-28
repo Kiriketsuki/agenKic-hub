@@ -3,7 +3,8 @@ name: CI
 # Runs the tests the repo already has. The kilint job runs its pytest suite.
 # The workflows job runs every smoke test and checks the syntax of every
 # workflow script. The skills job checks the SKILL.md frontmatter. The harness
-# job runs the hook adapter tests and the setup tests.
+# job runs the hook adapter tests and the setup tests. The sim job runs the sim
+# tests, with jsonschema for the schema check, and the concurrency stress test.
 
 on:
   pull_request:
@@ -32,6 +33,20 @@ jobs:
             bash "$f"
             echo "::endgroup::"
           done
+
+  sim-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the sim tests
+        run: |
+          pip install pytest jsonschema
+          python -m pytest -q tools/sim/tests
+      - name: Run the sim concurrency stress test
+        run: python tools/sim/tests/stress_concurrency.py 8 500 20
 
   kilint-tests:
     runs-on: ubuntu-latest

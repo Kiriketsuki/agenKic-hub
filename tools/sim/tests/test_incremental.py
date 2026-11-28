@@ -92,6 +92,19 @@ def _hook(root, timeout=8):
     return done, time.monotonic() - started
 
 
+def _is_fresh(root):
+    """Check without the index lock, so the background update keeps running."""
+    con = index._open_saved(root)
+    if con is None:
+        return False
+    try:
+        return index._pending(root, index._segment_rows(con)) == 0
+    except index.NeedFull:
+        return False
+    finally:
+        con.close()
+
+
 def test_hook_at_50k_events_prints_within_timeout(root):
     store.append(batch(5, "seed"), root)
     index.update(root)
@@ -101,9 +114,91 @@ def test_hook_at_50k_events_prints_within_timeout(root):
     assert report.MARKER in done.stdout and "index stale" in done.stdout
     assert took < 8
     deadline = time.monotonic() + 120
-    while index.plan(root, index._load_saved(root))[0] != "fresh":
+    while not _is_fresh(root):
         assert time.monotonic() < deadline, "background update did not finish"
         time.sleep(0.5)
     done, took = _hook(root)
     assert report.MARKER in done.stdout and "stale" not in done.stdout and took < 8
     assert "16671 open problems" in done.stdout.splitlines()[0]
+
+
+def _git(cwd, *args):
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    subprocess.run(["git", "-C", str(cwd), *args], check=True, env=env, capture_output=True)
+
+
+def test_incremental_after_union_merge_pull_equals_rebuild(tmp_path):
+    """Clone B closes P1. Clone A merges P1 into P2, indexes, then pulls B."""
+    origin, a, b = tmp_path / "origin.git", tmp_path / "a", tmp_path / "b"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(a))
+    (a / ".gitattributes").write_text("events*.jsonl merge=union\n")
+    (a / ".gitignore").write_text("kimemory.db\nkimemory.db-*\n.kimemory.lock\n")
+    p1, p2 = problem("first"), problem("second")
+    store.append([p1, p2, attempt(p1["id"])], a)
+    _git(a, "add", "-A")
+    _git(a, "commit", "-q", "-m", "base")
+    _git(a, "push", "-q", "-u", "origin", "main")
+    _git(tmp_path, "clone", "-q", str(origin), str(b))
+    store.append([ev("problem.close", problem=p1["id"], reason="fixed on b")], b)
+    store.append([ev("problem.cite", problem=p1["id"], note="cite on b")], b)
+    _git(b, "commit", "-q", "-am", "close on b")
+    _git(b, "push", "-q")
+    store.append([ev("problem.merge", **{"from": p1["id"], "into": p2["id"]})], a)
+    _git(a, "commit", "-q", "-am", "merge on a")
+    index.update(a)
+    _git(a, "pull", "-q", "--no-rebase", "--no-edit")
+    index.update(a)
+    con = index.connect(a)
+    incremental = index.content_hash(con)
+    status = con.execute("SELECT status FROM records WHERE id = ?", (p2["id"],)).fetchone()[0]
+    con.close()
+    assert incremental == index.rebuild(a)["hash"]
+    assert status == "open"
+
+
+def test_older_event_appended_in_place_forces_full(root):
+    p1, p2 = problem("first"), problem("second")
+    store.append([p1, p2], root)
+    close = ev("problem.close", problem=p1["id"], reason="old close")
+    store.append([ev("problem.merge", **{"from": p1["id"], "into": p2["id"]})], root)
+    index.update(root)
+    with open(root / "events.jsonl", "ab") as handle:  # same inode, older event
+        handle.write(store.encode(close))
+    assert index.update(root) == "full"
+    assert current_hash(root) == index.rebuild(root)["hash"]
+
+
+def test_replaced_file_forces_full(root):
+    store.append(batch(3, "a"), root)
+    index.update(root)
+    seg = root / "events.jsonl"
+    data = seg.read_bytes() + store.encode(fact("new inode"))
+    tmp = root / "events.tmp"
+    tmp.write_bytes(data)
+    os.replace(tmp, seg)
+    assert index.update(root) == "full"
+
+
+def _one_event_cost(root, total):
+    _write_many(root, total)
+    index.update(root, force_full=True)
+    times = []
+    for i in range(5):
+        store.append([fact(f"probe {i}")], root)
+        started = time.monotonic()
+        assert index.update(root) == "incremental"
+        times.append(time.monotonic() - started)
+    return sorted(times)[2]
+
+
+def test_one_event_update_cost_does_not_grow_with_store(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIM_HOST", "test-host")
+    small, large = tmp_path / "small", tmp_path / "large"
+    small.mkdir()
+    large.mkdir()
+    cost_small = _one_event_cost(small, 50_000)
+    cost_large = _one_event_cost(large, 200_000)
+    print(f"one-event update: 50k {cost_small:.3f}s, 200k {cost_large:.3f}s")
+    assert cost_large < 2 * max(cost_small, 0.05)
