@@ -27,28 +27,30 @@ plainly about one such pack: "content is generally OK but need to be less AI wor
 Some pages do both, such as a README with a getting-started section. Use natural-voice
 for the part that teaches and ste-writing for the reference part.
 
-## Step 2: write like a colleague at the next desk
+## Step 2: write peer to peer
 
-Imagine that you explain the tool to a new colleague who sits beside you. You know the
-subject, you respect their time, and you want them to feel able to do it.
+Write the way an experienced colleague briefs another professional. Assume a competent
+reader who is new to this tool, not new to the job. Natural and matter-of-fact, never
+stiff, and never talking down.
 
 1. Get to the point. Start with the thing the reader needs. No warm-up paragraph and no
    "In this section we will explore".
-2. Frame a new term in everyday words first, then use the term. "Every vehicle has one
-   person watching it. We call that spot the vehicle's seat."
-3. Explain the why in plain words when a rule could look arbitrary. "You keep the vehicle
-   for 10 seconds after it leaves, so nothing drops mid-move."
-4. Tell the reader what they can stop worrying about. `You don't have to do anything at
-   the border. The handover happens by itself.` "Try these if you have extra time."
-5. Correct gently. Say what is good about the common approach, then why the better one
-   wins. "Logging the error works, but returning it lets the caller decide."
-6. Use contractions where a person would say them: "you'll", "it's", "don't", "that's".
-7. Vary the sentence length. A short line lands a point. A longer one carries the
+2. Define a new term once, briefly, as a fact. "A domain is a group of stands or belts
+   with one supervisor." Use an analogy only when it adds precision, and state it in one
+   clause.
+3. Explain the why in plain words when a rule could look arbitrary. "The seat stays with
+   the old supervisor for 10 seconds after the vehicle leaves, so nothing drops mid-move."
+4. Describe the system and the role more than the reader. Prefer "The seat moves to the
+   domain supervisor" over "Your seat comes to you". Keep "you" for direct instructions.
+5. Frame optional work as optional, once, without comfort talk. "Optional: these links
+   go deeper." Not "Don't worry, you don't need to memorise this".
+6. Correct by reasoning, not by verdict. Say what the common approach does, then why the
+   better one wins. "Logging the error works, but returning it lets the caller decide."
+7. Use contractions sparingly, where speech would use them.
+8. Vary the sentence length. A short line lands a point. A longer one carries the
    reasoning. Ten short sentences in a row read as a machine.
-8. Use "you" for the reader and "we" for the team or the course. Name the real roles and
-   the real screen labels.
-9. Use a question as a title when the slide answers it: "How do I stop a vehicle?",
-   "What's on the Cockpit?". Keep one grammar for titles across the deck.
+9. Name the real roles and the real screen labels. Keep one grammar for titles across a
+   deck. A question title works when the slide answers it: "How is a vehicle stopped?"
 
 ## Step 3: remove the AI tells
 
@@ -64,6 +66,9 @@ subject, you respect their time, and you want them to feel able to do it.
 | Internal codes | "Block T1.1", "S1-L1", "1 OF 3", issue numbers | Plain section numbers (1.1, 1.2) or nothing |
 | Jargon before meaning | "One person holds each vehicle's seat." | "Every vehicle has one person watching it." |
 | Hollow reassurance | "Rest assured, the system is robust." | Say what the system does, and stop |
+| Talking down | `You don't have to do anything here. The desk handles it.` | "The desk moves the seat at the border." |
+| Explain-like-five framing | `Think of a domain as a patch of the airport.` | "A domain is a group of stands or belts." |
+| Hand-holding asides | `That's it!`, `Don't worry`, `We call that spot` | Cut them |
 
 ## Step 4: keep these limits
 
@@ -83,7 +88,7 @@ Read the text aloud, or imagine it read aloud.
 2. Does any title promise something the body does not deliver?
 3. Did you force a list into exactly three items? Cut it to what is real.
 4. Is any term used before the reader knows what it means?
-5. Does the reader know what they do not need to worry about?
+5. Would a trained professional find any line condescending? Rewrite it as a plain fact.
 6. Any emoji, em dash, en dash, label-colon line or internal code? Remove it.
 
 kilint scores the STE profiles, so it flags contractions in this voice. Do not use a
