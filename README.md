@@ -177,6 +177,7 @@ Feel none of these? Install nothing.
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
 | [security-scan](skills/ops/security-scan/) | Audit Claude Code configuration for security risks with AgentShield |
 | [ste-writing](skills/writing/ste-writing/) | Rewrite AI-flavored prose into a controlled house style |
+| [natural-voice](skills/writing/natural-voice/) | Give guides, decks and lesson material a natural, human voice |
 | [visual-explainer](skills/writing/visual-explainer/) | Self-contained HTML pages that explain systems, diffs, and plans visually |
 
 ## Critique and revision

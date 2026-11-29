@@ -125,7 +125,7 @@ each selection symlinks that group's skills individually into
 |:---|:---|:---|:---|
 | `skills/core/` | `skills-core.conf` | brainstorm, brainstorm-grill, grill-me, feature-spec, implement-spec, merge-next, context-handoff, context-resume, agent-route, model-route | The spec-first loop this tier's capstone runs |
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
-| `skills/writing/` | `skills-writing.conf` | ste-writing, kilint, visual-explainer, cover-letter | The prose house style, and a linter that checks it |
+| `skills/writing/` | `skills-writing.conf` | ste-writing, natural-voice, kilint, visual-explainer, cover-letter | The prose house style, the voice for learning material, and a linter that checks the style |
 | `skills/ops/` | `skills-ops.conf` | repo-hooks, security-scan, croc-send, release-notes-enricher, insights-to-vault | Guard rails and repo maintenance |
 
 Basics needs only `skills-core`. Install the rest as Intermediate and

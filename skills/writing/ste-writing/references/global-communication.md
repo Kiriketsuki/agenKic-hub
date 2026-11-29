@@ -59,6 +59,12 @@ Do not apply STE transformations inside:
 Do not rewrite an existing file only to enforce this policy unless the user asks for
 that rewrite.
 
+## Material that people learn from
+
+User guides, how-to pages, slide decks for an audience, lesson notes, lab sheets and
+homework briefs do not follow this policy. Strict STE reads as robotic there. Use the
+`natural-voice` skill for them.
+
 ## Self-check before every user message
 
 1. Split each sentence that exceeds the selected word limit.

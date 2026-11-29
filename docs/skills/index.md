@@ -33,4 +33,5 @@ Each skill is a directory under `skills/` with a `SKILL.md` that declares its na
 | [rubric-builder](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/rubric-builder/SKILL.md) | Defines concrete scoring anchors, weights, and required evidence. |
 | [security-scan](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/ops/security-scan/SKILL.md) | Audits Claude Code configuration for security vulnerabilities, misconfigurations, and injection risks using AgentShield. |
 | [ste-writing](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/writing/ste-writing/SKILL.md) | Rewrites prose that reads like AI output into a controlled house style, then scores the delta with kilint. |
+| [natural-voice](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/writing/natural-voice/SKILL.md) | Writes guides, decks and lesson material in a natural, human voice, and removes the tells that read as AI written. |
 | [visual-explainer](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/writing/visual-explainer/SKILL.md) | Generates self-contained HTML pages that visually explain systems, code changes, plans, and data. |
