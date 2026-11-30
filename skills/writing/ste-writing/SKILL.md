@@ -14,7 +14,8 @@ Applies to: PR descriptions, READMEs and docs, error messages, docstrings, and p
 comments. Does not apply to: code, identifiers, command syntax, marketing copy, or
 anything that needs a voice. Lecture notes, essays, journals, and personal reflections
 need a voice. Do not rewrite those surfaces unless the user explicitly asks for
-controlled technical prose. See `references/kilint.md`.
+controlled technical prose. See `references/kilint.md`. User guides, slide decks,
+lesson notes and lab sheets use the [natural-voice](../natural-voice/) skill instead.
 
 ## Step 1 -- pick the surface and its profile
 
