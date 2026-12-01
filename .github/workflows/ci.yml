@@ -149,6 +149,40 @@ jobs:
           print(f"Checked {len(paths)} skills, {errors} error(s)")
           sys.exit(1 if errors else 0)
           PY
+      - name: Check every SKILL.md for a dollar sign before a digit
+        # The Claude Code skill loader reads $0, $1 and the like as argument
+        # placeholders, so a price such as $0.03 turns into the argument text.
+        # Inline code gets the same substitution, so only a fenced block is
+        # exempt. Write a price as USD 0.03.
+        run: |
+          python - <<'PY'
+          import glob
+          import re
+          import sys
+
+          PATTERN = re.compile(r"\$[0-9]")
+          FENCE = re.compile(r"^\s*(```|~~~)")
+
+          errors = 0
+          for path in sorted(glob.glob("skills/*/*/SKILL.md")):
+              fence = None
+              with open(path, encoding="utf-8") as handle:
+                  for number, line in enumerate(handle, 1):
+                      match = FENCE.match(line)
+                      if match:
+                          marker = match.group(1)
+                          if fence is None:
+                              fence = marker
+                          elif fence == marker:
+                              fence = None
+                          continue
+                      if fence is None and PATTERN.search(line):
+                          print(f"::error file={path},line={number}::'$' before a digit is a skill argument placeholder. Write USD instead.")
+                          errors += 1
+
+          print(f"Found {errors} dollar-digit error(s)")
+          sys.exit(1 if errors else 0)
+          PY
 
   internal-text:
     # The hub is public. This job fails when a tracked file or a commit holds
