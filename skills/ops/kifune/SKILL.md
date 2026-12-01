@@ -42,15 +42,36 @@ governor.
 1. Push the branch. The sandbox clones from GitHub, not from the local disk.
    Uncommitted work does not reach it.
 2. Call the kifune MCP tool `boat_up` with `repo` (`owner/name` or a GitHub
-   URL) and `ref` (a branch or a tag, default the default branch). It returns
-   `{sandboxId, environmentId, projectId, projectPath, url}`.
+   URL) and `ref` (a branch or a tag, default the default branch). Also pass
+   `job`: the command that you will run, such as `cargo test --workspace`. It
+   returns `{sandboxId, environmentId, projectId, projectPath, url}`.
 3. Call the T3 Code tool `delegate_task` with `target.environmentId` and
    `target.projectId` from that reply. Put the exact command in the task, for
    example `Run cargo test --workspace and report the failures verbatim.`
 4. Read the result. Report failures with the verbatim output.
-5. Call `boat_down` with the `sandbox_id` when the work is done.
+5. Call `boat_down` with the `sandbox_id` when the work is done. Also pass
+   `outcome`: `pass` when the job passed, `fail` when it failed, or `cancel`
+   when you stopped it.
 
 Run one job per sandbox. For a second unrelated job, call `boat_up` again.
+
+### Job and outcome
+
+kifune records `job` and `outcome` in its stats log. It sorts the job into
+test, build, lint, bench or other. It also picks a label from a fixed list
+of programs and subcommands, such as `cargo test` or `npm run`. A job with
+no known program gets `other`. kifune never stores the job text and never
+copies a word from it.
+
+- Put the command alone in `job`. Do not put env values, tokens or passwords
+  in it.
+- Prefer the MCP `job` input to `kifune up --job`. A CLI argument shows in
+  `ps` and in the shell history.
+- Pass `job` and `outcome` only when the tool lists them. kifune v0.2.1 and
+  earlier do not have them. Their server ignores an extra argument, so it
+  never records the value. A strict client that reads `additionalProperties: false`
+  in the tool schema refuses the call.
+- A sandbox that the reaper deletes gets no outcome.
 
 ## Explicit owners
 
@@ -84,10 +105,10 @@ An owner cannot be in both `allowed_owners` and `explicit_owners`. Run
 
 | Tool | Input | Use |
 |---|---|---|
-| `boat_up` | `repo`, optional `ref`, optional `explicit_reason` | Start and link a sandbox. `explicit_reason` is for an owner in `explicit_owners` |
+| `boat_up` | `repo`, optional `ref`, optional `explicit_reason`, optional `job` | Start and link a sandbox. `explicit_reason` is for an owner in `explicit_owners`. `job` is the command to run |
 | `boat_list` | none | Show sandboxes with state, age, idle time and cost |
 | `boat_exec` | `sandbox_id`, `command`, optional `timeout_seconds` (default 120, max 600) | Run one shell command in the repo directory, for debugging |
-| `boat_down` | `sandbox_id`, or `"all"` | Unlink and delete at once |
+| `boat_down` | `sandbox_id`, or `"all"`, optional `outcome` | Unlink and delete at once. `outcome` is `pass`, `fail` or `cancel` |
 
 Each provider shows these tools under its own MCP prefix. In Claude Code the
 name is `mcp__kifune__boat_up`. In Codex and agy, find the tools by the server
@@ -102,6 +123,14 @@ kifune exec bx_... -- cargo test
 kifune down bx_...
 kifune down all
 kifune up --repo example-org/name --explicit "<the user's words>"
+```
+
+kifune v0.3.0 and later also take `--job` and `--outcome`. Run
+`kifune --help` first. If the help does not list them, leave them out.
+
+```sh
+kifune up --repo owner/name --job "cargo test"
+kifune down bx_... --outcome pass
 ```
 
 ## Setup
