@@ -68,8 +68,8 @@ copies a word from it.
 - Prefer the MCP `job` input to `kifune up --job`. A CLI argument shows in
   `ps` and in the shell history.
 - Pass `job` and `outcome` only when the tool lists them. kifune v0.2.1 and
-  earlier do not have them. Their server ignores an extra argument, so the
-  value is lost. A strict client that reads `additionalProperties: false`
+  earlier do not have them. Their server ignores an extra argument, so it
+  never records the value. A strict client that reads `additionalProperties: false`
   in the tool schema refuses the call.
 - A sandbox that the reaper deletes gets no outcome.
 
