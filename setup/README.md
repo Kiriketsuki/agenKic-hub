@@ -74,6 +74,11 @@ To add a component, add one manifest file. Two types exist:
   does nothing. The harness and statusline components stay in that state
   until their real files move over.
 
+The `skills-*` components link into `~/.claude/skills`. Two more link the ops
+skills for other providers. `skills-ops-codex` links them into `~/.agents/skills`
+for Codex. `skills-ops-agy` links them into `~/.gemini/config/skills` for
+Antigravity (agy).
+
 ## Idempotence and backups
 
 Re-running the installer replaces links it created. The installer removes a

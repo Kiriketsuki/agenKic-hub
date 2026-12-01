@@ -167,6 +167,7 @@ Feel none of these? Install nothing.
 | [goal-writer](skills/core/goal-writer/) | Draft verifiable goals, grill them with your team on a session page, then finalize |
 | [implement-spec](skills/core/implement-spec/) | Implement a written spec task by task |
 | [insights-to-vault](skills/ops/insights-to-vault/) | Archive a Claude Code Insights report into a notes vault |
+| [kifune](skills/ops/kifune/) | Offloads a heavy test or build job to a throwaway boat.dev sandbox linked to T3 Code |
 | [kiconmaker](skills/writing/kiconmaker/) | Designs a consistent custom SVG icon set, renders each icon and its hover motion to check it by eye, and wires the set into the UI |
 | [kilint](skills/writing/kilint/) | Prose linter for the STE house style |
 | [merge-next](skills/core/merge-next/) | Merge the current branch and advance to the next sibling |
