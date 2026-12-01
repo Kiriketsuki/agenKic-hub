@@ -86,12 +86,70 @@ function Ensure-ParentDir([string]$Path) {
     }
 }
 
+# Normalize a Windows path for a compare: backslashes, no trailing separator.
+function Normalize-Path([string]$Path) {
+    return ($Path -replace '/', '\').TrimEnd('\')
+}
+
+# Return the text of a link in directory $Dir that points at $Src.
+# When $Dir is inside a git work tree and $Src is inside the same tree, the text
+# is relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
+# then stays valid on another machine. In every other case the text is $Src.
+# Git prints the physical path of the tree, so a linked $Dir resolves here.
+function Get-LinkText([string]$Src, [string]$Dir) {
+    if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { return $Src }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $Src }
+    # Windows PowerShell 5.1 can turn native stderr into an error under Stop.
+    $ErrorActionPreference = "Continue"
+    $top = git -C $Dir rev-parse --show-toplevel 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $top) { return $Src }
+    $prefix = git -C $Dir rev-parse --show-prefix 2>$null
+    $top = Normalize-Path $top
+    $dirReal = Normalize-Path (Join-Path $top "$prefix")
+    $srcFull = Normalize-Path ([System.IO.Path]::GetFullPath($Src))
+    if (-not $srcFull.StartsWith("$top\", [System.StringComparison]::OrdinalIgnoreCase)) { return $Src }
+    # Windows PowerShell 5.1 has no Path.GetRelativePath, so a Uri computes it.
+    $from = New-Object System.Uri("$dirReal\")
+    $rel = $from.MakeRelativeUri((New-Object System.Uri($srcFull))).ToString()
+    return ([System.Uri]::UnescapeDataString($rel) -replace '/', '\')
+}
+
+# True when the link at $Dst already gives the wanted result for source $Src.
+# A link counts as correct when its text is $Want, or when it is relative like
+# $Want and resolves to $Src. An absolute link inside a tree is then rewritten
+# as relative.
+function Test-LinkCorrect([string]$Src, [string]$Dst, [string]$Want) {
+    $item = Get-Item -LiteralPath $Dst -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.LinkType -ne "SymbolicLink") { return $false }
+    $cur = Normalize-Path ([string]@($item.Target)[0])
+    if ($cur -eq (Normalize-Path $Want)) { return $true }
+    if ([System.IO.Path]::IsPathRooted($cur) -or [System.IO.Path]::IsPathRooted($Want)) { return $false }
+    $resolved = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $Dst) $cur))
+    return ((Normalize-Path $resolved) -eq (Normalize-Path ([System.IO.Path]::GetFullPath($Src))))
+}
+
 # Symlink first. On failure (no Developer Mode, no admin): junction for a
 # directory, plain copy for a file. Print which fallback was used.
+# A relative link uses mklink, because Windows PowerShell 5.1 New-Item needs
+# admin rights and mklink works with Developer Mode. A relative link has no
+# fallback, because a junction is always absolute and a copy adds a real file.
 function Make-Link([string]$Src, [string]$Dst) {
+    $want = Get-LinkText $Src (Split-Path -Parent $Dst)
+    if (Test-LinkCorrect $Src $Dst $want) { Write-Host "  link already correct: $Dst"; return }
     Backup-IfReal $Dst
-    if ($DryRun) { Write-Host "  [dry] link $Dst -> $Src"; return }
+    if ($DryRun) { Write-Host "  [dry] link $Dst -> $want"; return }
     Ensure-ParentDir $Dst
+    if ($want -ne $Src) {
+        $mk = @("/c", "mklink")
+        if (Test-Path -LiteralPath $Src -PathType Container) { $mk += "/D" }
+        $mk += @($Dst, $want)
+        & cmd @mk | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "cannot create the relative link $Dst -> $want. Turn on Developer Mode or use an admin shell"
+        }
+        Write-Host "  link $Dst -> $want"
+        return
+    }
     try {
         New-Item -ItemType SymbolicLink -Path $Dst -Target $Src -ErrorAction Stop | Out-Null
         Write-Host "  link $Dst -> $Src"
