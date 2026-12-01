@@ -115,10 +115,10 @@ a paid plan or a trial.
 
 - boat bills each sandbox per second while it runs. The `sandbox_type` config
   key picks `small`, `default`, `large` or `xlarge`.
-- On 2026-12-01 the `default` type cost about $0.036 per hour, and the range
-  ran from about $0.018 per hour (`small`) to $0.072 per hour (`large`). Check
-  the boat pricing page for current rates. One measured `cargo test` run cost
-  $0.0006.
+- On 2026-12-01 the `default` type cost about USD 0.036 per hour. The range
+  ran from about USD 0.018 per hour (`small`) to USD 0.072 per hour
+  (`large`). Check the boat pricing page for current rates. One measured
+  `cargo test` run cost USD 0.0006.
 - The reaper runs every 60 s inside `kifune mcp`, and once on each
   `kifune reap`. It does not run when no MCP session is open.
 - The reaper deletes a sandbox after `idle_minutes` (default 10) with no T3
