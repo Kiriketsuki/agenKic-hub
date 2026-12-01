@@ -15,18 +15,49 @@ Follow this skill before you create or retitle a T3 Code thread.
 ## Hierarchy
 
 ```text
-You
+Jovian
   CoS
-    Owner: <project>          one per repo or project
+    Owner: <project>          one per project, living in that project
       Owner: <area>           optional
         Orch: <area>
         role threads
 ```
 
-- One project owner per repo or project. If no owner thread exists yet, keep a placeholder for that product and still place new work under it. Do not invent a second owner for the same scope.
-- Area owners are optional. Add one only for a durable sub-stream that can run in parallel, or when the project owner has too much work. There is no thread-count rule for splitting.
+- One project owner per project. The owner thread lives in that project. If no owner thread exists yet, keep a placeholder for that product and still place new work under it. Do not invent a second owner for the same scope.
+- Area owners are optional. Split out an area owner only when an area has more than about five open threads. Never create an empty area.
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
+- CoS handles naming, pinning, snoozing, settling and archiving across all threads.
+- Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
+
+## Standard owner brief
+
+CoS pastes this brief as the opening message of every new `Owner:` thread. CoS fills in the placeholders. Keep the text in sync with the rest of this skill.
+
+```text
+You are Owner: <Project>, the top-level owner of <repo> (T3 project <name>, machine <machine>).
+
+ORGANISATION
+- Hierarchy: Jovian > CoS > project owners (you) > optional area owners > Orch and role threads.
+- One project owner per project, living in that project.
+- Threads live in the T3 project of the repo they change.
+- Split out an area owner only when an area has more than about five open threads. Never create empty areas.
+- CoS handles naming, pinning, snoozing, settling and archiving across all threads.
+
+OWNERSHIP
+- You own this project's direction and its child threads. You coordinate; children do the work.
+- You're accountable for what's open, blocked and shipped in this project.
+- Cross-project work: coordinate with that project's owner. Don't take over their threads.
+
+THREAD NAMING
+- "Owner:" is reserved for project and area owners. Child threads never use it.
+- Child prefixes: Orch (coordinates several threads, short-lived), Build (writes code), Fix (bugs), Plan, Research, Review (PRs or areas), Ops (deploys, infra, CI, chores), Scratch (throwaway experiments).
+- Format: "<Prefix>: <area> · <task>", with issue or PR numbers at the end as #123.
+
+THREAD LIFECYCLE
+- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. CoS settles finished threads.
+- Put anything that needs Jovian on its own line starting "NEEDS YOU:".
+```
 
 ## Owner authority
 
@@ -38,9 +69,11 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 | Answer a worker's question with the recommended option | A production deploy |
 | File a follow-up issue | A real secret |
 | Start a child thread (Build, Fix, Ops, or another role) | A destructive action |
-| Settle a thread that is done | Anything that is costly to reverse |
+| Mark a child thread finished, so that CoS can settle it | Anything that is costly to reverse |
 
-- The owner does not write code. It delegates the code work to child threads.
+- The owner does not write code. It coordinates, and child threads do the work.
+- The owner is accountable for what is open, blocked and shipped in its project.
+- The owner puts anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
 - The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
 - Before a merge, the owner checks that CI passes and that a review ran. A reviewer thread can do the review. The worker's checks plus the owner's own read of the diff also count.
 
@@ -72,20 +105,27 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 
 ## Lifecycle
 
+CoS runs these steps across all threads.
+
 - Pin active owners.
 - Snooze a thread that waits until a set date.
-- Settle only when the work is complete, nothing is pending, and every PR has merged (or there is no PR).
+- A thread is finished when one of these is true:
+  - Its PR has merged.
+  - Its work is complete and nothing is pending.
+  - Jovian or its owner drops it explicitly.
+- Settle finished threads only.
 - Archive stale settled clutter.
 
 ## Checklist: name a new thread
 
 1. Identify the repo or product the work changes. Open the thread in that T3 project.
 2. Find the project owner (`Owner: <project>`). If none exists yet, keep a placeholder and still place the thread under that product. Do not title the new thread `Owner:` unless the new thread is the project or area owner itself.
-3. Add an area owner only if this is a durable sub-stream that can run in parallel, or the project owner has too much work. Do not create an empty area.
+3. Add an area owner only when the area has more than about five open threads. Do not create an empty area.
 4. Pick one prefix from the table. Match the work.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
-7. After the thread exists: pin it if it is an active owner. Snooze it if it waits until a set date.
+7. If the new thread is an `Owner:` thread, CoS pastes the standard owner brief as its opening message.
+8. After the thread exists, CoS pins it if it is an active owner. CoS snoozes it if it waits until a set date.
 
 Examples:
 
@@ -107,9 +147,10 @@ Examples:
 |:---|:---|
 | Title a child thread `Owner: ...` | Use Build, Fix, Orch, or another role prefix |
 | Create a second `Owner:` or a lasting `Orch:` for a scope that already has an owner | Put the new thread under the existing owner |
-| Split an area because of a thread-count rule | Add an area owner only for a durable parallel stream, or overload |
+| Split an area with only a few open threads | Split out an area owner only when the area has more than about five open threads |
 | Leave an empty area | Do not create the area |
 | Put the thread in a starter or notes project | Put it in the T3 project of the repo it changes |
-| Settle a thread with open work or an unmerged PR | Wait until the work is complete and every PR has merged, or there is no PR |
+| Settle a thread with open work or an unmerged PR | Wait until the PR merges, the work completes with nothing pending, or Jovian or the owner drops the thread |
+| An owner takes over another project's threads | Coordinate with that project's owner |
 | An owner asks the user to approve a merge after CI and review pass | Merge with the head pinned, then report |
 | An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
