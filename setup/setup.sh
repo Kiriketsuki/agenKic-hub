@@ -14,6 +14,8 @@ REPO_REAL="$(cd "$REPO_DIR" && pwd -P)"
 DRY_RUN=0
 FORCE=0
 FAILURES=0
+# Names of the components that the link guard skipped, comma separated.
+SKIPPED=""
 PROFILE=""
 trap 'rm -f "$ANSWERS_TMP"' EXIT
 
@@ -391,6 +393,7 @@ run_component() {
                 log "  --force: writing through the link $link"
             else
                 log "  target resolves elsewhere, skipped. Use --force: $link -> $(readlink "$link")"
+                SKIPPED="${SKIPPED:+$SKIPPED, }$name"
                 return
             fi
         fi
@@ -407,10 +410,17 @@ EOF
 }
 
 # Print the files an install component copies: all files except README.md,
-# anything under a tests/ directory, and Python caches.
+# anything under a tests/ directory, and Python caches. The test reads the path
+# relative to the source dir, so a hub that sits under a tests/ dir still installs.
 installable_files() {
-    find "$1" -type f ! -name README.md ! -path '*/tests/*' ! -path '*/__pycache__/*' \
-        ! -name '*.pyc' 2>/dev/null
+    local src="$1" f rel
+    find "$src" -type f 2>/dev/null | while IFS= read -r f; do
+        rel="${f#"$src"/}"
+        case "/$rel" in
+            */README.md|*/tests/*|*/__pycache__/*|*.pyc) continue ;;
+        esac
+        printf '%s\n' "$f"
+    done
 }
 
 # Print the first symbolic link among the target dir and the directories that
@@ -532,6 +542,12 @@ main() {
     if [ "$FAILURES" -gt 0 ]; then
         log "done with $FAILURES failure(s). Read the FAILED lines above."
         exit 1
+    fi
+    if [ -n "$SKIPPED" ]; then
+        local count
+        count="$(printf '%s\n' "$SKIPPED" | tr ',' '\n' | grep -c .)"
+        log "WARNING: $count components skipped, because the target resolves elsewhere: $SKIPPED"
+        log "Rerun with --force to write through the link."
     fi
     log "done."
 }
