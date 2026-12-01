@@ -1,0 +1,141 @@
+---
+name: kifune
+description: >-
+  Use when heavy work should leave the laptop: a full test suite, a race run, a
+  large build, or any job the heavy-job governor would gate. kifune starts a
+  throwaway boat.dev sandbox, links it to T3 Code as an environment, and
+  deletes it when the work stops. Also covers kifune setup, doctor, the CLI,
+  and cleanup. Triggers: "kifune", "/kifune", "boat sandbox", "offload this",
+  "run the tests on boat", "run it remote", "boat_up", "set up kifune".
+---
+
+# kifune
+
+kifune runs one heavy job on a short-lived boat.dev sandbox. The sandbox links
+to T3 Code, so a delegated T3 thread runs there and the laptop keeps its RAM.
+Repo: https://github.com/Kiriketsuki/kifune.
+
+This skill works in Claude Code, Codex and Antigravity (agy). The flow needs the
+T3 Code orchestration tools (`delegate_task`), so run it from a T3 Code thread.
+Outside T3 Code, use the CLI and `kifune exec` instead.
+
+## When to offload
+
+Offload when all three are true:
+
+1. The repo owner is in the kifune `allowed_owners` list. The default is the
+   user's own GitHub login. kifune refuses every other owner.
+2. The job is heavy: a full test suite, a race run, a large build, or a
+   `docker build`. These are the jobs that the local heavy-job governor
+   (`heavy.sh`) would gate.
+3. The code can leave the machine. Never offload an employer repo or
+   employer code, in any form.
+
+Do not offload a quick check, a single test file, or a lint run. A sandbox
+takes about 20 s to link, so a short job runs faster on the laptop under the
+governor.
+
+## The flow
+
+1. Push the branch. The sandbox clones from GitHub, not from the local disk.
+   Uncommitted work does not reach it.
+2. Call the kifune MCP tool `boat_up` with `repo` (`owner/name` or a GitHub
+   URL) and `ref` (a branch or a tag, default the default branch). It returns
+   `{sandboxId, environmentId, projectId, projectPath, url}`.
+3. Call the T3 Code tool `delegate_task` with `target.environmentId` and
+   `target.projectId` from that reply. Put the exact command in the task, for
+   example `Run cargo test --workspace and report the failures verbatim.`
+4. Read the result. Report failures with the verbatim output.
+5. Call `boat_down` with the `sandbox_id` when the work is done.
+
+Run one job per sandbox. For a second unrelated job, call `boat_up` again.
+
+## MCP tools
+
+| Tool | Input | Use |
+|---|---|---|
+| `boat_up` | `repo`, optional `ref` | Start and link a sandbox |
+| `boat_list` | none | Show sandboxes with state, age, idle time and cost |
+| `boat_exec` | `sandbox_id`, `command`, optional `timeout_seconds` (default 120, max 600) | Run one shell command in the repo directory, for debugging |
+| `boat_down` | `sandbox_id`, or `"all"` | Unlink and delete at once |
+
+Each provider shows these tools under its own MCP prefix. In Claude Code the
+name is `mcp__kifune__boat_up`. In Codex and agy, find the tools by the server
+name `kifune`.
+
+If the MCP tools are absent, the same steps work from a shell:
+
+```sh
+kifune up --repo owner/name --ref feature/1-faster-tests
+kifune list
+kifune exec bx_... -- cargo test
+kifune down bx_...
+kifune down all
+```
+
+## Setup
+
+If `boat_up` or `kifune up` says to run `kifune init`, the machine is not set
+up. Do not run `init` for the user. It asks for a boat key and asks the user
+to accept risky defaults. Tell the user to do these steps:
+
+1. Install kifune with the command for the OS, from the block below.
+2. Run `kifune init`. It sets the boat key, GitHub and T3. It adds the MCP
+   entry `kifune mcp` for Claude Code and Codex when each is on `PATH`.
+3. For agy, `init` adds no MCP entry. Add a stdio server named `kifune` that
+   runs `kifune mcp` to the agy MCP config, or use the CLI.
+4. Run `kifune doctor`.
+5. Start a new agent session, so that it loads the kifune MCP server.
+
+```sh
+# Linux and macOS
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/Kiriketsuki/kifune/releases/latest/download/kifune-installer.sh | sh
+```
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/Kiriketsuki/kifune/releases/latest/download/kifune-installer.ps1 | iex"
+```
+
+The user needs two things. The first is the T3 Code desktop app with
+Settings > Labs > Linked environments on. The second is a boat.dev account on
+a paid plan or a trial.
+
+## When something fails
+
+1. Run `kifune doctor` first. Each FAIL and WARN line ends with
+   `fix: <command>`. Quote that line to the user.
+2. If `boat_up` fails, kifune rolls back on its own and names the failed
+   step. Report the step and the error. Do not retry in a loop.
+3. If the clone step fails on a missing branch, check that you pushed it.
+4. If the delegated thread does not start, run `boat_exec` with
+   `t3 thread list --json` to see the remote state.
+
+## Costs and cleanup
+
+- boat bills each sandbox per second while it runs. The `sandbox_type` config
+  key picks `small`, `default`, `large` or `xlarge`.
+- On 2026-12-01 the `default` type cost about $0.036 per hour, and the range
+  ran from about $0.018 per hour (`small`) to $0.072 per hour (`large`). Check
+  the boat pricing page for current rates. One measured `cargo test` run cost
+  $0.0006.
+- The reaper runs every 60 s inside `kifune mcp`, and once on each
+  `kifune reap`. It does not run when no MCP session is open.
+- The reaper deletes a sandbox after `idle_minutes` (default 10) with no T3
+  thread activity. It deletes a sandbox that never ran a thread after 3 x
+  `idle_minutes`. It deletes any sandbox at `ttl_minutes` (default 60).
+- boat stops each sandbox at its TTL even when no reaper runs.
+- Before you end a session that started sandboxes, call `boat_list`. Call
+  `boat_down` on each sandbox you started that has no work left.
+
+## Security notes
+
+- The T3 port on the sandbox is public. A 5-minute pairing credential and T3
+  session auth protect it.
+- boat puts the user's Claude and Codex logins on the sandbox as tokens.
+- `gh` on the sandbox stays signed out unless `gh_signin` is true. Then agents
+  there can commit, push and open PRs as the user.
+- Never put a secret in the task text. kifune masks keys in its own output,
+  not in yours.
+
+The full threat model: https://github.com/Kiriketsuki/kifune/blob/main/docs/threat-model.md
