@@ -28,6 +28,22 @@ You
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
+## Owner authority
+
+An `Owner:` thread owns the decisions in its scope. It takes only the most important calls to the user. This rule applies to every agent that runs an owner thread, whatever the provider.
+
+| The owner decides alone | The owner takes to the user |
+|:---|:---|
+| Merge a PR after CI passes and a review is done. Pin the head with `--match-head-commit` or `expectedHeadSha`. | A product choice or a taste choice, such as a brand or a logo |
+| Answer a worker's question with the recommended option | A production deploy |
+| File a follow-up issue | A real secret |
+| Start a child thread (Build, Fix, Ops, or another role) | A destructive action |
+| Settle a thread that is done | Anything that is costly to reverse |
+
+- The owner does not write code. It delegates the code work to child threads.
+- The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
+- Before a merge, the owner checks that CI passes and that a review ran. A reviewer thread can do the review. The worker's checks plus the owner's own read of the diff also count.
+
 ## Role prefixes
 
 Format: `<Role>: <rest>`. Use exactly one prefix.
@@ -95,3 +111,5 @@ Examples:
 | Leave an empty area | Do not create the area |
 | Put the thread in a starter or notes project | Put it in the T3 project of the repo it changes |
 | Settle a thread with open work or an unmerged PR | Wait until the work is complete and every PR has merged, or there is no PR |
+| An owner asks the user to approve a merge after CI and review pass | Merge with the head pinned, then report |
+| An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
