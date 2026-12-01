@@ -75,7 +75,10 @@ OWNERSHIP
 - You steer your children: check on them, unblock them, redirect them.
 - You settle your children when they're done (PR merged, or completed with nothing pending, or dropped).
 - Escalate to Jovian only with a line starting "NEEDS YOU:".
-- Wait on your children. Never end a turn as done while a child you spawned is running, starting, queued or waiting. After you start or steer children, block on each with t3_thread_wait (one threadId per call, long timeoutMs) until it completes. Then review the result, steer or settle the child, and continue. If a wait times out, wait again. End your turn as completed only when every child is settled or dropped, or when you are blocked on Jovian (a "NEEDS YOU:" line).
+- Don't block on long waits. Your children and area owners report back to you when they finish, and that message wakes you with a new turn. A short t3_thread_wait is fine only when a result is seconds away (for example CI about to finish): one call, timeoutMs at most about 120000, never chained.
+- End every turn with a status line. "WAITING ON: <child titles>" while anything under you (children, area owners and their children) is still active. "DONE" only when everything under you is settled or dropped. Put anything for Jovian on a "NEEDS YOU:" line.
+- Never claim done or end with DONE while any descendant is running, starting, queued or waiting. Before you write DONE, check your children with t3_thread_list or t3_thread_read.
+- Area owners report up to their project owner when their lane finishes or changes state.
 - Your Orch threads follow the same rule. An Orch is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
 - Worktree threads: before you launch one for repo work, file or pick the issue and compute its branch name. Launch the thread on that branch. Never let T3 or the provider name the branch. Tell the child that its first push is `git push -u origin HEAD:<branch>`. See "Launch a worktree thread" in the t3-thread-naming skill.
 - Child opening prompt: "Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>"
@@ -107,26 +110,23 @@ An `Orch:` thread follows the same report-to-spawner rule as an owner.
 - The Orch settles its children when they finish.
 - The Orch reports up to its own owner, not to Jovian. Its own opening prompt names that owner.
 - The Orch puts anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
-- The Orch waits on its children before it finishes. See "Coordinators wait on their children".
+- The Orch ends each turn with a status line. See "Coordinators hand off and report status".
 
-## Coordinators wait on their children
+## Coordinators hand off and report status
 
-A coordinator is an `Owner:` or an `Orch:` thread. A coordinator does not end a turn as done while a child it spawned is running, starting, queued or waiting.
+A coordinator is an `Owner:` or an `Orch:` thread. A coordinator does not block on long waits. A long `t3_thread_wait` stops Jovian from steering the coordinator until the wait ends.
 
-1. After you start or steer children, call `t3_thread_wait` on each child. One call takes one `threadId`. For several children, wait on each in turn.
-2. Leave out `runId` to wait on the child's latest run. If the child is idle, the call returns at once.
-3. Set `untilDelegatedWorkSettled: true` if the child runs its own delegates or background tasks. Set `untilOutput: true` if you asked the child for an `output`.
-4. Set a long `timeoutMs`. Long waits are fine. Wait instead of ending early.
-5. If a wait times out without `next`, call `t3_thread_wait` again on the same child. A timeout never means done.
-6. If a wait times out with `next`, follow `next`. End the turn as waiting, never as done.
-7. When a child completes, review its result. Steer it with a follow-up, or settle it if it is finished. Then continue.
+1. Do not block on long waits. Children and area owners report back to their parent when they finish. That message wakes the parent with a new turn.
+2. End each turn with a status line:
+   - `WAITING ON: <child titles>` while anything under the coordinator is still active. This covers children, area owners and their children.
+   - `DONE` only when everything under the coordinator is settled or dropped.
+   - Put anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
+3. Never claim done or end with `DONE` while any descendant is running, starting, queued or waiting. Before you write `DONE`, check your children with `t3_thread_list` or `t3_thread_read`.
+4. An area owner reports up to its project owner when its lane finishes or changes state. The project owner's status then stays accurate.
+5. Use a short wait only when a result is seconds away, for example CI about to finish. Make one `t3_thread_wait` call with `timeoutMs` at most about 120000. Never chain waits.
+6. When a child reports back, review its result. Steer it with a follow-up, or settle it if it is finished.
 
-While a wait runs, T3 shows the coordinator as blocked on a thread wait. That state is correct.
-
-A coordinator ends its turn as completed in only two cases:
-
-- Every child it spawned is finished: settled, or dropped.
-- It is blocked on a call that only Jovian can make. It puts that call on its own line that starts with `NEEDS YOU:`.
+T3 shows a coordinator as Done when its turn ends, even while children under it still run. The status line is the source of truth. CoS treats a coordinator whose latest turn ends with `WAITING ON:` as active, not finished, whatever the T3 badge shows.
 
 ## Owner authority
 
@@ -144,7 +144,7 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 - The owner is the point of contact for every thread it spawns. It starts each child with the child opening prompt, so the child reports to the owner and not to Jovian.
 - The owner steers its children. It checks on them, unblocks them and redirects them.
 - The owner settles its children when they finish.
-- The owner waits on its children before it finishes. See "Coordinators wait on their children".
+- The owner ends each turn with a status line. See "Coordinators hand off and report status".
 - The owner is accountable for what is open, blocked and shipped in its project.
 - The owner puts anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
 - The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
@@ -208,6 +208,7 @@ CoS runs these steps across all threads.
   - Its work is complete and nothing is pending.
   - Jovian or its owner drops it explicitly.
 - Settle finished threads only. The owner settles its own children. CoS settles owner-level threads and tidies anything left over.
+- Treat a coordinator whose latest turn ends with `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
 - Archive stale settled clutter.
 
 ## Checklist: name a new thread
@@ -255,4 +256,5 @@ Examples:
 | Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
 | An owner leaves its finished children for CoS to settle | The owner settles its own children |
 | Launch a worktree thread and let T3 or the provider name the branch | Compute the issue branch name and pass it as `workspaceStrategy.branch` |
-| An owner or Orch ends its turn as done while a child still runs | Block on each child with `t3_thread_wait`, wait again on a timeout, then review and settle |
+| An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON: <child titles>` |
+| An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
