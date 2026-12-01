@@ -255,15 +255,21 @@ EOF
 }
 
 # Print the physical path that the link at $1 resolves to. setup.sh can write a
-# relative link, so the raw link text is not enough for the check.
+# relative link, so the raw link text is not enough for the check. cd -P makes
+# a ".." in the link text climb the physical tree, not the text of the path.
 link_resolved() {
-    local link="$1" t d
+    local link="$1" t base d
     t="$(readlink "$link" 2>/dev/null)"
     t="${t%/}"
-    case "$t" in /*|[A-Za-z]:/*) ;; *) t="$(dirname "$link")/$t" ;; esac
-    d="$(dirname "$t")"
-    if [ -d "$d" ]; then
-        printf '%s/%s' "$(cd "$d" && pwd -P)" "$(basename "$t")"
+    case "$t" in
+        /*|[A-Za-z]:/*) ;;
+        *)
+            base="$(cd -P "$(dirname "$link")" 2>/dev/null && pwd -P)" || base="$(dirname "$link")"
+            t="$base/$t"
+            ;;
+    esac
+    if d="$(cd -P "$(dirname "$t")" 2>/dev/null && pwd -P)"; then
+        printf '%s/%s' "$d" "$(basename "$t")"
     else
         printf '%s' "$t"
     fi
@@ -275,7 +281,7 @@ link_resolved() {
 # resolves inside this repo checkout, not merely present.
 component_report() {
     local name="$1" kind path src link_target repo_real any=0 bad=0
-    repo_real="$(cd "$REPO_DIR" && pwd -P)"
+    repo_real="$(cd -P "$REPO_DIR" && pwd -P)"
     # shellcheck disable=SC2034  # src carries the manifest source, unused here.
     while IFS="$TAB" read -r kind path src; do
         [ -n "$path" ] || continue

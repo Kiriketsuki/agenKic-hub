@@ -92,15 +92,18 @@ same_content() {
 }
 
 # Print the absolute, physical path that a symlink points at. A dangling link
-# prints its target as written, made absolute.
+# prints its target as written, made absolute. The link text resolves from the
+# physical directory of the link, because a ".." climbs the physical tree.
 link_dest_abs() {
-    local link="$1" t d
+    local link="$1" t base d
     t="$(readlink "$link")"
     t="${t%/}"
-    is_abs_path "$t" || t="$(dirname "$link")/$t"
-    d="$(dirname "$t")"
-    if [ -d "$d" ]; then
-        printf '%s/%s' "$(cd "$d" && pwd -P)" "$(basename "$t")"
+    if ! is_abs_path "$t"; then
+        base="$(phys_dir "$(dirname "$link")")" || base="$(dirname "$link")"
+        t="$base/$t"
+    fi
+    if d="$(phys_dir "$(dirname "$t")")"; then
+        printf '%s/%s' "$d" "$(basename "$t")"
     else
         printf '%s' "$t"
     fi
@@ -112,8 +115,10 @@ is_abs_path() {
 }
 
 # Print the physical path of an existing directory. Fails when it is missing.
+# cd -P passes the path to chdir, so a ".." after a link climbs the physical
+# tree and not the text of the path.
 phys_dir() {
-    (cd "$1" 2>/dev/null && pwd -P)
+    (cd -P "$1" 2>/dev/null && pwd -P)
 }
 
 # Print the physical path of an existing file or directory.
@@ -121,6 +126,19 @@ phys_path() {
     local d
     d="$(phys_dir "$(dirname "$1")")" || return 1
     printf '%s/%s' "$d" "$(basename "$1")"
+}
+
+# Print the physical form of a directory that may not exist yet. The nearest
+# existing parent resolves, and the missing part follows as written.
+phys_dir_any() {
+    local p="$1" rest="" base
+    while [ ! -d "$p" ]; do
+        case "$p" in /|.) return 1 ;; esac
+        rest="/$(basename "$p")$rest"
+        p="$(dirname "$p")"
+    done
+    base="$(phys_dir "$p")" || return 1
+    printf '%s%s' "${base%/}" "$rest"
 }
 
 # Print the relative path from directory $1 to path $2. Both are absolute and
@@ -141,14 +159,46 @@ rel_path() {
 # When $2 is inside a git work tree and $1 is inside the same tree, the text is
 # relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
 # then stays valid on another machine. In every other case the text is $1.
+# $2 may not exist yet. Its nearest existing parent then decides the tree.
+# A note goes to stderr when git cannot answer, because the caller captures stdout.
 link_text() {
-    local src="$1" dir="$2" dir_real src_real top
-    if command -v git >/dev/null 2>&1         && dir_real="$(phys_dir "$dir")"         && top="$(git -C "$dir_real" rev-parse --show-toplevel 2>/dev/null)"         && top="$(phys_dir "$top")"         && src_real="$(phys_path "$src")"; then
+    local src="$1" dir="$2" dir_real base src_real top
+    if ! command -v git >/dev/null 2>&1; then
+        log "  note: git not found, so the link to $src is absolute" >&2
+        printf '%s' "$src"; return
+    fi
+    if ! dir_real="$(phys_dir_any "$dir")" || ! src_real="$(phys_path "$src")"; then
+        printf '%s' "$src"; return
+    fi
+    base="$dir_real"
+    while [ ! -d "$base" ]; do base="$(dirname "$base")"; done
+    if ! top="$(git -C "$base" rev-parse --show-toplevel 2>&1)"; then
+        case "$top" in
+            *"not a git repository"*) ;;
+            *) log "  note: git failed in $base, so the link to $src is absolute: $top" >&2 ;;
+        esac
+        printf '%s' "$src"; return
+    fi
+    if top="$(phys_dir "$top")"; then
         case "$src_real" in
             "$top"/*) rel_path "$dir_real" "$src_real"; return ;;
         esac
     fi
     printf '%s' "$src"
+}
+
+# Check that a relative link can be made next to $2, before the installer
+# removes anything at $2. A relative link has no fallback, so a failed create
+# after the removal would leave no link at all.
+probe_link() {
+    local want="$1" dst="$2" tmp
+    tmp="$(dirname "$dst")/.$(basename "$dst").probe.$$"
+    if is_windows; then
+        MSYS=winsymlinks:nativestrict ln -s "$want" "$tmp" 2>/dev/null || return 1
+    else
+        ln -s "$want" "$tmp" 2>/dev/null || return 1
+    fi
+    rm -f "$tmp"
 }
 
 # True when the link at $1 already gives the wanted result for source $2.
@@ -237,6 +287,14 @@ clear_target() {
 make_link() {
     local src="$1" dst="$2" want
     want="$(link_text "$src" "$(dirname "$dst")")"
+    if [ "$DRY_RUN" != 1 ] && [ "$want" != "$src" ] \
+        && ! { [ -L "$dst" ] && [ -e "$dst" ] && link_is_correct "$dst" "$src" "$want"; }; then
+        mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
+        if ! probe_link "$want" "$dst"; then
+            fail "cannot create the relative link $dst -> $want. Turn on Developer Mode or use an admin shell"
+            return 0
+        fi
+    fi
     clear_target "$src" "$dst" "$want" || return 0
     [ "$DRY_RUN" = 1 ] && { log "  [dry] link $dst -> $want"; return 0; }
     mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }

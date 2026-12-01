@@ -93,7 +93,13 @@ The installer keeps a relative link that already resolves to the source. It
 rewrites an absolute link that points into the repo as a relative link. A
 relative link has no junction or copy fallback on Windows, because a junction
 is always absolute. Without Developer Mode or admin rights, the installer
-reports the relative link as a failure.
+reports the relative link as a failure. Before it removes the old link, it
+makes a test link next to it. When the test link fails, the old link stays.
+
+A target directory that does not exist yet counts as inside a tree when its
+nearest existing parent is inside that tree. When git is missing, or fails for
+a reason other than "not a git repository", the installer prints a note and
+writes an absolute link.
 
 ## Idempotence and backups
 
@@ -105,8 +111,8 @@ older backup is never deleted. When the existing file is byte-identical to the
 new one, it skips both the backup and the write.
 
 `setup.ps1` follows the dangling-link, backup-name, relative-link and UTF-8 (no BOM) rules. It
-does not yet port `--force`, the outside-the-repo link check or the failure
-count.
+counts a failed relative link and exits non-zero at the end. It does not yet
+port `--force`, the outside-the-repo link check or the other failure counts.
 
 ## Repairing links after the rename
 

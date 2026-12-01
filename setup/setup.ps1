@@ -91,63 +91,117 @@ function Normalize-Path([string]$Path) {
     return ($Path -replace '/', '\').TrimEnd('\')
 }
 
-# Return the text of a link in directory $Dir that points at $Src.
-# When $Dir is inside a git work tree and $Src is inside the same tree, the text
-# is relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
-# then stays valid on another machine. In every other case the text is $Src.
-# Git prints the physical path of the tree, so a linked $Dir resolves here.
+# Count a failure and keep going. The script exits non-zero at the end when any failed.
+$script:Failures = 0
+function Add-Failure([string]$Message) {
+    Write-Host "  FAILED: $Message"
+    $script:Failures++
+}
+
+# Split a path into its segments. The code builds a relative path from the
+# segments, because System.Uri changes a path that holds % or #.
+function Get-Segments([string]$Path) {
+    return @($Path -split '[\\/]' | Where-Object { $_ -ne "" })
+}
+
+# Return the link for directory $Dir that points at $Src, as @{ Text; DirReal }.
+# When $Dir is inside a git work tree and $Src is inside the same tree, Text is
+# relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
+# then stays valid on another machine. In every other case Text is $Src.
+# Git prints the physical path of the tree, so a linked $Dir resolves here, and
+# DirReal holds that physical path. $Dir may not exist yet. Its nearest existing
+# parent then decides the tree.
 function Get-LinkText([string]$Src, [string]$Dir) {
-    if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { return $Src }
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $Src }
+    $result = @{ Text = $Src; DirReal = $null }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Host "  note: git not found, so the link to $Src is absolute"
+        return $result
+    }
+    $base = $Dir
+    $rest = @()
+    while ($base -and -not (Test-Path -LiteralPath $base -PathType Container)) {
+        $rest = @(Split-Path -Leaf $base) + $rest
+        $base = Split-Path -Parent $base
+    }
+    if (-not $base) { return $result }
     # Windows PowerShell 5.1 can turn native stderr into an error under Stop.
     $ErrorActionPreference = "Continue"
-    $top = git -C $Dir rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $top) { return $Src }
-    $prefix = git -C $Dir rev-parse --show-prefix 2>$null
-    $top = Normalize-Path $top
-    $dirReal = Normalize-Path (Join-Path $top "$prefix")
-    $srcFull = Normalize-Path ([System.IO.Path]::GetFullPath($Src))
-    if (-not $srcFull.StartsWith("$top\", [System.StringComparison]::OrdinalIgnoreCase)) { return $Src }
-    # Windows PowerShell 5.1 has no Path.GetRelativePath, so a Uri computes it.
-    $from = New-Object System.Uri("$dirReal\")
-    $rel = $from.MakeRelativeUri((New-Object System.Uri($srcFull))).ToString()
-    return ([System.Uri]::UnescapeDataString($rel) -replace '/', '\')
+    $out = @(git -C $base rev-parse --show-toplevel --show-prefix 2>&1 | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) {
+        $msg = $out -join " "
+        if ($msg -notmatch "not a git repository") {
+            Write-Host "  note: git failed in $base, so the link to $Src is absolute: $msg"
+        }
+        return $result
+    }
+    $topSegs = @(Get-Segments $out[0])
+    $prefix = if ($out.Count -gt 1) { $out[1] } else { "" }
+    $dirSegs = @($topSegs) + @(Get-Segments $prefix) + @($rest)
+    $srcSegs = @(Get-Segments ([System.IO.Path]::GetFullPath($Src)))
+    if ($srcSegs.Count -le $topSegs.Count) { return $result }
+    for ($i = 0; $i -lt $topSegs.Count; $i++) {
+        if ($srcSegs[$i] -ne $topSegs[$i]) { return $result }
+    }
+    $common = 0
+    while ($common -lt $dirSegs.Count -and $common -lt $srcSegs.Count -and
+           $dirSegs[$common] -eq $srcSegs[$common]) { $common++ }
+    $parts = @()
+    for ($i = $common; $i -lt $dirSegs.Count; $i++) { $parts += ".." }
+    for ($i = $common; $i -lt $srcSegs.Count; $i++) { $parts += $srcSegs[$i] }
+    $result.Text = $parts -join '\'
+    $result.DirReal = $dirSegs -join '\'
+    return $result
 }
 
 # True when the link at $Dst already gives the wanted result for source $Src.
-# A link counts as correct when its text is $Want, or when it is relative like
-# $Want and resolves to $Src. An absolute link inside a tree is then rewritten
-# as relative.
-function Test-LinkCorrect([string]$Src, [string]$Dst, [string]$Want) {
+# A link counts as correct when its text is $Link.Text, or when it is relative
+# like $Link.Text and resolves to $Src from the physical directory. An absolute
+# link inside a tree is then rewritten as relative.
+function Test-LinkCorrect([string]$Src, [string]$Dst, [hashtable]$Link) {
     $item = Get-Item -LiteralPath $Dst -Force -ErrorAction SilentlyContinue
-    if (-not $item -or $item.LinkType -ne "SymbolicLink") { return $false }
+    if (-not $item -or -not $item.LinkType) { return $false }
     $cur = Normalize-Path ([string]@($item.Target)[0])
-    if ($cur -eq (Normalize-Path $Want)) { return $true }
-    if ([System.IO.Path]::IsPathRooted($cur) -or [System.IO.Path]::IsPathRooted($Want)) { return $false }
-    $resolved = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $Dst) $cur))
+    if ($cur -eq (Normalize-Path $Link.Text)) { return $true }
+    if (-not $Link.DirReal -or [System.IO.Path]::IsPathRooted($cur) -or
+        [System.IO.Path]::IsPathRooted($Link.Text)) { return $false }
+    $resolved = [System.IO.Path]::GetFullPath((Join-Path $Link.DirReal $cur))
     return ((Normalize-Path $resolved) -eq (Normalize-Path ([System.IO.Path]::GetFullPath($Src))))
+}
+
+# Make a relative link with mklink. Return $true when mklink succeeds.
+# Windows PowerShell 5.1 New-Item needs admin rights for a symlink. mklink
+# works with Developer Mode.
+function New-RelativeLink([string]$Src, [string]$Dst, [string]$Text) {
+    $ErrorActionPreference = "Continue"
+    $mk = @("/c", "mklink")
+    if (Test-Path -LiteralPath $Src -PathType Container) { $mk += "/D" }
+    $mk += @((Normalize-Path $Dst), $Text)
+    & cmd @mk 2>&1 | Out-Null
+    return ($LASTEXITCODE -eq 0)
 }
 
 # Symlink first. On failure (no Developer Mode, no admin): junction for a
 # directory, plain copy for a file. Print which fallback was used.
-# A relative link uses mklink, because Windows PowerShell 5.1 New-Item needs
-# admin rights and mklink works with Developer Mode. A relative link has no
-# fallback, because a junction is always absolute and a copy adds a real file.
+# A relative link has no fallback, because a junction is always absolute and a
+# copy adds a real file. A probe link next to $Dst shows first that mklink
+# works, so a failed create never removes the old link.
 function Make-Link([string]$Src, [string]$Dst) {
-    $want = Get-LinkText $Src (Split-Path -Parent $Dst)
-    if (Test-LinkCorrect $Src $Dst $want) { Write-Host "  link already correct: $Dst"; return }
+    $link = Get-LinkText $Src (Split-Path -Parent $Dst)
+    $want = $link.Text
+    if (Test-LinkCorrect $Src $Dst $link) { Write-Host "  link already correct: $Dst"; return }
+    $relative = $want -ne $Src
+    $fail = "cannot create the relative link $Dst -> $want. Turn on Developer Mode or use an admin shell"
+    if ($relative -and -not $DryRun) {
+        Ensure-ParentDir $Dst
+        $probe = Join-Path (Split-Path -Parent $Dst) (".{0}.probe.{1}" -f (Split-Path -Leaf $Dst), $PID)
+        if (-not (New-RelativeLink $Src $probe $want)) { Add-Failure $fail; return }
+        (Get-Item -LiteralPath $probe -Force).Delete()
+    }
     Backup-IfReal $Dst
     if ($DryRun) { Write-Host "  [dry] link $Dst -> $want"; return }
     Ensure-ParentDir $Dst
-    if ($want -ne $Src) {
-        $mk = @("/c", "mklink")
-        if (Test-Path -LiteralPath $Src -PathType Container) { $mk += "/D" }
-        $mk += @($Dst, $want)
-        & cmd @mk | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "cannot create the relative link $Dst -> $want. Turn on Developer Mode or use an admin shell"
-        }
-        Write-Host "  link $Dst -> $want"
+    if ($relative) {
+        if (New-RelativeLink $Src $Dst $want) { Write-Host "  link $Dst -> $want" } else { Add-Failure $fail }
         return
     }
     try {
@@ -318,4 +372,9 @@ foreach ($conf in $confs) {
     $name = (Read-FlatFile $conf.FullName "=").name
     if ($selected -contains $name) { Run-Component $conf.FullName $answers }
 }
+if ($script:Failures -gt 0) {
+    Write-Host "`ndone with $($script:Failures) failure(s). Read the FAILED lines above."
+    exit 1
+}
 Write-Host "`ndone."
+exit 0

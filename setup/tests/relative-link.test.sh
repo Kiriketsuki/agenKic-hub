@@ -22,6 +22,7 @@ hub="$vault/hub"
 mkdir -p "$hub/setup/components"
 cp "$here/../setup.sh" "$hub/setup/setup.sh"
 cp "$here/../components/skills-ops.conf" "$here/../components/skills-ops-codex.conf" \
+    "$here/../components/skills-ops-agy.conf" \
     "$hub/setup/components/"
 for s in alpha beta gamma; do
     mkdir -p "$hub/skills/ops/$s"
@@ -65,5 +66,51 @@ check "outside link is absolute" '[ "$(readlink "$home/.agents/skills/beta")" = 
 # Case 6: a second run changes nothing.
 out="$(HOME="$home" bash "$hub/setup/setup.sh" --profile "$work/answers.yml" 2>&1)"
 check "second run keeps every link" '[ "$(grep -c "link already correct" <<<"$out")" -eq 6 ]'
+
+# Case 7: the target dir is a link to a subdirectory of the vault. The ".." in
+# the link text must resolve from the physical directory, not from the link.
+# A decoy at the lexical path catches a check that resolves ".." by text.
+mkdir -p "$vault/a/b" "$home/.gemini/config" \
+    "$home/.gemini/hub/skills/ops/alpha" "$home/.gemini/hub/skills/ops/gamma"
+ln -s "$vault/a/b" "$home/.gemini/config/skills"
+# gamma has a working relative link with other text than setup.sh writes.
+# Git Bash normalizes the text, so the check compares it before and after.
+ln -s ./../../hub/skills/ops/gamma "$vault/a/b/gamma"
+gamma_before="$(readlink "$vault/a/b/gamma")"
+printf 'components: skills-ops-agy\n' > "$work/agy.yml"
+out="$(HOME="$home" bash "$hub/setup/setup.sh" --profile "$work/agy.yml" 2>&1)" || true
+check "subdirectory link climbs to the hub" '[ "$(readlink "$vault/a/b/alpha")" = ../../hub/skills/ops/alpha ]'
+check "working relative link is kept" \
+    '[[ "$out" == *"link already correct: $home/.gemini/config/skills/gamma"* ]] && [ "$(readlink "$vault/a/b/gamma")" = "$gamma_before" ]'
+out="$(HOME="$home" bash "$hub/setup/setup.sh" --profile "$work/agy.yml" 2>&1)"
+check "subdirectory links are kept" '[ "$(grep -c "link already correct" <<<"$out")" -eq 3 ]'
+
+# The walkthrough check also resolves the links from the physical directory.
+sed '$d' "$here/../walkthrough.sh" > "$hub/setup/walkthrough-lib.sh"
+out="$(HOME="$home" bash -c 'source "$0"; component_report skills-ops-agy' \
+    "$hub/setup/walkthrough-lib.sh" 2>&1)" && rc=0 || rc=$?
+check "walkthrough finds the subdirectory links" '[ "$rc" -eq 0 ] && [[ "$out" != *"wrong target"* ]]'
+
+# Case 8: the target dir does not exist yet, but its parent is in the tree.
+HOME="$vault/home2" bash "$hub/setup/setup.sh" --profile "$work/answers.yml" >/dev/null 2>&1 || true
+check "new target dir gets a relative link" \
+    '[ "$(readlink "$vault/home2/.claude/skills/alpha")" = ../../../hub/skills/ops/alpha ]'
+
+# Case 9: when the relative link cannot be made, the old link stays.
+# A stub ln refuses relative link text, like Windows without Developer Mode.
+real_ln="$(command -v ln)"
+mkdir -p "$work/bin"
+cat > "$work/bin/ln" <<EOF
+#!/bin/sh
+case "\$2" in /*) exec "$real_ln" "\$@" ;; esac
+exit 1
+EOF
+chmod +x "$work/bin/ln"
+rm -f "$vault/beta"
+ln -s "$hub/skills/ops/beta" "$vault/beta"
+rc=0
+out="$(PATH="$work/bin:$PATH" HOME="$home" bash "$hub/setup/setup.sh" --profile "$work/answers.yml" 2>&1)" || rc=$?
+check "failed relative link is reported" '[[ "$out" == *"FAILED: cannot create the relative link"* ]] && [ "$rc" -ne 0 ]'
+check "old link stays after a failed create" '[ "$(readlink "$vault/beta")" = "$hub/skills/ops/beta" ]'
 
 exit "$fail"
