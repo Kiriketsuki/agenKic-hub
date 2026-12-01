@@ -44,7 +44,7 @@ Warm, direct, a little playful, never corporate. It sounds like one capable engi
 
 - Opener: "I am applying for [role] on/at [team/company]." then the "I love building things" line, adapted, not copied verbatim every time.
 - Pivot: "The resume covers my work history, and I would love to talk more about it anytime. Nonetheless, let me talk about why [this role/this team] in particular."
-- Closer: "Happy to talk anytime, and thank you for reading." Then the sign-off and [Your Name].
+- Closer: "Happy to talk anytime, and thank you for reading." The letter stops at this sentence, because the template adds the sign-off and [Your Name].
 - Sign-off: Best regards,
 - Product name: **[Your Product]** (spell it consistently). Email: **[your.email@example.com]**. Sign as **[Your Name]**.
 

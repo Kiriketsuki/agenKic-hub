@@ -49,7 +49,7 @@ def letter_md(body: str, front: str = "target: Example Co Backend Engineer\n", g
 
 
 class LatexEscapeTest(unittest.TestCase):
-    """Bug 1: the old escape loop skipped backslashes and escaped in many passes."""
+    """Bug 2: the old loop skipped backslashes, missed ~ and ^, and escaped in many passes."""
 
     def test_each_special_escapes_once(self) -> None:
         cases = {
@@ -82,7 +82,7 @@ class LatexEscapeTest(unittest.TestCase):
 
 
 class TemplateTest(unittest.TestCase):
-    """Bug 2: the T1 and inputenc stack dropped glyphs under tectonic."""
+    """Bug 1: the T1 and inputenc stack dropped glyphs under tectonic."""
 
     def test_template_uses_fontspec_only(self) -> None:
         self.assertIn(r"\usepackage{fontspec}", TEMPLATE)
@@ -99,7 +99,7 @@ class TemplateTest(unittest.TestCase):
 
 
 class DateTest(unittest.TestCase):
-    """Bug 3: %-d raised ValueError on Windows."""
+    """Bug 2: %-d raised ValueError on Windows."""
 
     def test_single_digit_day_has_no_padding(self) -> None:
         self.assertEqual(render.format_date(date(2026, 3, 7)), "7 March 2026")
@@ -113,7 +113,7 @@ class DateTest(unittest.TestCase):
 
 
 class GreetingTest(unittest.TestCase):
-    """Bug 4: the greeting regex ran across lines with re.S."""
+    """Bug 3: the greeting regex ran across lines with re.S."""
 
     def test_greeting_stays_on_one_line(self) -> None:
         letter = render.parse_letter(letter_md(body_of()))
@@ -123,6 +123,8 @@ class GreetingTest(unittest.TestCase):
     def test_greeting_without_comma(self) -> None:
         letter = render.parse_letter(letter_md(body_of(), greeting="Dear Ms Rivera"))
         self.assertEqual(letter.name, "Ms Rivera")
+        self.assertTrue(letter.body.startswith("I am applying"))
+        self.assertTrue(letter.body.endswith(LAST_PARAGRAPH))
 
     def test_greeting_does_not_reach_next_line(self) -> None:
         md = "Dear\nHiring Manager, this is not a greeting.\n\nMore text."
@@ -140,7 +142,7 @@ class GreetingTest(unittest.TestCase):
 
 
 class SignoffStripTest(unittest.TestCase):
-    """Bug 5: only a fixed list of sign-offs was stripped."""
+    """Bug 4: only a fixed list of sign-offs was stripped."""
 
     def assert_stripped(self, tail: str) -> None:
         body = f"{PARAGRAPH}\n\n{LAST_PARAGRAPH}\n\n{tail}"
@@ -181,6 +183,8 @@ class SignoffStripTest(unittest.TestCase):
 
 
 class MarkdownTest(unittest.TestCase):
+    """Bug 5: markdown in the body passed into LaTeX verbatim."""
+
     def test_each_kind_is_rejected(self) -> None:
         cases = {
             "bold": "This is **bold** text.",
@@ -198,6 +202,7 @@ class MarkdownTest(unittest.TestCase):
 
     def test_plain_text_passes(self) -> None:
         text = "Prices rose 5 * 3 times. Under_scores and 3 - 2 = 1 are fine. Dates like 2026. too."
+        text += "\n2024. Then I moved teams.\n100) is a count, not a list."
         self.assertEqual(render.find_markdown(text), [])
 
     def test_validate_rejects_markdown(self) -> None:
@@ -264,6 +269,8 @@ class SignoffTest(unittest.TestCase):
 
 
 class BuildTexTest(unittest.TestCase):
+    """Bug 4: the template hardcoded the sign-off and repeated the greeting as the recipient."""
+
     def build(self, front: str = "", signoff: str = "Best regards,") -> str:
         letter = render.parse_letter(letter_md(body_of(), front=front))
         return render.build_tex(TEMPLATE, letter, "Role & Co", signoff, date(2026, 3, 7))
@@ -299,6 +306,8 @@ class BuildTexTest(unittest.TestCase):
 
 
 class MissingGlyphTest(unittest.TestCase):
+    """Bug 1: tectonic exited 0 when a glyph dropped."""
+
     def test_detects_missing_character(self) -> None:
         stderr = "warning: x.tex:4: Missing character: There is no \ufffd (U+65E5) in font lm!"
         self.assertEqual(len(render.missing_glyphs("", stderr, "")), 1)

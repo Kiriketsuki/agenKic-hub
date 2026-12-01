@@ -61,7 +61,7 @@ _MARKDOWN_CHECKS = [
     ("bold", re.compile(r"\*\*[^*\n]+\*\*|__[^_\n]+__")),
     ("italic", re.compile(r"(?<![\w*])\*[^*\s][^*\n]*\*(?![\w*])")),
     ("link", re.compile(r"\[[^\]\n]+\]\([^)\n]*\)")),
-    ("bullet list", re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S", re.M)),
+    ("bullet list", re.compile(r"^[ \t]*(?:[-*+]|\d{1,2}[.)])[ \t]+\S", re.M)),
     ("heading", re.compile(r"^\s{0,3}#{1,6}\s", re.M)),
     ("blockquote", re.compile(r"^\s*>", re.M)),
     ("inline code", re.compile(r"`[^`\n]+`")),
