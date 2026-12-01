@@ -92,30 +92,143 @@ same_content() {
 }
 
 # Print the absolute, physical path that a symlink points at. A dangling link
-# prints its target as written, made absolute.
+# prints its target as written, made absolute. The link text resolves from the
+# physical directory of the link, because a ".." climbs the physical tree.
 link_dest_abs() {
-    local link="$1" t d
+    local link="$1" t base d
     t="$(readlink "$link")"
-    case "$t" in /*) ;; *) t="$(dirname "$link")/$t" ;; esac
-    d="$(dirname "$t")"
-    if [ -d "$d" ]; then
-        printf '%s/%s' "$(cd "$d" && pwd -P)" "$(basename "$t")"
+    t="${t%/}"
+    if ! is_abs_path "$t"; then
+        base="$(phys_dir "$(dirname "$link")")" || base="$(dirname "$link")"
+        t="$base/$t"
+    fi
+    if d="$(phys_dir "$(dirname "$t")")"; then
+        printf '%s/%s' "$d" "$(basename "$t")"
     else
         printf '%s' "$t"
     fi
 }
 
+# True when $1 is an absolute path. Git Bash can print a C:/ form.
+is_abs_path() {
+    case "$1" in /*|[A-Za-z]:/*) return 0 ;; *) return 1 ;; esac
+}
+
+# Print the physical path of an existing directory. Fails when it is missing.
+# cd -P passes the path to chdir, so a ".." after a link climbs the physical
+# tree and not the text of the path.
+phys_dir() {
+    (cd -P "$1" 2>/dev/null && pwd -P)
+}
+
+# Print the physical path of an existing file or directory.
+phys_path() {
+    local d
+    d="$(phys_dir "$(dirname "$1")")" || return 1
+    printf '%s/%s' "$d" "$(basename "$1")"
+}
+
+# Print the physical form of a directory that may not exist yet. The nearest
+# existing parent resolves, and the missing part follows as written.
+phys_dir_any() {
+    local p="$1" rest="" base
+    while [ ! -d "$p" ]; do
+        case "$p" in /|.) return 1 ;; esac
+        rest="/$(basename "$p")$rest"
+        p="$(dirname "$p")"
+    done
+    base="$(phys_dir "$p")" || return 1
+    printf '%s%s' "${base%/}" "$rest"
+}
+
+# Print the relative path from directory $1 to path $2. Both are absolute and
+# physical. Bash 3.2 has no realpath --relative-to, so the loop climbs from $1
+# until it reaches a common parent.
+rel_path() {
+    local from="$1" to="$2" up="" rest
+    while [ "$from" != "/" ]; do
+        case "$to/" in "$from/"*) break ;; esac
+        from="$(dirname "$from")"
+        up="../$up"
+    done
+    if [ "$from" = "/" ]; then rest="${to#/}"; else rest="${to#"$from"}"; rest="${rest#/}"; fi
+    printf '%s%s' "$up" "${rest:-.}"
+}
+
+# Print the text of a link in directory $2 that points at $1.
+# When $2 is inside a git work tree and $1 is inside the same tree, the text is
+# relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
+# then stays valid on another machine. In every other case the text is $1.
+# $2 may not exist yet. Its nearest existing parent then decides the tree.
+# A note goes to stderr when git cannot answer, because the caller captures stdout.
+link_text() {
+    local src="$1" dir="$2" dir_real base src_real top
+    if ! command -v git >/dev/null 2>&1; then
+        log "  note: git not found, so the link to $src is absolute" >&2
+        printf '%s' "$src"; return
+    fi
+    if ! dir_real="$(phys_dir_any "$dir")" || ! src_real="$(phys_path "$src")"; then
+        printf '%s' "$src"; return
+    fi
+    base="$dir_real"
+    while [ ! -d "$base" ]; do base="$(dirname "$base")"; done
+    if ! top="$(git -C "$base" rev-parse --show-toplevel 2>&1)"; then
+        case "$top" in
+            *"not a git repository"*) ;;
+            *) log "  note: git failed in $base, so the link to $src is absolute: $top" >&2 ;;
+        esac
+        printf '%s' "$src"; return
+    fi
+    if top="$(phys_dir "$top")"; then
+        case "$src_real" in
+            "$top"/*) rel_path "$dir_real" "$src_real"; return ;;
+        esac
+    fi
+    printf '%s' "$src"
+}
+
+# Check that a relative link can be made next to $2, before the installer
+# removes anything at $2. A relative link has no fallback, so a failed create
+# after the removal would leave no link at all.
+probe_link() {
+    local want="$1" dst="$2" tmp
+    tmp="$(dirname "$dst")/.$(basename "$dst").probe.$$"
+    if is_windows; then
+        MSYS=winsymlinks:nativestrict ln -s "$want" "$tmp" 2>/dev/null || return 1
+    else
+        ln -s "$want" "$tmp" 2>/dev/null || return 1
+    fi
+    rm -f "$tmp"
+}
+
+# True when the link at $1 already gives the wanted result for source $2.
+# $3 is the wanted link text. A link counts as correct when its text is $3, or
+# when it resolves to $2 and has the same form, relative or absolute, as $3.
+# A relative link that works is then kept, and an absolute link inside a tree
+# is rewritten as relative.
+link_is_correct() {
+    local dst="$1" src="$2" want="$3" cur src_real
+    cur="$(readlink "$dst")"
+    cur="${cur%/}"
+    [ "$cur" = "$want" ] && return 0
+    if is_abs_path "$cur"; then is_abs_path "$want" || return 1
+    else ! is_abs_path "$want" || return 1
+    fi
+    src_real="$(phys_path "$src")" || return 1
+    [ "$(link_dest_abs "$dst")" = "$src_real" ]
+}
+
 # Decide what to do with whatever sits at dst before we write src there.
 # Returns 0 when the caller may write. Returns 1 when the caller must skip,
 # because the target is already right, is a foreign link, or is a real
-# directory that differs from src.
+# directory that differs from src. $3 is the wanted link text. It defaults to src.
 clear_target() {
-    local src="$1" dst="$2" cur abs
+    local src="$1" dst="$2" want="${3:-$1}" cur abs
     if [ -L "$dst" ]; then
         cur="$(readlink "$dst")"
         if [ ! -e "$dst" ]; then
             log "  dangling link $dst -> $cur, replacing"
-        elif [ "$cur" = "$src" ]; then
+        elif link_is_correct "$dst" "$src" "$want"; then
             log "  link already correct: $dst"
             return 1
         else
@@ -169,15 +282,28 @@ clear_target() {
 
 # Create a symlink. On Windows, fall back to a junction for a directory or a
 # copy for a file when symlink creation fails (needs Developer Mode or admin).
+# A relative link has no fallback, because a junction is always absolute and a
+# copy adds a real file to the tree.
 make_link() {
-    local src="$1" dst="$2"
-    clear_target "$src" "$dst" || return 0
-    [ "$DRY_RUN" = 1 ] && { log "  [dry] link $dst -> $src"; return 0; }
+    local src="$1" dst="$2" want
+    want="$(link_text "$src" "$(dirname "$dst")")"
+    if [ "$DRY_RUN" != 1 ] && [ "$want" != "$src" ] \
+        && ! { [ -L "$dst" ] && [ -e "$dst" ] && link_is_correct "$dst" "$src" "$want"; }; then
+        mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
+        if ! probe_link "$want" "$dst"; then
+            fail "cannot create the relative link $dst -> $want. Turn on Developer Mode or use an admin shell"
+            return 0
+        fi
+    fi
+    clear_target "$src" "$dst" "$want" || return 0
+    [ "$DRY_RUN" = 1 ] && { log "  [dry] link $dst -> $want"; return 0; }
     mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
     if is_windows; then
         # nativestrict makes ln -s create a real Windows symlink or fail.
-        if MSYS=winsymlinks:nativestrict ln -s "$src" "$dst" 2>/dev/null; then
-            log "  link $dst -> $src"
+        if MSYS=winsymlinks:nativestrict ln -s "$want" "$dst" 2>/dev/null; then
+            log "  link $dst -> $want"
+        elif [ "$want" != "$src" ]; then
+            fail "cannot create the relative link $dst -> $want. Turn on Developer Mode or use an admin shell"
         elif [ -d "$src" ]; then
             local wsrc wdst
             wsrc="$(cygpath -w "$src")"; wdst="$(cygpath -w "$dst")"
@@ -190,10 +316,10 @@ make_link() {
             if cp "$src" "$dst"; then log "  copy (fallback) $dst"; else fail "copy failed for $dst"; fi
         fi
     else
-        if ln -s "$src" "$dst"; then
-            log "  link $dst -> $src"
+        if ln -s "$want" "$dst"; then
+            log "  link $dst -> $want"
         else
-            fail "ln -s failed: $dst -> $src"
+            fail "ln -s failed: $dst -> $want"
         fi
     fi
 }

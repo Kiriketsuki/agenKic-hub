@@ -254,12 +254,34 @@ $(find "$src_dir" -type f ! -name README.md ! -name .gitkeep 2>/dev/null | sort)
 EOF
 }
 
+# Print the physical path that the link at $1 resolves to. setup.sh can write a
+# relative link, so the raw link text is not enough for the check. cd -P makes
+# a ".." in the link text climb the physical tree, not the text of the path.
+link_resolved() {
+    local link="$1" t base d
+    t="$(readlink "$link" 2>/dev/null)"
+    t="${t%/}"
+    case "$t" in
+        /*|[A-Za-z]:/*) ;;
+        *)
+            base="$(cd -P "$(dirname "$link")" 2>/dev/null && pwd -P)" || base="$(dirname "$link")"
+            t="$base/$t"
+            ;;
+    esac
+    if d="$(cd -P "$(dirname "$t")" 2>/dev/null && pwd -P)"; then
+        printf '%s/%s' "$d" "$(basename "$t")"
+    else
+        printf '%s' "$t"
+    fi
+}
+
 # Print a found/missing/wrong-target line for every artifact one component
 # declares, then return 0 only when every artifact matches what setup.sh
 # would have produced. A "link" artifact must be a symlink whose target
 # resolves inside this repo checkout, not merely present.
 component_report() {
-    local name="$1" kind path src link_target any=0 bad=0
+    local name="$1" kind path src link_target repo_real any=0 bad=0
+    repo_real="$(cd -P "$REPO_DIR" && pwd -P)"
     # shellcheck disable=SC2034  # src carries the manifest source, unused here.
     while IFS="$TAB" read -r kind path src; do
         [ -n "$path" ] || continue
@@ -267,8 +289,8 @@ component_report() {
         if [ "$kind" = "link" ]; then
             if [ -L "$path" ]; then
                 link_target="$(readlink "$path" 2>/dev/null)"
-                case "$link_target" in
-                    "$REPO_DIR"/*)
+                case "$(link_resolved "$path")" in
+                    "$repo_real"/*)
                         info "  found: $path -> $link_target" ;;
                     *)
                         warn "  wrong target: $path -> $link_target (expected inside $REPO_DIR)"

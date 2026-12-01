@@ -79,6 +79,28 @@ skills for other providers. `skills-ops-codex` links them into `~/.agents/skills
 for Codex. `skills-ops-agy` links them into `~/.gemini/config/skills` for
 Antigravity (agy).
 
+## Relative and absolute links
+
+A `link_children` component writes a relative link when the target directory is
+inside a git work tree and the source is inside the same tree. The installer
+resolves the target directory first, so a link such as `~/.claude/skills` that
+points into a vault counts as inside the vault. A synced vault then keeps
+links such as `kifune -> agenKic-hub/skills/ops/kifune`, which work on every
+machine. A target outside any such tree, such as `~/.agents/skills`, gets an
+absolute link.
+
+The installer keeps a relative link that already resolves to the source. It
+rewrites an absolute link that points into the repo as a relative link. A
+relative link has no junction or copy fallback on Windows, because a junction
+is always absolute. Without Developer Mode or admin rights, the installer
+reports the relative link as a failure. Before it removes the old link, it
+makes a test link next to it. When the test link fails, the old link stays.
+
+A target directory that does not exist yet counts as inside a tree when its
+nearest existing parent is inside that tree. When git is missing, or fails for
+a reason other than "not a git repository", the installer prints a note and
+writes an absolute link.
+
 ## Idempotence and backups
 
 Re-running the installer replaces links it created. The installer removes a
@@ -88,9 +110,9 @@ When `<path>.bak` already exists, it uses `<path>.bak.<YYYYmmddHHMMSS>`, so an
 older backup is never deleted. When the existing file is byte-identical to the
 new one, it skips both the backup and the write.
 
-`setup.ps1` follows the dangling-link, backup-name and UTF-8 (no BOM) rules. It
-does not yet port `--force`, the outside-the-repo link check or the failure
-count.
+`setup.ps1` follows the dangling-link, backup-name, relative-link and UTF-8 (no BOM) rules. It
+counts a failed relative link and exits non-zero at the end. It does not yet
+port `--force`, the outside-the-repo link check or the other failure counts.
 
 ## Repairing links after the rename
 
