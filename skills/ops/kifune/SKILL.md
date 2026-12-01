@@ -111,12 +111,20 @@ name `kifune`.
 If the MCP tools are absent, the same steps work from a shell:
 
 ```sh
-kifune up --repo owner/name --ref feature/1-faster-tests --job "cargo test"
+kifune up --repo owner/name --ref feature/1-faster-tests
 kifune list
 kifune exec bx_... -- cargo test
-kifune down bx_... --outcome pass
+kifune down bx_...
 kifune down all
 kifune up --repo example-org/name --explicit "<the user's words>"
+```
+
+kifune v0.3.0 and later also take `--job` and `--outcome`. Run
+`kifune --help` first. If the help does not list them, leave them out.
+
+```sh
+kifune up --repo owner/name --job "cargo test"
+kifune down bx_... --outcome pass
 ```
 
 ## Setup
