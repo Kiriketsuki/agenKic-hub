@@ -31,6 +31,19 @@ Jovian
 - Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
+## Roles
+
+Owners and Orchs hold the same rank. They differ in scope and lifespan.
+
+| Role | Model | Scope | Lifespan |
+|:---|:---|:---|:---|
+| Owner | Cardinal | A whole project or area. Accountable for its direction, for what is open, blocked and shipped, and for cross-project coordination. Can take area owners under it when an area has more than about five open threads. | Long |
+| Orch | Bishop | One push. Coordinates several threads for that push, steers and settles them, and reports to its owner. | Short |
+
+- No tier for an "owner of owners" exists. A project owner that takes on area owners carries more responsibility, not a higher rank.
+- Above all owners sit only CoS and Jovian.
+- Promotion: if an Orch becomes permanent, rename it to an area owner (`Owner: <area>`).
+
 ## Standard owner brief
 
 CoS pastes this brief as the opening message of every new `Owner:` thread. CoS fills in the placeholders. Keep the text in sync with the rest of this skill.
@@ -45,6 +58,7 @@ ORGANISATION
 - Split out an area owner only when an area has more than about five open threads. Never create empty areas.
 - CoS handles naming, pinning, snoozing and archiving across all threads.
 - Owners settle their own children. CoS settles owner-level threads and tidies anything left over.
+- Roles: an Owner (cardinal) is long-lived and owns a project or area. An Orch (bishop) has the same rank, but is short-lived and owns one push. No owner-of-owners tier exists.
 
 OWNERSHIP
 - You own this project's direction and its child threads. You coordinate; children do the work.
@@ -54,7 +68,8 @@ OWNERSHIP
 - You steer your children: check on them, unblock them, redirect them.
 - You settle your children when they're done (PR merged, or completed with nothing pending, or dropped).
 - Escalate to Jovian only with a line starting "NEEDS YOU:".
-- Child opening prompt: "Your owner is <owner thread title>. Report progress, blockers and results to your owner, not to Jovian. Your owner steers you and settles you when done. Task: <task>"
+- Your Orch threads follow the same rule. An Orch is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
+- Child opening prompt: "Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>"
 
 THREAD NAMING
 - "Owner:" is reserved for project and area owners. Child threads never use it.
@@ -68,11 +83,21 @@ THREAD LIFECYCLE
 
 ## Child opening prompt
 
-An owner pastes this prompt as the opening message of every child thread it starts. The owner fills in the placeholders. `<owner thread title>` is the owner's exact thread title.
+An owner or an Orch pastes this prompt as the opening message of every child thread it starts. The spawner fills in the placeholders. `<spawner thread title>` is the spawner's exact thread title.
 
 ```text
-Your owner is <owner thread title>. Report progress, blockers and results to your owner, not to Jovian. Your owner steers you and settles you when done. Task: <task>
+Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>
 ```
+
+## Orch rules
+
+An `Orch:` thread follows the same report-to-spawner rule as an owner.
+
+- The Orch is the point of contact for every thread it spawns. It starts each child with the child opening prompt and names itself as the spawner.
+- The Orch steers its children. It checks on them, unblocks them and redirects them.
+- The Orch settles its children when they finish.
+- The Orch reports up to its own owner, not to Jovian. Its own opening prompt names that owner.
+- The Orch puts anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
 
 ## Owner authority
 
@@ -106,7 +131,7 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 | Prefix | Format | Meaning |
 |:---|:---|:---|
 | Owner | `Owner: <project or area>` | Reserved for project and area owners. Never use on a child thread. |
-| Orch | `Orch: <area>` | Short-lived coordinator under an owner. Never a second owner for the same scope. |
+| Orch | `Orch: <area>` | Short-lived coordinator for one push, under an owner. Same rank as an owner. Never a second owner for the same scope. |
 | Build | `Build: <area> · <feature>` | Writes code. |
 | Fix | `Fix: <area> · <bug>` | Fixes a bug. |
 | Plan | `Plan: <topic>` | Plans work. |
@@ -142,7 +167,7 @@ CoS runs these steps across all threads.
 4. Pick one prefix from the table. Match the work.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
-7. If the new thread is a child of an owner, the owner pastes the child opening prompt as its opening message.
+7. If the new thread is a child of an owner or an Orch, the spawner pastes the child opening prompt as its opening message.
 8. If the new thread is an `Owner:` thread, CoS pastes the standard owner brief as its opening message.
 9. After the thread exists, CoS pins it if it is an active owner. CoS snoozes it if it waits until a set date.
 
@@ -173,5 +198,8 @@ Examples:
 | An owner takes over another project's threads | Coordinate with that project's owner |
 | An owner asks the user to approve a merge after CI and review pass | Merge with the head pinned, then report |
 | An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
-| A child thread reports to Jovian | Start the child with the child opening prompt, so it reports to its owner |
+| A child thread reports to Jovian | Start the child with the child opening prompt, so it reports to its owner or Orch |
+| An Orch reports to Jovian | The Orch reports to its owner |
+| Create an "owner of owners" tier above project owners | A project owner takes on area owners as more responsibility, not a higher rank |
+| Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
 | An owner leaves its finished children for CoS to settle | The owner settles its own children |
