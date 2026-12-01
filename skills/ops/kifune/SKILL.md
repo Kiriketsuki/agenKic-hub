@@ -24,12 +24,14 @@ Outside T3 Code, use the CLI and `kifune exec` instead.
 Offload when all three are true:
 
 1. The repo owner is in the kifune `allowed_owners` list. The default is the
-   user's own GitHub login. kifune refuses every other owner.
+   user's own GitHub login. An owner in `explicit_owners` also passes, but
+   only with an explicit request. kifune refuses every other owner.
 2. The job is heavy: a full test suite, a race run, a large build, or a
    `docker build`. These are the jobs that the local heavy-job governor
    (`heavy.sh`) would gate.
-3. The code can leave the machine. Never offload an employer repo or
-   employer code, in any form.
+3. The code can leave the machine. An employer repo or employer code
+   leaves the machine only when the user's current message asks for it
+   explicitly. See "Explicit owners" below.
 
 Do not offload a quick check, a single test file, or a lint run. A sandbox
 takes about 20 s to link, so a short job runs faster on the laptop under the
@@ -50,11 +52,39 @@ governor.
 
 Run one job per sandbox. For a second unrelated job, call `boat_up` again.
 
+## Explicit owners
+
+An owner in the kifune `explicit_owners` config, such as an employer org,
+needs an explicit request each time.
+
+- Offload that owner's repo only when the user's current message asks for
+  it. A request from an earlier message does not count.
+- Pass the user's own words from the current message as `explicit_reason`
+  in `boat_up`, or as `kifune up --explicit "<request>"`. Never infer a
+  reason, and never reuse a reason from an earlier request.
+- Without a reason, kifune refuses the repo with exit code 2.
+- kifune writes each use to the event log `events.jsonl` before it creates
+  the sandbox. The user audits those lines.
+- kifune clones with the token of the entry's `github_user`. `gh` sign-in
+  stays off for these owners, whatever `gh_signin` says. So agents on the
+  sandbox cannot push to that owner.
+
+To add an entry, the user edits the kifune config:
+
+```json
+"explicit_owners": [{"owner": "example-org", "github_user": "example-user"}]
+```
+
+For one run, `--config-set explicit_owners=example-org:example-user` or the
+`KIFUNE_EXPLICIT_OWNERS` variable also works. A comma separates two entries.
+An owner cannot be in both `allowed_owners` and `explicit_owners`. Run
+`kifune doctor` to check that `gh` holds a token for each `github_user`.
+
 ## MCP tools
 
 | Tool | Input | Use |
 |---|---|---|
-| `boat_up` | `repo`, optional `ref` | Start and link a sandbox |
+| `boat_up` | `repo`, optional `ref`, optional `explicit_reason` | Start and link a sandbox. `explicit_reason` is for an owner in `explicit_owners` |
 | `boat_list` | none | Show sandboxes with state, age, idle time and cost |
 | `boat_exec` | `sandbox_id`, `command`, optional `timeout_seconds` (default 120, max 600) | Run one shell command in the repo directory, for debugging |
 | `boat_down` | `sandbox_id`, or `"all"` | Unlink and delete at once |
@@ -71,6 +101,7 @@ kifune list
 kifune exec bx_... -- cargo test
 kifune down bx_...
 kifune down all
+kifune up --repo example-org/name --explicit "<the user's words>"
 ```
 
 ## Setup
@@ -134,7 +165,8 @@ a paid plan or a trial.
   session auth protect it.
 - boat puts the user's Claude and Codex logins on the sandbox as tokens.
 - `gh` on the sandbox stays signed out unless `gh_signin` is true. Then agents
-  there can commit, push and open PRs as the user.
+  there can commit, push and open PRs as the user. For an owner in
+  `explicit_owners`, `gh` sign-in is always off.
 - Never put a secret in the task text. kifune masks keys in its own output,
   not in yours.
 
