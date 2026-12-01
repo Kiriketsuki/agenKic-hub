@@ -77,6 +77,7 @@ OWNERSHIP
 - Escalate to Jovian only with a line starting "NEEDS YOU:".
 - Wait on your children. Never end a turn as done while a child you spawned is running, starting, queued or waiting. After you start or steer children, block on each with t3_thread_wait (one threadId per call, long timeoutMs) until it completes. Then review the result, steer or settle the child, and continue. If a wait times out, wait again. End your turn as completed only when every child is settled or dropped, or when you are blocked on Jovian (a "NEEDS YOU:" line).
 - Your Orch threads follow the same rule. An Orch is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
+- Worktree threads: before you launch one for repo work, file or pick the issue and compute its branch name. Launch the thread on that branch. Never let T3 or the provider name the branch. Tell the child that its first push is `git push -u origin HEAD:<branch>`. See "Launch a worktree thread" in the t3-thread-naming skill.
 - Child opening prompt: "Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>"
 
 THREAD NAMING
@@ -175,6 +176,27 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 - Sibling repos group under their product's owner.
 - Never create empty areas.
 
+## Launch a worktree thread
+
+A coordinator follows these steps, in order, before it launches a worktree thread for repo work. A worktree thread is a thread that T3 starts with a `workspaceStrategy` of type `worktree`.
+
+1. File the issue first, or pick an existing one. If the repo has an issue-branch handler, wait for its branch. Follow the global branch rule: wait about 30 s. Run `git ls-remote origin '<type>/<n>-*'`. If no branch appears, check `gh run list -R <owner>/<repo> -w issue-branch-handler.yml -L 3` before you act.
+2. Compute the branch name. In a kTemplate repo, run `node scripts/ktemplate.mjs branch <n> --dry-run`. In any other repo, use the handler's branch or the repo's own `<type>/<n>-<slug>` rule.
+3. Launch the thread with this `workspaceStrategy`. If the handler already pushed the branch, set `baseRef` to `origin/<name>`.
+
+   ```json
+   {"type": "worktree", "branch": "<name>", "baseRef": "origin/main", "startFromOrigin": true}
+   ```
+
+4. Never leave the branch name to T3 or to the provider.
+5. Tell the child that its first push is `git push -u origin HEAD:<name>`. T3 does not set an upstream on the worktree branch, with either `baseRef` form.
+
+The branch rule:
+
+- A remote branch matches `<type>/<n>-<slug>`.
+- A provider prefix is never valid on a remote branch: `t3/`, `claude/`, `codex/` or `copilot/`.
+- A local branch name does not matter when the push uses `HEAD:<issue branch>`. Step 3 makes that workaround unnecessary.
+
 ## Lifecycle
 
 CoS runs these steps across all threads.
@@ -232,4 +254,5 @@ Examples:
 | Create an "owner of owners" tier above project owners | A project owner takes on area owners as more responsibility, not a higher rank |
 | Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
 | An owner leaves its finished children for CoS to settle | The owner settles its own children |
+| Launch a worktree thread and let T3 or the provider name the branch | Compute the issue branch name and pass it as `workspaceStrategy.branch` |
 | An owner or Orch ends its turn as done while a child still runs | Block on each child with `t3_thread_wait`, wait again on a timeout, then review and settle |
