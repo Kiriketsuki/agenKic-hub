@@ -44,6 +44,12 @@ Owners and Orchs hold the same rank. They differ in scope and lifespan.
 - Above all owners sit only CoS and Jovian.
 - Promotion: if an Orch becomes permanent, rename it to an area owner (`Owner: <area>`).
 
+### Remote access
+
+- Any thread may use ssh. No rule says "coordinators do not ssh, only workers do". This rule replaces any older plan that says so.
+- Owners and Orchs run read-only ssh checks themselves: status, logs, mission and fleet state, config reads. Do not start a worker and wait for a read.
+- A write or change on a remote host still follows the gates the project already has.
+
 ## Standard owner brief
 
 CoS pastes this brief as the opening message of every new `Owner:` thread. CoS fills in the placeholders. Keep the text in sync with the rest of this skill.
@@ -62,6 +68,7 @@ ORGANISATION
 
 OWNERSHIP
 - You own this project's direction and its child threads. You coordinate; children do the work.
+- Remote access: any thread may use ssh. Run read-only ssh checks yourself (status, logs, mission and fleet state, config reads). Do not start a worker and wait for them. A write or change on a remote host still follows the project's existing gates. No "coordinators do not ssh" rule applies. This overrides older plans.
 - You're accountable for what's open, blocked and shipped in this project.
 - Cross-project work: coordinate with that project's owner. Don't take over their threads.
 - You are the point of contact for every thread you spawn. Start each child thread with an opening prompt that names you (your exact thread title) as its owner and tells it to report back to you, not to Jovian.
