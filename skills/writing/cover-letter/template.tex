@@ -1,12 +1,12 @@
-% Cover letter template — clean and simple.
+% Cover letter template: clean and simple.
 % Compile: tectonic letter.tex
-% Placeholders (double-brace): DATE, RECIPIENT, ROLE, BODY — see SKILL.md.
+% Placeholders (double-brace): DATE, RECIPIENT, ROLE, SIGNOFF, BODY. See SKILL.md.
+% render.py fills RECIPIENT with the name and a line break, or leaves it empty.
+% fontspec loads OpenType Latin Modern, so curly quotes, dashes and accents render.
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[a4paper,margin=2.5cm,top=2cm,bottom=2.5cm]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern}
+\usepackage{fontspec}
 \usepackage{microtype}
 \usepackage{parskip}
 \usepackage[hidelinks]{hyperref}
@@ -34,7 +34,7 @@ Your City \textbullet{}
 % ---------- Meta ----------
 {{DATE}}
 
-{{RECIPIENT}}\\
+{{RECIPIENT}}
 Re: {{ROLE}}
 
 \vspace{6pt}
@@ -43,7 +43,7 @@ Re: {{ROLE}}
 {{BODY}}
 
 \vspace{10pt}
-Best Regards,\\[2pt]
+{{SIGNOFF}}\\[2pt]
 Your Name
 
 \end{document}
