@@ -58,11 +58,12 @@ Run one job per sandbox. For a second unrelated job, call `boat_up` again.
 ### Job and outcome
 
 `kifune stats` uses `job` and `outcome` to show what each sandbox ran and how
-it ended. kifune sorts the job into test, build, lint, bench or other.
+it ended. kifune sorts the job into test, build, lint, bench or other. It
+also keeps up to three leading command words as a label, such as
+`cargo test`. It never stores the full job text.
 
 - Put the command alone in `job`. Do not put env values, tokens or passwords
-  in it. kifune masks the secrets that it finds, but it cannot find all of
-  them.
+  in it.
 - Pass `job` and `outcome` only when the tool lists them. kifune v0.2.1 and
   earlier do not have them, and refuse an unknown field.
 - A sandbox that the reaper deletes gets no outcome.
