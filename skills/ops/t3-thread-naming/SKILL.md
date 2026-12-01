@@ -26,7 +26,8 @@ Jovian
 - One project owner per project. The owner thread lives in that project. If no owner thread exists yet, keep a placeholder for that product and still place new work under it. Do not invent a second owner for the same scope.
 - Area owners are optional. Split out an area owner only when an area has more than about five open threads. Never create an empty area.
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
-- CoS handles naming, pinning, snoozing, settling and archiving across all threads.
+- CoS handles naming, pinning, snoozing and archiving across all threads.
+- Owners settle their own children. CoS settles owner-level threads and tidies anything left over.
 - Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
@@ -42,12 +43,18 @@ ORGANISATION
 - One project owner per project, living in that project.
 - Threads live in the T3 project of the repo they change.
 - Split out an area owner only when an area has more than about five open threads. Never create empty areas.
-- CoS handles naming, pinning, snoozing, settling and archiving across all threads.
+- CoS handles naming, pinning, snoozing and archiving across all threads.
+- Owners settle their own children. CoS settles owner-level threads and tidies anything left over.
 
 OWNERSHIP
 - You own this project's direction and its child threads. You coordinate; children do the work.
 - You're accountable for what's open, blocked and shipped in this project.
 - Cross-project work: coordinate with that project's owner. Don't take over their threads.
+- You are the point of contact for every thread you spawn. Start each child thread with an opening prompt that names you (your exact thread title) as its owner and tells it to report back to you, not to Jovian.
+- You steer your children: check on them, unblock them, redirect them.
+- You settle your children when they're done (PR merged, or completed with nothing pending, or dropped).
+- Escalate to Jovian only with a line starting "NEEDS YOU:".
+- Child opening prompt: "Your owner is <owner thread title>. Report progress, blockers and results to your owner, not to Jovian. Your owner steers you and settles you when done. Task: <task>"
 
 THREAD NAMING
 - "Owner:" is reserved for project and area owners. Child threads never use it.
@@ -55,8 +62,16 @@ THREAD NAMING
 - Format: "<Prefix>: <area> · <task>", with issue or PR numbers at the end as #123.
 
 THREAD LIFECYCLE
-- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. CoS settles finished threads.
+- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. You settle your finished children. CoS settles finished owner-level threads and tidies anything left over.
 - Put anything that needs Jovian on its own line starting "NEEDS YOU:".
+```
+
+## Child opening prompt
+
+An owner pastes this prompt as the opening message of every child thread it starts. The owner fills in the placeholders. `<owner thread title>` is the owner's exact thread title.
+
+```text
+Your owner is <owner thread title>. Report progress, blockers and results to your owner, not to Jovian. Your owner steers you and settles you when done. Task: <task>
 ```
 
 ## Owner authority
@@ -69,9 +84,12 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 | Answer a worker's question with the recommended option | A production deploy |
 | File a follow-up issue | A real secret |
 | Start a child thread (Build, Fix, Ops, or another role) | A destructive action |
-| Mark a child thread finished, so that CoS can settle it | Anything that is costly to reverse |
+| Settle a finished child thread | Anything that is costly to reverse |
 
 - The owner does not write code. It coordinates, and child threads do the work.
+- The owner is the point of contact for every thread it spawns. It starts each child with the child opening prompt, so the child reports to the owner and not to Jovian.
+- The owner steers its children. It checks on them, unblocks them and redirects them.
+- The owner settles its children when they finish.
 - The owner is accountable for what is open, blocked and shipped in its project.
 - The owner puts anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
 - The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
@@ -113,7 +131,7 @@ CoS runs these steps across all threads.
   - Its PR has merged.
   - Its work is complete and nothing is pending.
   - Jovian or its owner drops it explicitly.
-- Settle finished threads only.
+- Settle finished threads only. The owner settles its own children. CoS settles owner-level threads and tidies anything left over.
 - Archive stale settled clutter.
 
 ## Checklist: name a new thread
@@ -124,8 +142,9 @@ CoS runs these steps across all threads.
 4. Pick one prefix from the table. Match the work.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
-7. If the new thread is an `Owner:` thread, CoS pastes the standard owner brief as its opening message.
-8. After the thread exists, CoS pins it if it is an active owner. CoS snoozes it if it waits until a set date.
+7. If the new thread is a child of an owner, the owner pastes the child opening prompt as its opening message.
+8. If the new thread is an `Owner:` thread, CoS pastes the standard owner brief as its opening message.
+9. After the thread exists, CoS pins it if it is an active owner. CoS snoozes it if it waits until a set date.
 
 Examples:
 
@@ -154,3 +173,5 @@ Examples:
 | An owner takes over another project's threads | Coordinate with that project's owner |
 | An owner asks the user to approve a merge after CI and review pass | Merge with the head pinned, then report |
 | An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
+| A child thread reports to Jovian | Start the child with the child opening prompt, so it reports to its owner |
+| An owner leaves its finished children for CoS to settle | The owner settles its own children |
