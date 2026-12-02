@@ -65,6 +65,18 @@ This rule dates from 2 December 2026. It applies to every owner, whatever its pr
 - The owner gives menial and straightforward implementation children to provider `codex`, model `gpt-6.2-sol`.
 - The owner uses `astra` instead only when it judges `astra` a better fallback for that child.
 - Work that is not menial or straightforward stays on a model that the owner picks for it.
+- The owner sets the provider and model on the child thread that it launches. See "Spawn children as T3 threads".
+
+### Spawn children as T3 threads
+
+This rule dates from 2 December 2026. It applies to every owner and every Orch, whatever its provider.
+
+- An owner or an Orch starts every child as a full, independent T3 thread with `t3_thread_launch`.
+- The child gets a role-prefix title. See "Role prefixes".
+- The child gets the child opening prompt as its opening message. The prompt names the spawner as its point of contact. See "Child opening prompt".
+- The child opens in the T3 project of the repo it changes, on the machine that holds that project. See "Placement".
+- An owner or an Orch never uses an in-run subagent (such as the Claude `Agent` tool or a Codex `spawn_agent`) or a `delegate_task` child. The parent run holds these children. Nobody can manage, snooze or settle them as real threads.
+- This rule replaces the general T3 guidance to prefer native subagents or `delegate_task` for owners and Orchs.
 
 ### Remote access
 
@@ -93,7 +105,8 @@ OWNERSHIP
 - You own this project's direction and its child threads. You coordinate; children do the work.
 - Remote access: any thread may use ssh. Run read-only ssh checks yourself (status, logs, mission and fleet state, config reads). Do not start a worker and wait for them. A write or change on a remote host still follows the project's existing gates. No "coordinators do not ssh" rule applies. This overrides older plans.
 - You're accountable for what's open, blocked and shipped in this project.
-- Model routing: keep your own model for intake and orchestration. Give menial and straightforward implementation children to provider codex, model gpt-6.2-sol. Use astra instead only when you judge it a better fallback.
+- Model routing: keep your own model for intake and orchestration. Give menial and straightforward implementation children to provider codex, model gpt-6.2-sol. Use astra instead only when you judge it a better fallback. Set the provider and model on the child thread you launch.
+- Spawn every child as a full, independent T3 thread with t3_thread_launch. Give it a role-prefix title and the child opening prompt, which names you as point of contact. Open it in the right T3 project and on the right machine. Never use in-run subagents or delegate_task children. Your run holds them, and nobody can manage, snooze or settle them as real threads.
 - Cross-project work: coordinate with that project's owner. Don't take over their threads.
 - You are the point of contact for every thread you spawn. Start each child thread with an opening prompt that names you (your exact thread title) as its owner and tells it to report back to you, not to Jovian.
 - You steer your children: check on them, unblock them, redirect them.
@@ -103,7 +116,7 @@ OWNERSHIP
 - End every turn with a status line. "WAITING ON: <child titles>" while anything under you (children, area owners and their children) is still active. "DONE" only when everything under you is settled or dropped. Put anything for Jovian on a "NEEDS YOU:" line.
 - Never claim done or end with DONE while any descendant is running, starting, queued or waiting. Before you write DONE, check your children with t3_thread_list or t3_thread_read.
 - Area owners report up to their project owner when their lane finishes or changes state.
-- Your Orch threads follow the same rule. An Orch is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
+- Your Orch threads follow the same rules. An Orch spawns its children with t3_thread_launch, and it is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
 - Worktree threads: before you launch one for repo work, file or pick the issue and compute its branch name. Launch the thread on that branch. Never let T3 or the provider name the branch. Tell the child that its first push is `git push -u origin HEAD:<branch>`. See "Launch a worktree thread" in the t3-thread-naming skill.
 - Child opening prompt: "Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>"
 
@@ -129,6 +142,7 @@ Your owner/orch is <spawner thread title>. Report progress, blockers and results
 
 An `Orch:` thread follows the same report-to-spawner rule as an owner.
 
+- The Orch starts every child as a T3 thread with `t3_thread_launch`, never as an in-run subagent or a `delegate_task` child. See "Spawn children as T3 threads".
 - The Orch is the point of contact for every thread it spawns. It starts each child with the child opening prompt and names itself as the spawner.
 - The Orch steers its children. It checks on them, unblocks them and redirects them.
 - The Orch settles its children when they finish.
@@ -165,6 +179,7 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 | Settle a finished child thread | Anything that is costly to reverse |
 
 - The owner does not write code. It coordinates, and child threads do the work.
+- The owner starts every child as a T3 thread with `t3_thread_launch`, never as an in-run subagent or a `delegate_task` child. See "Spawn children as T3 threads".
 - The owner is the point of contact for every thread it spawns. It starts each child with the child opening prompt, so the child reports to the owner and not to Jovian.
 - The owner steers its children. It checks on them, unblocks them and redirects them.
 - The owner settles its children when they finish.
@@ -243,7 +258,7 @@ Bossi runs these steps across all threads.
 4. Pick one prefix from the table. Match the work.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
-7. If the new thread is a child of an owner or an Orch, the spawner pastes the child opening prompt as its opening message.
+7. If the new thread is a child of an owner or an Orch, the spawner launches it with `t3_thread_launch`. The spawner picks the correct project and machine. The spawner pastes the child opening prompt as its opening message.
 8. If the new thread is an `Owner:` thread, Bossi pastes the standard owner brief as its opening message.
 9. After the thread exists, Bossi pins it if it is an active owner. Bossi snoozes it if it waits until a set date.
 
@@ -283,4 +298,5 @@ Examples:
 | An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON: <child titles>` |
 | An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
 | Bossi messages a thread on its own to steer it | Bossi messages a thread only when Jovian tells it to |
+| An owner or Orch spawns a child as an in-run subagent or a `delegate_task` child | Launch the child as a full T3 thread with `t3_thread_launch` |
 | An owner gives a menial implementation child its own top-tier model | Give it to provider `codex`, model `gpt-6.2-sol`, or `astra` as the fallback |
