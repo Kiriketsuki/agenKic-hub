@@ -142,7 +142,9 @@ Without Developer Mode or admin rights, symlink creation fails. The
 installers then fall back automatically and print which fallback ran:
 
 - Directories: a junction (`New-Item -ItemType Junction`, or
-  `cmd /c mklink /J`). Junctions need no elevation.
+  `cmd /c mklink /J`). Junctions need no elevation. cmd expands a
+  `%NAME%` pair in a path, so `setup.sh` reports a failure and makes no
+  junction when a path holds one.
 - Files: a plain copy. A copy does not track later edits in the repo, so
   re-run the installer after pulling updates.
 

@@ -15,7 +15,16 @@ DRY_RUN=0
 FORCE=0
 FAILURES=0
 PROFILE=""
-trap 'rm -f "$ANSWERS_TMP"' EXIT
+# PROBE_TMP names the probe link while it exists. The EXIT trap removes it, so
+# a run stopped by Ctrl-C or TERM leaves no probe in a synced vault.
+PROBE_TMP=""
+cleanup() {
+    rm -f "$ANSWERS_TMP"
+    if [ -n "$PROBE_TMP" ] && [ -L "$PROBE_TMP" ]; then rm -f "$PROBE_TMP"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 log() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -160,45 +169,74 @@ rel_path() {
 # relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
 # then stays valid on another machine. In every other case the text is $1.
 # $2 may not exist yet. Its nearest existing parent then decides the tree.
-# A note goes to stderr when git cannot answer, because the caller captures stdout.
+# A note goes to stderr when an error forces an absolute link, because the
+# caller captures stdout. No work tree, or a source outside the tree, gives an
+# absolute link by design and logs no note.
 link_text() {
-    local src="$1" dir="$2" dir_real base src_real top
+    local src="$1" dir="$2" dir_real base src_real top err
     if ! command -v git >/dev/null 2>&1; then
         log "  note: git not found, so the link to $src is absolute" >&2
         printf '%s' "$src"; return
     fi
     if ! dir_real="$(phys_dir_any "$dir")" || ! src_real="$(phys_path "$src")"; then
+        log "  note: cannot resolve $dir or $src, so the link to $src is absolute" >&2
         printf '%s' "$src"; return
     fi
     base="$dir_real"
     while [ ! -d "$base" ]; do base="$(dirname "$base")"; done
-    if ! top="$(git -C "$base" rev-parse --show-toplevel 2>&1)"; then
-        case "$top" in
+    # stdout and stderr stay apart. A warning on stderr from a call that
+    # succeeds must not become part of the path.
+    if ! top="$(git -C "$base" rev-parse --show-toplevel 2>/dev/null)"; then
+        err="$(git -C "$base" rev-parse --show-toplevel 2>&1 >/dev/null)"
+        case "$err" in
             *"not a git repository"*) ;;
-            *) log "  note: git failed in $base, so the link to $src is absolute: $top" >&2 ;;
+            *) log "  note: git failed in $base, so the link to $src is absolute: $err" >&2 ;;
         esac
         printf '%s' "$src"; return
     fi
-    if top="$(phys_dir "$top")"; then
-        case "$src_real" in
-            "$top"/*) rel_path "$dir_real" "$src_real"; return ;;
-        esac
+    if ! top="$(phys_dir "$top")"; then
+        log "  note: cannot resolve the work tree of $base, so the link to $src is absolute" >&2
+        printf '%s' "$src"; return
     fi
+    case "$src_real" in
+        "$top"/*) rel_path "$dir_real" "$src_real"; return ;;
+    esac
     printf '%s' "$src"
 }
 
 # Check that a relative link can be made next to $2, before the installer
 # removes anything at $2. A relative link has no fallback, so a failed create
 # after the removal would leave no link at all.
+# A killed run with the same PID can leave a link at the probe name. The probe
+# removes that link first, because ln fails on a name that exists.
 probe_link() {
-    local want="$1" dst="$2" tmp
-    tmp="$(dirname "$dst")/.$(basename "$dst").probe.$$"
-    if is_windows; then
-        MSYS=winsymlinks:nativestrict ln -s "$want" "$tmp" 2>/dev/null || return 1
-    else
-        ln -s "$want" "$tmp" 2>/dev/null || return 1
+    local want="$1" dst="$2" rc=0
+    PROBE_TMP="$(dirname "$dst")/.$(basename "$dst").probe.$$"
+    if [ -L "$PROBE_TMP" ]; then rm -f "$PROBE_TMP" || rc=1; fi
+    if [ "$rc" = 0 ]; then
+        if is_windows; then
+            MSYS=winsymlinks:nativestrict ln -s "$want" "$PROBE_TMP" 2>/dev/null || rc=1
+        else
+            ln -s "$want" "$PROBE_TMP" 2>/dev/null || rc=1
+        fi
     fi
-    rm -f "$tmp"
+    if [ -L "$PROBE_TMP" ]; then rm -f "$PROBE_TMP"; fi
+    PROBE_TMP=""
+    return "$rc"
+}
+
+# True when a Windows path holds a %...% pair. cmd /c expands %NAME% inside a
+# quoted path when NAME is set, so mklink would make a link to the wrong place.
+has_cmd_var() {
+    case "$1" in *%*%*) return 0 ;; esac
+    return 1
+}
+
+# True when make_link cannot use the junction fallback for directory $1 at $2.
+# The fallback runs cmd /c mklink /J, which a %...% pair in a path breaks.
+junction_blocked() {
+    is_windows && [ -d "$1" ] || return 1
+    has_cmd_var "$(cygpath -w "$1")" || has_cmd_var "$(cygpath -w "$2")"
 }
 
 # True when the link at $1 already gives the wanted result for source $2.
@@ -295,6 +333,16 @@ make_link() {
             return 0
         fi
     fi
+    # When the junction fallback cannot run, a probe shows first that a symlink
+    # works. Otherwise clear_target would remove the old link, and the run
+    # would end with no link at all.
+    if [ "$DRY_RUN" != 1 ] && [ "$want" = "$src" ] && junction_blocked "$src" "$dst"         && ! { [ -L "$dst" ] && [ -e "$dst" ] && link_is_correct "$dst" "$src" "$want"; }; then
+        mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
+        if ! probe_link "$want" "$dst"; then
+            fail "cannot link $dst. A symlink needs Developer Mode, and cmd expands the %...% in the path"
+            return 0
+        fi
+    fi
     clear_target "$src" "$dst" "$want" || return 0
     [ "$DRY_RUN" = 1 ] && { log "  [dry] link $dst -> $want"; return 0; }
     mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
@@ -307,7 +355,9 @@ make_link() {
         elif [ -d "$src" ]; then
             local wsrc wdst
             wsrc="$(cygpath -w "$src")"; wdst="$(cygpath -w "$dst")"
-            if cmd //c mklink //J "$wdst" "$wsrc" >/dev/null 2>&1; then
+            if has_cmd_var "$wsrc" || has_cmd_var "$wdst"; then
+                fail "cannot make a junction for $dst, because cmd expands the %...% in the path"
+            elif cmd //c mklink //J "$wdst" "$wsrc" >/dev/null 2>&1; then
                 log "  junction (fallback) $dst -> $src"
             else
                 fail "junction failed for $dst"
