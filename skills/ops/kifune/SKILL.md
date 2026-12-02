@@ -50,13 +50,14 @@ governor.
    example `Run cargo test --workspace and report the failures verbatim.`
 4. Read the result. Report failures with the verbatim output.
 5. Call `boat_down` with the `sandbox_id` as soon as the delegated task
-   returns. Do not wait until you finish your report. An idle sandbox
+   returns and you need no rerun. Do not wait until you finish your
+   report. An idle sandbox
    still costs money. Also pass `outcome`: `pass` when the job passed,
    `fail` when it failed, or `cancel` when you stopped it.
 
 Call `delegate_task` right after `boat_up`. The reaper deletes a sandbox
 that gets no thread and no `boat_exec` call within `idle_minutes` (default
-10) of `boat_up`. If you wait longer, call `boat_up` again.
+10) after `boat_up` returns. If you wait longer, call `boat_up` again.
 
 Run one job per sandbox. For a second unrelated job, call `boat_up` again.
 
@@ -188,9 +189,10 @@ a paid plan or a trial.
   `kifune reap`. It does not run when no MCP session is open.
 - The reaper deletes a sandbox after `idle_minutes` (default 10) with no T3
   thread activity and no `boat_exec` call. It deletes a sandbox that never
-  ran a thread or an exec after `idle_minutes`. kifune before the fix for
-  Kiriketsuki/kifune#47 waits 3 x `idle_minutes`. It deletes any sandbox at
-  `ttl_minutes` (default 60).
+  ran a thread or an exec `idle_minutes` after `boat_up` returns. kifune
+  versions without the fix for Kiriketsuki/kifune#47 wait 3 x
+  `idle_minutes`. A running `boat_exec` call holds the sandbox until its
+  timeout ends. It deletes any sandbox at `ttl_minutes` (default 60).
 - boat stops each sandbox at its TTL even when no reaper runs.
 - Before you end a session that started sandboxes, call `boat_list`. Call
   `boat_down` on each sandbox you started that has no work left.
