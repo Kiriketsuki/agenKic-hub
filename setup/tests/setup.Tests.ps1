@@ -1,5 +1,5 @@
 # Pester 5 tests for setup.ps1. CI runs them on Windows PowerShell 5.1 and
-# PowerShell 7 (see .github/workflows/ci.yml). They cover the link cases of
+# PowerShell 7 (see .github/workflows/ci-hub.yml). They cover the link cases of
 # issue #83 and the CreateSymbolicLinkW error text of issue #107.
 # This file stays ASCII. Windows PowerShell 5.1 reads a .ps1 with no BOM in
 # the ANSI code page, so the non-ASCII name comes from a char code.
