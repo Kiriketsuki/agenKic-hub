@@ -95,6 +95,9 @@ relative link has no junction or copy fallback on Windows, because a junction
 is always absolute. Without Developer Mode or admin rights, the installer
 reports the relative link as a failure. Before it removes the old link, it
 makes a test link next to it. When the test link fails, the old link stays.
+A failed link prints the `CreateSymbolicLinkW` error code and its message.
+Error 87 on a Windows build before 1703 (build 15063) means that the build does
+not support the unprivileged flag. Use an admin shell there.
 
 A target directory that does not exist yet counts as inside a tree when its
 nearest existing parent is inside that tree. When git is missing, or fails for

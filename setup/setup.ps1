@@ -202,28 +202,75 @@ function Test-LinkCorrect([string]$Src, [string]$Dst, [hashtable]$Link) {
     return ((Normalize-Path $resolved) -eq (Normalize-Path $Link.SrcReal))
 }
 
+# The first Windows build that accepts the unprivileged flag 0x2:
+# Windows 10 1703 (build 15063). An older build rejects it with error 87.
+$UnprivilegedLinkBuild = 15063
+
+# Call CreateSymbolicLinkW. Return 0 on success, or the Win32 error code. The
+# C# helper reads GetLastWin32Error right after the call, because a later
+# PowerShell call can overwrite the last error. It returns -1 when the call
+# fails with no error code. The type loads on first use. Tests mock this
+# function, because a current Windows build cannot give error 87.
+function Invoke-CreateSymbolicLink([string]$Link, [string]$Target, [int]$Flags) {
+    if (-not ("AgenKic.NativeLinkV2" -as [type])) {
+        Add-Type -Namespace AgenKic -Name NativeLinkV2 -MemberDefinition @'
+[DllImport("kernel32.dll", EntryPoint = "CreateSymbolicLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+[return: MarshalAs(UnmanagedType.I1)]
+private static extern bool CreateSymbolicLinkW(string lpSymlinkFileName, string lpTargetFileName, int dwFlags);
+
+public static int Create(string link, string target, int flags) {
+    if (CreateSymbolicLinkW(link, target, flags)) { return 0; }
+    int code = Marshal.GetLastWin32Error();
+    return code == 0 ? -1 : code;
+}
+'@
+    }
+    return [AgenKic.NativeLinkV2]::Create($Link, $Target, $Flags)
+}
+
+# Return the Windows build number, or 0 when it cannot be read. The registry
+# value is exact. [Environment]::OSVersion can report an older version to a
+# process without a Windows 10 manifest.
+function Get-WindowsBuild {
+    try {
+        $key = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+        return [int]$key.CurrentBuildNumber
+    } catch {
+        return 0
+    }
+}
+
+# Return the text for a failed CreateSymbolicLinkW call: the code and its
+# system message. Error 87 on a build before 15063 also says that the build
+# does not support the unprivileged flag.
+function Get-LinkErrorText([int]$Code, [int]$Build) {
+    if ($Code -lt 0) { return "no error code" }
+    $text = "error ${Code}: $((New-Object System.ComponentModel.Win32Exception $Code).Message)"
+    if ($Code -eq 87 -and $Build -gt 0 -and $Build -lt $UnprivilegedLinkBuild) {
+        $text += ". Windows build $Build does not support the unprivileged symlink flag 0x2. It needs Windows 10 1703 (build $UnprivilegedLinkBuild) or later. Use an admin shell"
+    }
+    return $text
+}
+
 # Make a relative link with CreateSymbolicLinkW. Return $true when it succeeds.
+# On a failure, log the Win32 error code and its message.
 # Windows PowerShell 5.1 New-Item needs admin rights for a symlink. The
 # unprivileged flag works with Developer Mode. The call does not use
 # cmd /c mklink, because cmd expands %NAME% inside a quoted path.
-# The type loads on first use, so a failed Add-Type stops only a relative link.
+# A failed Add-Type stops only a relative link.
 function New-RelativeLink([string]$Src, [string]$Dst, [string]$Text) {
-    if (-not ("AgenKic.NativeLink" -as [type])) {
-        try {
-            Add-Type -Namespace AgenKic -Name NativeLink -MemberDefinition @'
-[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-[return: MarshalAs(UnmanagedType.I1)]
-public static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, int dwFlags);
-'@
-        } catch {
-            Write-Host "  note: cannot load CreateSymbolicLink: $($_.Exception.Message)"
-            return $false
-        }
-    }
     # 0x2 allows an unprivileged create. 0x1 marks a directory link.
     $flags = 0x2
     if (Test-Path -LiteralPath $Src -PathType Container) { $flags = $flags -bor 0x1 }
-    return [AgenKic.NativeLink]::CreateSymbolicLink((Normalize-Path $Dst), $Text, $flags)
+    try {
+        $code = Invoke-CreateSymbolicLink (Normalize-Path $Dst) $Text $flags
+    } catch {
+        Write-Host "  note: cannot load CreateSymbolicLink: $($_.Exception.Message)"
+        return $false
+    }
+    if ($code -eq 0) { return $true }
+    Write-Host "  note: CreateSymbolicLinkW failed for ${Dst}: $(Get-LinkErrorText $code (Get-WindowsBuild))"
+    return $false
 }
 
 # Remove $Path when it is a link. Leave a real file or directory in place.
@@ -413,6 +460,9 @@ function Prompt-Variables {
 }
 
 # Main.
+# A dot-source, such as the Pester tests, loads the functions and stops here.
+if ($MyInvocation.InvocationName -eq '.') { return }
+
 $confs = Get-ChildItem -LiteralPath $ComponentsDir -Filter *.conf | Sort-Object Name
 $allNames = @($confs | ForEach-Object { (Read-FlatFile $_.FullName "=").name })
 

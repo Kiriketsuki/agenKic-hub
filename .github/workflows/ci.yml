@@ -3,7 +3,8 @@ name: CI
 # Runs the tests the repo already has. The kilint job runs its pytest suite.
 # The workflows job runs every smoke test and checks the syntax of every
 # workflow script. The skills job checks the SKILL.md frontmatter. The harness
-# job runs the hook adapter tests and the setup tests.
+# job runs the hook adapter tests and the setup tests. The setup-ps1 job runs
+# the Pester tests of setup.ps1 on Windows PowerShell 5.1 and PowerShell 7.
 
 on:
   pull_request:
@@ -32,6 +33,40 @@ jobs:
             bash "$f"
             echo "::endgroup::"
           done
+
+  setup-ps1:
+    name: setup.ps1 Pester (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # powershell is Windows PowerShell 5.1. pwsh is PowerShell 7.
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester 5
+        # Windows PowerShell 5.1 ships Pester 3.4, which cannot run the tests.
+        # It also needs the NuGet provider before Install-Module.
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -eq 'Desktop') {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null
+          }
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+      - name: Run the setup.ps1 tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "PowerShell $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))"
+          Import-Module Pester -RequiredVersion 5.7.1
+          $c = New-PesterConfiguration
+          $c.Run.Path = 'setup/tests'
+          $c.Run.Exit = $true
+          $c.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $c
 
   kilint-tests:
     runs-on: ubuntu-latest
