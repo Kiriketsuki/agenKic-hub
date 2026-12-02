@@ -104,15 +104,43 @@ function Get-Segments([string]$Path) {
     return @($Path -split '[\\/]' | Where-Object { $_ -ne "" })
 }
 
-# Return the link for directory $Dir that points at $Src, as @{ Text; DirReal }.
+# Return the physical segments of existing directory $Dir from git, as
+# @{ Top; Path }. Top holds the segments of the work tree and Path the segments
+# of $Dir. Git prints physical paths, so a symlink or a junction resolves here.
+# Return $null outside a work tree. When git fails for any other reason, a note
+# says that the link to $Src becomes absolute. -Quiet drops the note.
+function Get-GitPath([string]$Dir, [string]$Src, [switch]$Quiet) {
+    # Windows PowerShell 5.1 can turn native stderr into an error under Stop.
+    $ErrorActionPreference = "Continue"
+    $all = @(git -C $Dir rev-parse --show-toplevel --show-prefix 2>&1)
+    # stdout and stderr stay apart. A warning on stderr from a call that
+    # succeeds must not become part of the path.
+    $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
+        ForEach-Object { "$_" })
+    $err = @($all | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } |
+        ForEach-Object { "$_" }) -join " "
+    if ($LASTEXITCODE -ne 0 -or $out.Count -lt 1) {
+        if (-not $Quiet -and $err -notmatch "not a git repository") {
+            Write-Host "  note: git failed in $Dir, so the link to $Src is absolute: $err"
+        }
+        return $null
+    }
+    $topSegs = @(Get-Segments $out[0])
+    $prefix = if ($out.Count -gt 1) { $out[1] } else { "" }
+    return @{ Top = $topSegs; Path = @($topSegs) + @(Get-Segments $prefix) }
+}
+
+# Return the link for directory $Dir that points at $Src, as
+# @{ Text; DirReal; SrcReal }.
 # When $Dir is inside a git work tree and $Src is inside the same tree, Text is
 # relative. A synced tree, such as a vault that ~/.claude/skills resolves to,
 # then stays valid on another machine. In every other case Text is $Src.
-# Git prints the physical path of the tree, so a linked $Dir resolves here, and
-# DirReal holds that physical path. $Dir may not exist yet. Its nearest existing
-# parent then decides the tree.
+# DirReal and SrcReal hold the physical paths, so a $Dir or a $Src that runs
+# through a symlink or a junction still compares correctly. $Dir may not exist
+# yet. Its nearest existing parent then decides the tree. No work tree, or a
+# source outside the tree, gives an absolute link by design and logs no note.
 function Get-LinkText([string]$Src, [string]$Dir) {
-    $result = @{ Text = $Src; DirReal = $null }
+    $result = @{ Text = $Src; DirReal = $null; SrcReal = $null }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         Write-Host "  note: git not found, so the link to $Src is absolute"
         return $result
@@ -123,21 +151,18 @@ function Get-LinkText([string]$Src, [string]$Dir) {
         $rest = @(Split-Path -Leaf $base) + $rest
         $base = Split-Path -Parent $base
     }
-    if (-not $base) { return $result }
-    # Windows PowerShell 5.1 can turn native stderr into an error under Stop.
-    $ErrorActionPreference = "Continue"
-    $out = @(git -C $base rev-parse --show-toplevel --show-prefix 2>&1 | ForEach-Object { "$_" })
-    if ($LASTEXITCODE -ne 0) {
-        $msg = $out -join " "
-        if ($msg -notmatch "not a git repository") {
-            Write-Host "  note: git failed in $base, so the link to $Src is absolute: $msg"
-        }
+    if (-not $base) {
+        Write-Host "  note: cannot resolve $Dir, so the link to $Src is absolute"
         return $result
     }
-    $topSegs = @(Get-Segments $out[0])
-    $prefix = if ($out.Count -gt 1) { $out[1] } else { "" }
-    $dirSegs = @($topSegs) + @(Get-Segments $prefix) + @($rest)
-    $srcSegs = @(Get-Segments ([System.IO.Path]::GetFullPath($Src)))
+    $dirGit = Get-GitPath $base $Src
+    if (-not $dirGit) { return $result }
+    $topSegs = @($dirGit.Top)
+    $dirSegs = @($dirGit.Path) + @($rest)
+    # When git cannot place $Src, the full path of $Src still decides the tree.
+    $srcGit = Get-GitPath (Split-Path -Parent $Src) $Src -Quiet
+    if ($srcGit) { $srcSegs = @($srcGit.Path) + @(Split-Path -Leaf $Src) }
+    else { $srcSegs = @(Get-Segments ([System.IO.Path]::GetFullPath($Src))) }
     if ($srcSegs.Count -le $topSegs.Count) { return $result }
     for ($i = 0; $i -lt $topSegs.Count; $i++) {
         if ($srcSegs[$i] -ne $topSegs[$i]) { return $result }
@@ -150,13 +175,14 @@ function Get-LinkText([string]$Src, [string]$Dir) {
     for ($i = $common; $i -lt $srcSegs.Count; $i++) { $parts += $srcSegs[$i] }
     $result.Text = $parts -join '\'
     $result.DirReal = $dirSegs -join '\'
+    $result.SrcReal = $srcSegs -join '\'
     return $result
 }
 
 # True when the link at $Dst already gives the wanted result for source $Src.
 # A link counts as correct when its text is $Link.Text, or when it is relative
-# like $Link.Text and resolves to $Src from the physical directory. An absolute
-# link inside a tree is then rewritten as relative.
+# like $Link.Text and resolves to the physical $Src from the physical directory.
+# An absolute link inside a tree is then rewritten as relative.
 function Test-LinkCorrect([string]$Src, [string]$Dst, [hashtable]$Link) {
     $item = Get-Item -LiteralPath $Dst -Force -ErrorAction SilentlyContinue
     if (-not $item -or -not $item.LinkType) { return $false }
@@ -165,26 +191,46 @@ function Test-LinkCorrect([string]$Src, [string]$Dst, [hashtable]$Link) {
     if (-not $Link.DirReal -or [System.IO.Path]::IsPathRooted($cur) -or
         [System.IO.Path]::IsPathRooted($Link.Text)) { return $false }
     $resolved = [System.IO.Path]::GetFullPath((Join-Path $Link.DirReal $cur))
-    return ((Normalize-Path $resolved) -eq (Normalize-Path ([System.IO.Path]::GetFullPath($Src))))
+    return ((Normalize-Path $resolved) -eq (Normalize-Path $Link.SrcReal))
 }
 
-# Make a relative link with mklink. Return $true when mklink succeeds.
-# Windows PowerShell 5.1 New-Item needs admin rights for a symlink. mklink
-# works with Developer Mode.
+# Make a relative link with CreateSymbolicLinkW. Return $true when it succeeds.
+# Windows PowerShell 5.1 New-Item needs admin rights for a symlink. The
+# unprivileged flag works with Developer Mode. The call does not use
+# cmd /c mklink, because cmd expands %NAME% inside a quoted path.
+# The type loads on first use, so a failed Add-Type stops only a relative link.
 function New-RelativeLink([string]$Src, [string]$Dst, [string]$Text) {
-    $ErrorActionPreference = "Continue"
-    $mk = @("/c", "mklink")
-    if (Test-Path -LiteralPath $Src -PathType Container) { $mk += "/D" }
-    $mk += @((Normalize-Path $Dst), $Text)
-    & cmd @mk 2>&1 | Out-Null
-    return ($LASTEXITCODE -eq 0)
+    if (-not ("AgenKic.NativeLink" -as [type])) {
+        try {
+            Add-Type -Namespace AgenKic -Name NativeLink -MemberDefinition @'
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+[return: MarshalAs(UnmanagedType.I1)]
+public static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, int dwFlags);
+'@
+        } catch {
+            Write-Host "  note: cannot load CreateSymbolicLink: $($_.Exception.Message)"
+            return $false
+        }
+    }
+    # 0x2 allows an unprivileged create. 0x1 marks a directory link.
+    $flags = 0x2
+    if (Test-Path -LiteralPath $Src -PathType Container) { $flags = $flags -bor 0x1 }
+    return [AgenKic.NativeLink]::CreateSymbolicLink((Normalize-Path $Dst), $Text, $flags)
+}
+
+# Remove $Path when it is a link. Leave a real file or directory in place.
+function Remove-IfLink([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($item -and $item.LinkType) { $item.Delete() }
 }
 
 # Symlink first. On failure (no Developer Mode, no admin): junction for a
 # directory, plain copy for a file. Print which fallback was used.
 # A relative link has no fallback, because a junction is always absolute and a
-# copy adds a real file. A probe link next to $Dst shows first that mklink
-# works, so a failed create never removes the old link.
+# copy adds a real file. A probe link next to $Dst shows first that the create
+# works, so a failed create never removes the old link. A killed run with the
+# same PID can leave a link at the probe name, so the probe removes it first.
+# The finally block removes the probe when Ctrl-C stops the run.
 function Make-Link([string]$Src, [string]$Dst) {
     $link = Get-LinkText $Src (Split-Path -Parent $Dst)
     $want = $link.Text
@@ -194,8 +240,14 @@ function Make-Link([string]$Src, [string]$Dst) {
     if ($relative -and -not $DryRun) {
         Ensure-ParentDir $Dst
         $probe = Join-Path (Split-Path -Parent $Dst) (".{0}.probe.{1}" -f (Split-Path -Leaf $Dst), $PID)
-        if (-not (New-RelativeLink $Src $probe $want)) { Add-Failure $fail; return }
-        (Get-Item -LiteralPath $probe -Force).Delete()
+        $ok = $false
+        try {
+            Remove-IfLink $probe
+            $ok = New-RelativeLink $Src $probe $want
+        } finally {
+            Remove-IfLink $probe
+        }
+        if (-not $ok) { Add-Failure $fail; return }
     }
     Backup-IfReal $Dst
     if ($DryRun) { Write-Host "  [dry] link $Dst -> $want"; return }
