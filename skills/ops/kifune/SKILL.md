@@ -90,8 +90,21 @@ needs an explicit request each time.
   in `boat_up`, or as `kifune up --explicit "<request>"`. Never infer a
   reason, and never reuse a reason from an earlier request.
 - Without a reason, kifune refuses the repo with exit code 2.
+- The repo also needs a live approval grant. The user makes one at their
+  own terminal with `kifune approve <owner/repo> [--ttl 30m]` and types the
+  repo name to confirm. A grant covers one repo, allows many runs, and
+  expires after 30 minutes by default, at most 8 hours.
+- Without a live grant, `boat_up` and `kifune up` refuse and say so. Then
+  ask the user to run `kifune approve <owner/repo>`. Never run it yourself,
+  and never write the grants file.
+- On Windows, `kifune approve` needs PowerShell or Windows Terminal. It
+  refuses in Git Bash (mintty), because that terminal is not a Windows
+  console. It also refuses when stdin is a pipe.
+- A grant gates only the start of a sandbox. A sandbox that started under
+  a grant keeps working after the grant expires.
 - kifune writes each use to the event log `events.jsonl` before it creates
-  the sandbox. The user audits those lines.
+  the sandbox, with the reason and the grant id. The user audits those
+  lines.
 - kifune clones with the token of the entry's `github_user`. `gh` sign-in
   stays off for these owners, whatever `gh_signin` says. So agents on the
   sandbox cannot push to that owner.
