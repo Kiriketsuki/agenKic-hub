@@ -1,4 +1,4 @@
-name: CI
+name: CI hub
 
 # Runs the tests the repo already has. The kilint job runs its pytest suite.
 # The workflows job runs every smoke test and checks the syntax of every
