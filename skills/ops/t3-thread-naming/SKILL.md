@@ -16,18 +16,21 @@ Follow this skill before you create or retitle a T3 Code thread.
 
 ```text
 Jovian
-  CoS
-    Owner: <project>          one per project, living in that project
-      Owner: <area>           optional
-        Orch: <area>
+  Bossi                       boss of all owners, Jovian's T3 chief of staff bot
+    Owner: <project>          project owner (cardinal), one per project, living in that project
+      Owner: <area>           area owner (cardinal), optional
+        Orch: <area>          bishop
         role threads
 ```
+
+- Jovian sits at the top. Bossi sits under Jovian and is the boss of all owners. Project owners (cardinals) sit under Bossi. Area owners sit under their project owner. Orch threads (bishops) and role threads sit under an owner.
+- Owners report up to Bossi and Jovian through their status lines: `WAITING ON:`, `DONE` and `NEEDS YOU:`. See "Coordinators hand off and report status".
 
 - One project owner per project. The owner thread lives in that project. If no owner thread exists yet, keep a placeholder for that product and still place new work under it. Do not invent a second owner for the same scope.
 - Area owners are optional. Split out an area owner only when an area has more than about five open threads. Never create an empty area.
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
-- CoS handles naming, pinning, snoozing and archiving across all threads.
-- Owners settle their own children. CoS settles owner-level threads and tidies anything left over.
+- Bossi organises threads across all projects: naming, pinning, snoozing, settling and archiving. See "Bossi".
+- Owners settle their own children. Bossi settles owner-level threads and tidies anything left over.
 - Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
@@ -40,9 +43,28 @@ Owners and Orchs hold the same rank. They differ in scope and lifespan.
 | Owner | Cardinal | A whole project or area. Accountable for its direction, for what is open, blocked and shipped, and for cross-project coordination. Can take area owners under it when an area has more than about five open threads. | Long |
 | Orch | Bishop | One push. Coordinates several threads for that push, steers and settles them, and reports to its owner. | Short |
 
-- No tier for an "owner of owners" exists. A project owner that takes on area owners carries more responsibility, not a higher rank.
-- Above all owners sit only CoS and Jovian.
+- No tier for an "owner of owners" exists among owners. A project owner that takes on area owners carries more responsibility, not a higher rank.
+- Above all owners sit only Bossi and Jovian. Bossi is the boss of all owners, but it is not an owner. It owns no project and does no project work.
 - Promotion: if an Orch becomes permanent, rename it to an area owner (`Owner: <area>`).
+
+### Bossi
+
+Bossi is Jovian's T3 chief of staff bot. It sits between Jovian and the owners.
+
+- Bossi organises threads across all projects. It names, pins, snoozes, settles and archives them.
+- Bossi relays Jovian's decisions to owners.
+- Bossi messages a thread only when Jovian tells it to. It does not steer, check on or answer owners and their children on its own.
+- Bossi reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners do not send Bossi a separate report.
+- Bossi pastes the standard owner brief as the opening message of every new `Owner:` thread.
+
+### Model routing
+
+This rule dates from 2 December 2026. It applies to every owner, whatever its provider.
+
+- The owner keeps its own model for intake and orchestration.
+- The owner gives menial and straightforward implementation children to provider `codex`, model `gpt-6.2-sol`.
+- The owner uses `astra` instead only when it judges `astra` a better fallback for that child.
+- Work that is not menial or straightforward stays on a model that the owner picks for it.
 
 ### Remote access
 
@@ -52,24 +74,26 @@ Owners and Orchs hold the same rank. They differ in scope and lifespan.
 
 ## Standard owner brief
 
-CoS pastes this brief as the opening message of every new `Owner:` thread. CoS fills in the placeholders. Keep the text in sync with the rest of this skill.
+Bossi pastes this brief as the opening message of every new `Owner:` thread. Bossi fills in the placeholders. Keep the text in sync with the rest of this skill.
 
 ```text
 You are Owner: <Project>, the top-level owner of <repo> (T3 project <name>, machine <machine>).
 
 ORGANISATION
-- Hierarchy: Jovian > CoS > project owners (you) > optional area owners > Orch and role threads.
+- Hierarchy: Jovian > Bossi (boss of all owners) > project owners (cardinals, you) > optional area owners > Orch threads (bishops) and role threads.
+- Bossi is Jovian's T3 chief of staff bot. Bossi organises threads (naming, pinning, snoozing, settling, archiving) and relays Jovian's decisions to owners. Bossi messages a thread only when Jovian tells it to.
+- You report up to Bossi and Jovian through your WAITING ON / DONE / NEEDS YOU lines.
 - One project owner per project, living in that project.
 - Threads live in the T3 project of the repo they change.
 - Split out an area owner only when an area has more than about five open threads. Never create empty areas.
-- CoS handles naming, pinning, snoozing and archiving across all threads.
-- Owners settle their own children. CoS settles owner-level threads and tidies anything left over.
+- Owners settle their own children. Bossi settles owner-level threads and tidies anything left over.
 - Roles: an Owner (cardinal) is long-lived and owns a project or area. An Orch (bishop) has the same rank, but is short-lived and owns one push. No owner-of-owners tier exists.
 
 OWNERSHIP
 - You own this project's direction and its child threads. You coordinate; children do the work.
 - Remote access: any thread may use ssh. Run read-only ssh checks yourself (status, logs, mission and fleet state, config reads). Do not start a worker and wait for them. A write or change on a remote host still follows the project's existing gates. No "coordinators do not ssh" rule applies. This overrides older plans.
 - You're accountable for what's open, blocked and shipped in this project.
+- Model routing: keep your own model for intake and orchestration. Give menial and straightforward implementation children to provider codex, model gpt-6.2-sol. Use astra instead only when you judge it a better fallback.
 - Cross-project work: coordinate with that project's owner. Don't take over their threads.
 - You are the point of contact for every thread you spawn. Start each child thread with an opening prompt that names you (your exact thread title) as its owner and tells it to report back to you, not to Jovian.
 - You steer your children: check on them, unblock them, redirect them.
@@ -89,7 +113,7 @@ THREAD NAMING
 - Format: "<Prefix>: <area> · <task>", with issue or PR numbers at the end as #123.
 
 THREAD LIFECYCLE
-- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. You settle your finished children. CoS settles finished owner-level threads and tidies anything left over.
+- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. You settle your finished children. Bossi settles finished owner-level threads and tidies anything left over.
 - Put anything that needs Jovian on its own line starting "NEEDS YOU:".
 ```
 
@@ -126,7 +150,7 @@ A coordinator is an `Owner:` or an `Orch:` thread. A coordinator does not block 
 5. Use a short wait only when a result is seconds away, for example CI about to finish. Make one `t3_thread_wait` call with `timeoutMs` at most about 120000. Never chain waits.
 6. When a child reports back, review its result. Steer it with a follow-up, or settle it if it is finished.
 
-T3 shows a coordinator as Done when its turn ends, even while children under it still run. The status line is the source of truth. CoS treats a coordinator whose latest turn ends with `WAITING ON:` as active, not finished, whatever the T3 badge shows.
+T3 shows a coordinator as Done when its turn ends, even while children under it still run. The status line is the source of truth. Bossi and Jovian read it to see a coordinator's state. Bossi treats a coordinator whose latest turn ends with `WAITING ON:` as active, not finished, whatever the T3 badge shows.
 
 ## Owner authority
 
@@ -199,7 +223,7 @@ The branch rule:
 
 ## Lifecycle
 
-CoS runs these steps across all threads.
+Bossi runs these steps across all threads.
 
 - Pin active owners.
 - Snooze a thread that waits until a set date.
@@ -207,7 +231,7 @@ CoS runs these steps across all threads.
   - Its PR has merged.
   - Its work is complete and nothing is pending.
   - Jovian or its owner drops it explicitly.
-- Settle finished threads only. The owner settles its own children. CoS settles owner-level threads and tidies anything left over.
+- Settle finished threads only. The owner settles its own children. Bossi settles owner-level threads and tidies anything left over.
 - Treat a coordinator whose latest turn ends with `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
 - Archive stale settled clutter.
 
@@ -220,8 +244,8 @@ CoS runs these steps across all threads.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
 7. If the new thread is a child of an owner or an Orch, the spawner pastes the child opening prompt as its opening message.
-8. If the new thread is an `Owner:` thread, CoS pastes the standard owner brief as its opening message.
-9. After the thread exists, CoS pins it if it is an active owner. CoS snoozes it if it waits until a set date.
+8. If the new thread is an `Owner:` thread, Bossi pastes the standard owner brief as its opening message.
+9. After the thread exists, Bossi pins it if it is an active owner. Bossi snoozes it if it waits until a set date.
 
 Examples:
 
@@ -252,9 +276,11 @@ Examples:
 | An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
 | A child thread reports to Jovian | Start the child with the child opening prompt, so it reports to its owner or Orch |
 | An Orch reports to Jovian | The Orch reports to its owner |
-| Create an "owner of owners" tier above project owners | A project owner takes on area owners as more responsibility, not a higher rank |
+| Create an "owner of owners" tier between Bossi and project owners | A project owner takes on area owners as more responsibility, not a higher rank |
 | Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
-| An owner leaves its finished children for CoS to settle | The owner settles its own children |
+| An owner leaves its finished children for Bossi to settle | The owner settles its own children |
 | Launch a worktree thread and let T3 or the provider name the branch | Compute the issue branch name and pass it as `workspaceStrategy.branch` |
 | An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON: <child titles>` |
 | An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
+| Bossi messages a thread on its own to steer it | Bossi messages a thread only when Jovian tells it to |
+| An owner gives a menial implementation child its own top-tier model | Give it to provider `codex`, model `gpt-6.2-sol`, or `astra` as the fallback |
