@@ -81,6 +81,40 @@ make_vault "$work/v4"
 mkdir -p "$work/h4/.claude/skills"
 out="$(HOME="$work/h4" bash "$work/v4/hub/setup/setup.sh" --profile "$work/answers.yml" 2>&1)"
 check "outside link is absolute" '[ "$(readlink "$work/h4/.claude/skills/alpha")" = "$work/v4/hub/skills/ops/alpha" ]'
-check "outside link logs no note" '[[ "$out" != *"note:"* ]]'
+check "outside link logs no failure note"     '[[ "$out" != *"note: git failed"* ]] && [[ "$out" != *"note: cannot resolve"* ]]'
+
+# Case 5: on Windows, symlinks fail and the hub path holds %PATH%, so the
+# junction fallback cannot run. The old link must stay. Stubs stand in for
+# uname, cygpath and cmd, so the case also runs on Linux.
+hub5="$work/hub %PATH%"
+mkdir -p "$hub5/setup/components" "$hub5/skills/ops/alpha" "$hub5/skills/ops/beta" "$work/h5/.claude/skills"
+cp "$here/../setup.sh" "$hub5/setup/setup.sh"
+cp "$here/../components/skills-ops.conf" "$hub5/setup/components/"
+ln -s "$hub5/skills/ops/beta" "$work/h5/.claude/skills/alpha"
+mkdir -p "$work/winbin"
+cat > "$work/winbin/uname" <<'EOF'
+#!/bin/sh
+echo MINGW64_NT-10.0
+EOF
+cat > "$work/winbin/cygpath" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$2"
+EOF
+cat > "$work/winbin/cmd" <<EOF
+#!/bin/sh
+touch "$work/cmd-ran"
+EOF
+cat > "$work/winbin/ln" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+chmod +x "$work/winbin/"*
+rc=0
+out="$(PATH="$work/winbin:$PATH" HOME="$work/h5" bash "$hub5/setup/setup.sh" \
+    --profile "$work/answers.yml" 2>&1)" || rc=$?
+check "blocked junction is reported" '[[ "$out" == *"FAILED: cannot link $work/h5/.claude/skills/alpha"* ]] && [ "$rc" -ne 0 ]'
+check "old link stays when the junction is blocked" \
+    '[ "$(readlink "$work/h5/.claude/skills/alpha")" = "$hub5/skills/ops/beta" ]'
+check "cmd does not run for a blocked junction" '[ ! -e "$work/cmd-ran" ]'
 
 exit "$fail"

@@ -112,7 +112,15 @@ function Get-Segments([string]$Path) {
 function Get-GitPath([string]$Dir, [string]$Src, [switch]$Quiet) {
     # Windows PowerShell 5.1 can turn native stderr into an error under Stop.
     $ErrorActionPreference = "Continue"
-    $all = @(git -C $Dir rev-parse --show-toplevel --show-prefix 2>&1)
+    # Git prints UTF-8. Windows PowerShell 5.1 decodes native output with the
+    # console code page, so a non-ASCII segment would give a wrong path.
+    $prevEnc = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = $Utf8NoBom
+        $all = @(git -C $Dir rev-parse --show-toplevel --show-prefix 2>&1)
+    } finally {
+        [Console]::OutputEncoding = $prevEnc
+    }
     # stdout and stderr stay apart. A warning on stderr from a call that
     # succeeds must not become part of the path.
     $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |

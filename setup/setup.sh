@@ -232,6 +232,13 @@ has_cmd_var() {
     return 1
 }
 
+# True when make_link cannot use the junction fallback for directory $1 at $2.
+# The fallback runs cmd /c mklink /J, which a %...% pair in a path breaks.
+junction_blocked() {
+    is_windows && [ -d "$1" ] || return 1
+    has_cmd_var "$(cygpath -w "$1")" || has_cmd_var "$(cygpath -w "$2")"
+}
+
 # True when the link at $1 already gives the wanted result for source $2.
 # $3 is the wanted link text. A link counts as correct when its text is $3, or
 # when it resolves to $2 and has the same form, relative or absolute, as $3.
@@ -323,6 +330,16 @@ make_link() {
         mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
         if ! probe_link "$want" "$dst"; then
             fail "cannot create the relative link $dst -> $want. Turn on Developer Mode or use an admin shell"
+            return 0
+        fi
+    fi
+    # When the junction fallback cannot run, a probe shows first that a symlink
+    # works. Otherwise clear_target would remove the old link, and the run
+    # would end with no link at all.
+    if [ "$DRY_RUN" != 1 ] && [ "$want" = "$src" ] && junction_blocked "$src" "$dst"         && ! { [ -L "$dst" ] && [ -e "$dst" ] && link_is_correct "$dst" "$src" "$want"; }; then
+        mkdir -p "$(dirname "$dst")" || { fail "cannot create directory $(dirname "$dst")"; return 0; }
+        if ! probe_link "$want" "$dst"; then
+            fail "cannot link $dst. A symlink needs Developer Mode, and cmd expands the %...% in the path"
             return 0
         fi
     fi
