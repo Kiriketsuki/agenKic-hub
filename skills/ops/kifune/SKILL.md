@@ -49,9 +49,15 @@ governor.
    `target.projectId` from that reply. Put the exact command in the task, for
    example `Run cargo test --workspace and report the failures verbatim.`
 4. Read the result. Report failures with the verbatim output.
-5. Call `boat_down` with the `sandbox_id` when the work is done. Also pass
-   `outcome`: `pass` when the job passed, `fail` when it failed, or `cancel`
-   when you stopped it.
+5. Call `boat_down` with the `sandbox_id` as soon as the delegated task
+   returns and you need no rerun. Do not wait until you finish your
+   report. An idle sandbox
+   still costs money. Also pass `outcome`: `pass` when the job passed,
+   `fail` when it failed, or `cancel` when you stopped it.
+
+Call `delegate_task` right after `boat_up`. The reaper deletes a sandbox
+that gets no thread and no `boat_exec` call within `idle_minutes` (default
+10) after `boat_up` returns. If you wait longer, call `boat_up` again.
 
 Run one job per sandbox. For a second unrelated job, call `boat_up` again.
 
@@ -84,8 +90,21 @@ needs an explicit request each time.
   in `boat_up`, or as `kifune up --explicit "<request>"`. Never infer a
   reason, and never reuse a reason from an earlier request.
 - Without a reason, kifune refuses the repo with exit code 2.
+- The repo also needs a live approval grant. The user makes one at their
+  own terminal with `kifune approve <owner/repo> [--ttl 30m]` and types the
+  repo name to confirm. A grant covers one repo, allows many runs, and
+  expires after 30 minutes by default, at most 8 hours.
+- Without a live grant, `boat_up` and `kifune up` refuse and say so. Then
+  ask the user to run `kifune approve <owner/repo>`. Never run it yourself,
+  and never write the grants file.
+- On Windows, `kifune approve` needs PowerShell or Windows Terminal. It
+  refuses in Git Bash (mintty), because that terminal is not a Windows
+  console. It also refuses when stdin is a pipe.
+- A grant gates only the start of a sandbox. A sandbox that started under
+  a grant keeps working after the grant expires.
 - kifune writes each use to the event log `events.jsonl` before it creates
-  the sandbox. The user audits those lines.
+  the sandbox, with the reason and the grant id. The user audits those
+  lines.
 - kifune clones with the token of the entry's `github_user`. `gh` sign-in
   stays off for these owners, whatever `gh_signin` says. So agents on the
   sandbox cannot push to that owner.
@@ -182,8 +201,11 @@ a paid plan or a trial.
 - The reaper runs every 60 s inside `kifune mcp`, and once on each
   `kifune reap`. It does not run when no MCP session is open.
 - The reaper deletes a sandbox after `idle_minutes` (default 10) with no T3
-  thread activity. It deletes a sandbox that never ran a thread after 3 x
-  `idle_minutes`. It deletes any sandbox at `ttl_minutes` (default 60).
+  thread activity and no `boat_exec` call. It deletes a sandbox that never
+  ran a thread or an exec `idle_minutes` after `boat_up` returns. kifune
+  versions without the fix for Kiriketsuki/kifune#47 wait 3 x
+  `idle_minutes`. A running `boat_exec` call holds the sandbox until its
+  timeout ends. It deletes any sandbox at `ttl_minutes` (default 60).
 - boat stops each sandbox at its TTL even when no reaper runs.
 - Before you end a session that started sandboxes, call `boat_list`. Call
   `boat_down` on each sandbox you started that has no work left.
