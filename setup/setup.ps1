@@ -247,7 +247,7 @@ function Get-LinkErrorText([int]$Code, [int]$Build) {
     if ($Code -lt 0) { return "no error code" }
     $text = "error ${Code}: $((New-Object System.ComponentModel.Win32Exception $Code).Message)"
     if ($Code -eq 87 -and $Build -gt 0 -and $Build -lt $UnprivilegedLinkBuild) {
-        $text += ". Windows build $Build does not support the unprivileged symlink flag 0x2. It needs Windows 10 1703 (build $UnprivilegedLinkBuild) or later. Use an admin shell"
+        $text += ". Windows build $Build does not support the unprivileged symlink flag 0x2, so Developer Mode does not help. Developer Mode needs Windows 10 1703 (build $UnprivilegedLinkBuild) or later. On this build, use an admin shell"
     }
     return $text
 }
@@ -262,14 +262,25 @@ function New-RelativeLink([string]$Src, [string]$Dst, [string]$Text) {
     # 0x2 allows an unprivileged create. 0x1 marks a directory link.
     $flags = 0x2
     if (Test-Path -LiteralPath $Src -PathType Container) { $flags = $flags -bor 0x1 }
+    $path = Normalize-Path $Dst
     try {
-        $code = Invoke-CreateSymbolicLink (Normalize-Path $Dst) $Text $flags
+        $code = Invoke-CreateSymbolicLink $path $Text $flags
+        if ($code -eq 0) { return $true }
+        $build = Get-WindowsBuild
+        $text = Get-LinkErrorText $code $build
+        # A build before 15063 rejects the flag 0x2 with error 87, even in an
+        # admin shell. One retry without it keeps the directory bit 0x1, so an
+        # admin shell on such a build still makes the link.
+        if ($code -eq 87) {
+            $retry = Invoke-CreateSymbolicLink $path $Text ($flags -band (-bnot 0x2))
+            if ($retry -eq 0) { return $true }
+            $text += ". The retry without the flag 0x2 failed: $(Get-LinkErrorText $retry $build)"
+        }
     } catch {
         Write-Host "  note: cannot load CreateSymbolicLink: $($_.Exception.Message)"
         return $false
     }
-    if ($code -eq 0) { return $true }
-    Write-Host "  note: CreateSymbolicLinkW failed for ${Dst}: $(Get-LinkErrorText $code (Get-WindowsBuild))"
+    Write-Host "  note: CreateSymbolicLinkW failed for ${Dst}: $text"
     return $false
 }
 

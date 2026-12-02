@@ -61,6 +61,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Write-Host "PowerShell $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))"
+          # Each leg must run the shell it names, so the 5.1 leg cannot pass on pwsh.
+          $want = @{ powershell = @('Desktop', 5); pwsh = @('Core', 7) }['${{ matrix.shell }}']
+          if ($PSVersionTable.PSEdition -ne $want[0] -or $PSVersionTable.PSVersion.Major -ne $want[1]) {
+            throw "want PowerShell $($want[1]) ($($want[0])) for ${{ matrix.shell }}"
+          }
           Import-Module Pester -RequiredVersion 5.7.1
           $c = New-PesterConfiguration
           $c.Run.Path = 'setup/tests'

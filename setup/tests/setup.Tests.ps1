@@ -40,12 +40,23 @@ BeforeAll {
         return $text
     }
 
+    # Delete each link under $Dir. The walk never enters a link, because
+    # Get-ChildItem -Recurse on Windows PowerShell 5.1 follows links and can
+    # reach one link twice.
+    function Remove-LinksUnder([string]$Dir) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue)) {
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                $item.Delete()
+            } elseif ($item.PSIsContainer) {
+                Remove-LinksUnder $item.FullName
+            }
+        }
+    }
+
     function Remove-TestRoot([string]$Root) {
         if (-not (Test-Path -LiteralPath $Root)) { return }
         # Remove links first, so the delete never walks into a link target.
-        Get-ChildItem -LiteralPath $Root -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue |
-            Sort-Object { $_.FullName.Length } -Descending |
-            ForEach-Object { $_.Delete() }
+        Remove-LinksUnder $Root
         Remove-Item -LiteralPath $Root -Recurse -Force
     }
 }
@@ -185,8 +196,41 @@ Describe 'CreateSymbolicLinkW errors' {
         New-RelativeLink 'C:\nowhere\src' 'C:\nowhere\dst' '..\src' | Should -BeFalse
         $line = $script:logged -join "`n"
         $line | Should -Match 'error 87: '
-        $line | Should -Match 'Windows build 14393 does not support the unprivileged symlink flag 0x2'
+        $line | Should -Match 'Windows build 14393 does not support the unprivileged symlink flag 0x2, so Developer Mode does not help'
         $line | Should -Match 'build 15063'
+    }
+
+    It 'retries error 87 once without the flag 0x2 and keeps the directory bit' {
+        Mock Invoke-CreateSymbolicLink { if ($Flags -band 0x2) { 87 } else { 0 } }
+        Mock Get-WindowsBuild { 14393 }
+        $t = New-TestTree
+        try {
+            $src = New-Source (Join-Path $t.Tree 'vault\demo')
+            New-RelativeLink $src (Join-Path $t.Tree 'home\demo') '..\vault\demo' | Should -BeTrue
+            Should -Invoke Invoke-CreateSymbolicLink -Times 1 -Exactly -ParameterFilter { $Flags -eq 0x3 }
+            Should -Invoke Invoke-CreateSymbolicLink -Times 1 -Exactly -ParameterFilter { $Flags -eq 0x1 }
+            $script:logged | Should -BeNullOrEmpty
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+
+    It 'logs both errors when the retry also fails' {
+        Mock Invoke-CreateSymbolicLink { if ($Flags -band 0x2) { 87 } else { 1314 } }
+        Mock Get-WindowsBuild { 14393 }
+        New-RelativeLink 'C:\nowhere\src' 'C:\nowhere\dst' '..\src' | Should -BeFalse
+        Should -Invoke Invoke-CreateSymbolicLink -Times 1 -Exactly -ParameterFilter { $Flags -eq 0x0 }
+        $line = $script:logged -join "`n"
+        $line | Should -Match 'error 87: '
+        $line | Should -Match 'Developer Mode needs Windows 10 1703 \(build 15063\)'
+        $line | Should -Match 'retry without the flag 0x2 failed: error 1314: \S'
+    }
+
+    It 'does not retry another error' {
+        Mock Invoke-CreateSymbolicLink { 5 }
+        Mock Get-WindowsBuild { 22631 }
+        New-RelativeLink 'C:\nowhere\src' 'C:\nowhere\dst' '..\src' | Should -BeFalse
+        Should -Invoke Invoke-CreateSymbolicLink -Times 1 -Exactly
     }
 
     It 'reads the real error code from the native call' {
