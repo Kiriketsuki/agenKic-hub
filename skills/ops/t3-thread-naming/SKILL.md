@@ -54,7 +54,7 @@ Bossi is Jovian's T3 chief of staff bot. It sits between Jovian and the owners.
 - Bossi organises threads across all projects. It names, pins, snoozes, settles and archives them.
 - Bossi relays Jovian's decisions to owners.
 - Bossi messages a thread only when Jovian tells it to. It does not steer, check on or answer owners and their children on its own.
-- Bossi reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners do not send Bossi a separate report.
+- Bossi reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners keep those status lines even when Bossi asks them to check in.
 - Bossi pastes the standard owner brief as the opening message of every new `Owner:` thread.
 
 ### Model routing
@@ -84,6 +84,27 @@ This rule dates from 2 December 2026. It applies to every owner and every Orch, 
 - Owners and Orchs run read-only ssh checks themselves: status, logs, mission and fleet state, config reads. Do not start a worker and wait for a read.
 - A write or change on a remote host still follows the gates the project already has.
 
+## Bossi check-ins
+
+An owner, Orch, or child thread sends an alert only when Jovian or Bossi explicitly asks that thread to check in. Keep the normal status lines and reports to your spawner.
+
+- Use `done` once when the thread finishes. Summarize the result.
+- Use `question` once per new question that Jovian must answer. Put the exact question in the summary. Skip repeats and progress alerts.
+- Use the thread's exact title, thread ID, and environment ID. Use the environment where the thread runs.
+
+| Environment | ID |
+|---|---|
+| kiraext | `3cb5136f-f851-483c-9ec2-146e4cef9a1e` |
+| Kiwork-Arch | `5ce5805b-f7c2-4bea-8f4b-dd141f7b9543` |
+
+Run this command with Node.js 18 or later. Use the helper beside the installed skill.
+
+```sh
+node "<skill directory>/bossi-hook.mjs" "<done|question>" "<title>" "<threadId>" "<environmentId>" "<summary>"
+```
+
+The helper reads `BOSSI_HOOK_SECRET` from its environment. Add `--dry-run` for an offline check. Use sample fields because dry run prints the payload. Continue normal reporting if delivery fails.
+
 ## Standard owner brief
 
 Bossi pastes this brief as the opening message of every new `Owner:` thread. Bossi fills in the placeholders. Keep the text in sync with the rest of this skill.
@@ -95,6 +116,7 @@ ORGANISATION
 - Hierarchy: Jovian > Bossi (boss of all owners) > project owners (cardinals, you) > optional area owners > Orch threads (bishops) and role threads.
 - Bossi is Jovian's T3 chief of staff bot. Bossi organises threads (naming, pinning, snoozing, settling, archiving) and relays Jovian's decisions to owners. Bossi messages a thread only when Jovian tells it to.
 - You report up to Bossi and Jovian through your WAITING ON / DONE / NEEDS YOU lines.
+- If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Keep normal reporting and skip progress alerts.
 - One project owner per project, living in that project.
 - Threads live in the T3 project of the repo they change.
 - Split out an area owner only when an area has more than about five open threads. Never create empty areas.
@@ -118,7 +140,7 @@ OWNERSHIP
 - Area owners report up to their project owner when their lane finishes or changes state.
 - Your Orch threads follow the same rules. An Orch spawns its children with t3_thread_launch, and it is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
 - Worktree threads: before you launch one for repo work, file or pick the issue and compute its branch name. Launch the thread on that branch. Never let T3 or the provider name the branch. Tell the child that its first push is `git push -u origin HEAD:<branch>`. See "Launch a worktree thread" in the t3-thread-naming skill.
-- Child opening prompt: "Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>"
+- Paste the full child opening prompt from the t3-thread-naming skill.
 
 THREAD NAMING
 - "Owner:" is reserved for project and area owners. Child threads never use it.
@@ -136,6 +158,8 @@ An owner or an Orch pastes this prompt as the opening message of every child thr
 
 ```text
 Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>
+
+If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Keep normal reporting and skip progress alerts.
 ```
 
 ## Orch rules
