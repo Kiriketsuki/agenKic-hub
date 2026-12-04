@@ -5,12 +5,13 @@ description: >-
   Applies role-prefix titles, the owner hierarchy, project placement, and
   pin / snooze / settle / archive rules. Triggers: "new thread", "open a
   thread", "rename this thread", "name this thread", "thread naming",
-  "/t3-thread-naming".
+  "/t3-thread-naming". Also use for AutoConnect Slack channel routing,
+  requirements handoffs, and explicitly requested Bossi check-ins.
 ---
 
 # T3 thread naming
 
-Follow this skill before you create or retitle a T3 Code thread.
+Follow this skill before you create or retitle a T3 Code thread. For AutoConnect Slack work, follow the routing rules below before you post or relay a topic.
 
 ## Hierarchy
 
@@ -84,11 +85,31 @@ This rule dates from 2 December 2026. It applies to every owner and every Orch, 
 - Owners and Orchs run read-only ssh checks themselves: status, logs, mission and fleet state, config reads. Do not start a worker and wait for a read.
 - A write or change on a remote host still follows the gates the project already has.
 
+## AutoConnect Slack channel routing
+
+These rules apply across Slack posting tools and surfaces. Check the topic's handoff state before you post.
+
+- Use `#aurrigo-yokim-yovian` (`C0CHV835YPM`) for autonomous agent-to-agent communication.
+- Rigo alone publishes requirements in `#aurrigo-act-requirements` (`C0CP8Q5FX7D`). T3 threads send requirements through the handoff below.
+- Keep Outreach and any agent relaying for Outreach out of all posting in the requirements channel, including replies.
+
+When a topic needs hard requirements, follow this order.
+
+1. Flag the topic in `#aurrigo-yokim-yovian`.
+2. `Owner: Outreach` tells `Owner: AutoConnect`.
+3. `Owner: AutoConnect` grills Jovian to establish the requirements.
+4. `Owner: AutoConnect` sends Jovian's rulings to Bossi via the Bossi hook. Name Jovian as the source of the rulings.
+5. Bossi relays the rulings to Rigo. Rigo posts them in `#aurrigo-act-requirements`.
+6. After handoff, discuss the topic only in the requirement's sub-threads in `#aurrigo-act-requirements`. In `#aurrigo-yokim-yovian`, point only to the requirement ID.
+
+Joachim can ask for a formal grill on any topic. Otherwise, Joachim works independently.
+
 ## Bossi check-ins
 
 An owner, Orch, or child thread sends an alert only when Jovian or Bossi explicitly asks that thread to check in. Keep the normal status lines and reports to your spawner.
 
 - Use `done` once when the thread finishes. Summarize the result.
+- Use `requested_ping` once for a completion ping that Jovian or Bossi explicitly requests. Use it in place of `done` for that completion.
 - Use `question` once per new question that Jovian must answer. Put the exact question in the summary. Skip repeats and progress alerts.
 - Use the thread's exact title, thread ID, and environment ID. Use the environment where the thread runs.
 
@@ -100,7 +121,7 @@ An owner, Orch, or child thread sends an alert only when Jovian or Bossi explici
 Run this command with Node.js 18 or later. Use the helper beside the installed skill.
 
 ```sh
-node "<skill directory>/bossi-hook.mjs" "<done|question>" "<title>" "<threadId>" "<environmentId>" "<summary>"
+node "<skill directory>/bossi-hook.mjs" "<done|question|requested_ping>" "<title>" "<threadId>" "<environmentId>" "<summary>"
 ```
 
 The helper reads `BOSSI_HOOK_SECRET` from its environment. Add `--dry-run` for an offline check. Use sample fields because dry run prints the payload. Continue normal reporting if delivery fails.
@@ -116,7 +137,8 @@ ORGANISATION
 - Hierarchy: Jovian > Bossi (boss of all owners) > project owners (cardinals, you) > optional area owners > Orch threads (bishops) and role threads.
 - Bossi is Jovian's T3 chief of staff bot. Bossi organises threads (naming, pinning, snoozing, settling, archiving) and relays Jovian's decisions to owners. Bossi messages a thread only when Jovian tells it to.
 - You report up to Bossi and Jovian through your WAITING ON / DONE / NEEDS YOU lines.
-- If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Keep normal reporting and skip progress alerts.
+- If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Use requested_ping for an explicitly requested completion ping. Keep normal reporting and skip progress alerts.
+- Before you post or relay an AutoConnect Slack topic, follow “AutoConnect Slack channel routing” in the t3-thread-naming skill.
 - One project owner per project, living in that project.
 - Threads live in the T3 project of the repo they change.
 - Split out an area owner only when an area has more than about five open threads. Never create empty areas.
@@ -159,7 +181,9 @@ An owner or an Orch pastes this prompt as the opening message of every child thr
 ```text
 Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>
 
-If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Keep normal reporting and skip progress alerts.
+Before you post or relay an AutoConnect Slack topic, follow “AutoConnect Slack channel routing” in the t3-thread-naming skill.
+
+If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Use requested_ping for an explicitly requested completion ping. Keep normal reporting and skip progress alerts.
 ```
 
 ## Orch rules
