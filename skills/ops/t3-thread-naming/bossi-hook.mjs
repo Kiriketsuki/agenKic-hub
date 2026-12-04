@@ -1,5 +1,6 @@
 const webhookUrl = 'https://api2.cursor.sh/automations/webhook/44ecb7ba-a180-5f1c-89a8-385f206bc119';
 const timeoutMs = 3000;
+const kinds = ['done', 'question', 'requested_ping'];
 
 async function main(args) {
   const dryRun = args.at(-1) === '--dry-run';
@@ -11,9 +12,9 @@ async function main(args) {
   }
 
   const [kind, title, threadId, environmentId, summary] = fields;
-  if (fields.length !== 5 || !['done', 'question'].includes(kind) ||
+  if (fields.length !== 5 || !kinds.includes(kind) ||
       fields.some((value) => !value.trim())) {
-    console.error('Usage: node bossi-hook.mjs <done|question> <title> <threadId> <environmentId> <summary> [--dry-run]');
+    console.error(`Usage: node bossi-hook.mjs <${kinds.join('|')}> <title> <threadId> <environmentId> <summary> [--dry-run]`);
     process.exitCode = 2;
     return;
   }
