@@ -6,8 +6,10 @@ import sys
 from pathlib import Path
 
 CHANNEL = "C0CP8Q5FX7D"
+FILE_UPLOAD_TOOL = "slack_complete_file_upload"
 WRITE_TOOLS = frozenset(
     {
+        FILE_UPLOAD_TOOL,
         "slack_send_message",
         "slack_send_message_draft",
         "slack_schedule_message",
@@ -20,12 +22,13 @@ REASON = f"Slack posting to {CHANNEL} is reserved for Rigo. Use the team channel
 
 
 def registration() -> dict:
+    python = "py -3" if sys.platform == "win32" else f'"{Path(sys.executable).as_posix()}"'
     return {
         "matcher": "^mcp__.*__(slack_)?(" + "|".join(sorted(WRITE_TOOLS)) + ")$",
         "hooks": [
             {
                 "type": "command",
-                "command": f'"{Path(sys.executable).as_posix()}" "{Path(__file__).resolve().as_posix()}"',
+                "command": f'{python} "{Path(__file__).resolve().as_posix()}"',
                 "timeout": 5,
             }
         ],
@@ -55,7 +58,9 @@ def main() -> int:
     if not isinstance(name, str) or not name.startswith("mcp__"):
         return 0
     method = name.rsplit("__", 1)[-1]
-    if method not in WRITE_TOOLS and method.removeprefix("slack_") not in WRITE_TOOLS:
+    if method not in WRITE_TOOLS:
+        method = method.removeprefix("slack_")
+    if method not in WRITE_TOOLS:
         return 0
 
     arguments = event.get("tool_input")
@@ -64,6 +69,8 @@ def main() -> int:
     destinations = [arguments.get(field) for field in DESTINATION_FIELDS]
     if CHANNEL in destinations:
         return block(REASON)
+    if method == FILE_UPLOAD_TOOL and all(value is None for value in destinations):
+        return 0
     if not any(isinstance(value, str) and value.strip() for value in destinations):
         return block("Slack guard requires a message destination.")
     return 0

@@ -1,9 +1,9 @@
 # AutoConnect Slack posting guard
 
 Install this hook in the provider profiles that T3 uses. The guard blocks
-message posts, thread replies, schedules, and draft creation for
+message posts, thread replies, schedules, draft creation, and file shares for
 `C0CP8Q5FX7D`. A send with a draft ID uses the same destination check.
-Reads and writes to other channel IDs pass. Rigo runs outside these profiles.
+Reads, unshared uploads, and writes to other channel IDs pass. Rigo runs outside these profiles.
 
 ## Register on Arch and Windows
 

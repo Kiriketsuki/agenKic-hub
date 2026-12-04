@@ -33,6 +33,7 @@ def run_hook(name: str, arguments: dict, **extra: str) -> subprocess.CompletedPr
         ("mcp__slack__slack_post_message", {"channel": CHANNEL}, {}),
         ("mcp__plugin_slack_slack__slack_reply_to_thread", {"channel": CHANNEL}, {}),
         ("mcp__codex_apps__slack_slack_schedule_message", {"channel_id": CHANNEL}, {}),
+        ("mcp__codex_apps__slack_slack_complete_file_upload", {"channel_id": CHANNEL}, {}),
         ("mcp__codex_apps__slack_slack_send_message_draft", {"channel_id": CHANNEL}, {}),
     ],
 )
@@ -51,6 +52,7 @@ def test_denies_registered_writes(name: str, arguments: dict, extra: dict) -> No
         ("mcp__slack__slack_get_thread_replies", {"channel_id": CHANNEL}),
         ("mcp__slack__slack_send_message", {"channel_id": "C0CHV835YPM", "message": CHANNEL}),
         ("mcp__slack__slack_send_message", {"channel_id": "U123", "thread_ts": "123.4"}),
+        ("mcp__codex_apps__slack_slack_complete_file_upload", {"file_id": "F123"}),
         ("functions.exec", {"code": "/* Slack read of C0CP8Q5FX7D */"}),
     ],
 )
