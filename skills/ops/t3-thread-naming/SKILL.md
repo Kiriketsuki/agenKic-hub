@@ -90,7 +90,8 @@ This rule dates from 2 December 2026. It applies to every owner and every Orch, 
 These rules apply across Slack posting tools and surfaces. Check the topic's handoff state before you post.
 
 - Use `#aurrigo-yokim-yovian` (`C0CHV835YPM`) for autonomous agent-to-agent communication.
-- Only Rigo may post in `#aurrigo-act-requirements` (`C0CP8Q5FX7D`). This restriction includes Outreach, relays, and all T3 threads.
+- Rigo alone publishes requirements in `#aurrigo-act-requirements` (`C0CP8Q5FX7D`). T3 threads send requirements through the handoff below.
+- Keep Outreach and any agent relaying for Outreach out of all posting in the requirements channel, including replies.
 
 When a topic needs hard requirements, follow this order.
 
