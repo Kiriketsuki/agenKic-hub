@@ -174,6 +174,7 @@ Feel none of these? Install nothing.
 | [model-route](skills/core/model-route/) | Recommend the optimal model tier for a task |
 | [parallel-fix](skills/council/parallel-fix/) | Fan out independent fixes to parallel worktree agents |
 | [release-notes-enricher](skills/ops/release-notes-enricher/) | Enrich git-cliff release notes with PR prose summaries |
+| [circle-rule](skills/ops/circle-rule/) | Tracks review and fix rounds, when to stop an approach, and parent follow-up |
 | [repo-hooks](skills/ops/repo-hooks/) | Install and manage the repo's git hook conventions |
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
 | [security-scan](skills/ops/security-scan/) | Audit Claude Code configuration for security risks with AgentShield |

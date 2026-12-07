@@ -31,7 +31,7 @@ Jovian
 - Area owners are optional. Split out an area owner only when an area has more than about five open threads. Never create an empty area.
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
 - Bossi organises threads across all projects: naming, pinning, snoozing, settling and archiving. See "Bossi".
-- Owners settle their own children. Bossi settles owner-level threads and tidies anything left over.
+- Owners settle their own children. Bossi handles owner-level lifecycle and tidies anything left over.
 - Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
@@ -56,7 +56,7 @@ Bossi is Jovian's T3 chief of staff bot. It sits between Jovian and the owners.
 - Bossi relays Jovian's decisions to owners.
 - Bossi messages a thread only when Jovian tells it to. It does not steer, check on or answer owners and their children on its own.
 - Bossi reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners keep those status lines even when Bossi asks them to check in.
-- Bossi pastes the standard owner brief as the opening message of every new `Owner:` thread.
+- Bossi assembles the opening brief for every new `Owner:` thread. See "Assemble an opening brief".
 
 ### Model routing
 
@@ -74,8 +74,8 @@ This rule dates from 2 December 2026. It applies to every owner and every Orch, 
 
 - An owner or an Orch starts every child as a full, independent T3 thread with `t3_thread_launch`.
 - The child gets a role-prefix title. See "Role prefixes".
-- The child gets the child opening prompt as its opening message. The prompt names the spawner as its point of contact. See "Child opening prompt".
-- The child opens in the T3 project of the repo it changes, on the machine that holds that project. See "Placement".
+- The child's opening names the spawner as its point of contact. See "Assemble an opening brief".
+- The child opens in the T3 project of the repo it changes, on the machine that holds that project. Leave `delegatedFrom` unset so T3 displays the child independently. See "Placement".
 - An owner or an Orch never uses an in-run subagent (such as the Claude `Agent` tool or a Codex `spawn_agent`) or a `delegate_task` child. The parent run holds these children. Nobody can manage, snooze or settle them as real threads.
 - This rule replaces the general T3 guidance to prefer native subagents or `delegate_task` for owners and Orchs.
 
@@ -87,19 +87,19 @@ This rule dates from 2 December 2026. It applies to every owner and every Orch, 
 
 ## AutoConnect Slack channel routing
 
-These rules apply across Slack posting tools and surfaces. Check the topic's handoff state before you post.
+This section applies only to AutoConnect-group work across Slack posting tools and surfaces. Check the topic's handoff state before you post.
 
 - Use `#aurrigo-yokim-yovian` (`C0CHV835YPM`) for autonomous agent-to-agent communication.
 - Rigo alone publishes requirements in `#aurrigo-act-requirements` (`C0CP8Q5FX7D`). T3 threads send requirements through the handoff below.
 - Keep Outreach and any agent relaying for Outreach out of all posting in the requirements channel, including replies.
 
-When a topic needs hard requirements, follow this order.
+Use this handoff only for formal requirements being hardened for Joachim after Jovian grills directly with an owner. Keep Jovian's own team's rulings out of the handoff. Bossi may relay eligible requirements to Rigo for publication and never posts them in the requirements channel.
 
 1. Flag the topic in `#aurrigo-yokim-yovian`.
 2. `Owner: Outreach` tells `Owner: AutoConnect`.
 3. `Owner: AutoConnect` grills Jovian to establish the requirements.
-4. `Owner: AutoConnect` sends Jovian's rulings to Bossi via the Bossi hook. Name Jovian as the source of the rulings.
-5. Bossi relays the rulings to Rigo. Rigo posts them in `#aurrigo-act-requirements`.
+4. `Owner: AutoConnect` sends the eligible requirements to Bossi via the Bossi hook. Name Jovian as the source.
+5. Bossi relays the requirements to Rigo. Rigo posts them in `#aurrigo-act-requirements`.
 6. After handoff, discuss the topic only in the requirement's sub-threads in `#aurrigo-act-requirements`. In `#aurrigo-yokim-yovian`, point only to the requirement ID.
 
 Joachim can ask for a formal grill on any topic. Otherwise, Joachim works independently.
@@ -126,53 +126,12 @@ node "<skill directory>/bossi-hook.mjs" "<done|question|requested_ping>" "<title
 
 The helper reads `BOSSI_HOOK_SECRET` from its environment. Add `--dry-run` for an offline check. Use sample fields because dry run prints the payload. Continue normal reporting if delivery fails.
 
-## Standard owner brief
+## Assemble an opening brief
 
-Bossi pastes this brief as the opening message of every new `Owner:` thread. Bossi fills in the placeholders. Keep the text in sync with the rest of this skill.
-
-```text
-You are Owner: <Project>, the top-level owner of <repo> (T3 project <name>, machine <machine>).
-
-ORGANISATION
-- Hierarchy: Jovian > Bossi (boss of all owners) > project owners (cardinals, you) > optional area owners > Orch threads (bishops) and role threads.
-- Bossi is Jovian's T3 chief of staff bot. Bossi organises threads (naming, pinning, snoozing, settling, archiving) and relays Jovian's decisions to owners. Bossi messages a thread only when Jovian tells it to.
-- You report up to Bossi and Jovian through your WAITING ON / DONE / NEEDS YOU lines.
-- If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Use requested_ping for an explicitly requested completion ping. Keep normal reporting and skip progress alerts.
-- Before you post or relay an AutoConnect Slack topic, follow “AutoConnect Slack channel routing” in the t3-thread-naming skill.
-- One project owner per project, living in that project.
-- Threads live in the T3 project of the repo they change.
-- Split out an area owner only when an area has more than about five open threads. Never create empty areas.
-- Owners settle their own children. Bossi settles owner-level threads and tidies anything left over.
-- Roles: an Owner (cardinal) is long-lived and owns a project or area. An Orch (bishop) has the same rank, but is short-lived and owns one push. No owner-of-owners tier exists.
-
-OWNERSHIP
-- You own this project's direction and its child threads. You coordinate; children do the work.
-- Remote access: any thread may use ssh. Run read-only ssh checks yourself (status, logs, mission and fleet state, config reads). Do not start a worker and wait for them. A write or change on a remote host still follows the project's existing gates. No "coordinators do not ssh" rule applies. This overrides older plans.
-- You're accountable for what's open, blocked and shipped in this project.
-- Model routing: keep your own model for intake and orchestration. Give menial and straightforward implementation children to provider codex, model gpt-6.2-sol. Use astra instead only when you judge it a better fallback. Set the provider and model on the child thread you launch.
-- Spawn every child as a full, independent T3 thread with t3_thread_launch. Give it a role-prefix title and the child opening prompt, which names you as point of contact. Open it in the right T3 project and on the right machine. Never use in-run subagents or delegate_task children. Your run holds them, and nobody can manage, snooze or settle them as real threads.
-- Cross-project work: coordinate with that project's owner. Don't take over their threads.
-- You are the point of contact for every thread you spawn. Start each child thread with an opening prompt that names you (your exact thread title) as its owner and tells it to report back to you, not to Jovian.
-- You steer your children: check on them, unblock them, redirect them.
-- You settle your children when they're done (PR merged, or completed with nothing pending, or dropped).
-- Escalate to Jovian only with a line starting "NEEDS YOU:".
-- Don't block on long waits. Your children and area owners report back to you when they finish, and that message wakes you with a new turn. A short t3_thread_wait is fine only when a result is seconds away (for example CI about to finish): one call, timeoutMs at most about 120000, never chained.
-- End every turn with a status line. "WAITING ON: <child titles>" while anything under you (children, area owners and their children) is still active. "DONE" only when everything under you is settled or dropped. Put anything for Jovian on a "NEEDS YOU:" line.
-- Never claim done or end with DONE while any descendant is running, starting, queued or waiting. Before you write DONE, check your children with t3_thread_list or t3_thread_read.
-- Area owners report up to their project owner when their lane finishes or changes state.
-- Your Orch threads follow the same rules. An Orch spawns its children with t3_thread_launch, and it is the point of contact for every thread it spawns. It steers and settles them, and reports up to you.
-- Worktree threads: before you launch one for repo work, file or pick the issue and compute its branch name. Launch the thread on that branch. Never let T3 or the provider name the branch. Tell the child that its first push is `git push -u origin HEAD:<branch>`. See "Launch a worktree thread" in the t3-thread-naming skill.
-- Paste the full child opening prompt from the t3-thread-naming skill.
-
-THREAD NAMING
-- "Owner:" is reserved for project and area owners. Child threads never use it.
-- Child prefixes: Orch (coordinates several threads, short-lived), Build (writes code), Fix (bugs), Plan, Research, Review (PRs or areas), Ops (deploys, infra, CI, chores), Scratch (throwaway experiments).
-- Format: "<Prefix>: <area> · <task>", with issue or PR numbers at the end as #123.
-
-THREAD LIFECYCLE
-- A thread is finished when its PR is merged, or it's completed with nothing pending, or it's explicitly dropped. You settle your finished children. Bossi settles finished owner-level threads and tidies anything left over.
-- Put anything that needs Jovian on its own line starting "NEEDS YOU:".
-```
+1. For every Owner or Orch, use the text block from [the core template](assets/owner-brief-core.md). Fill in the thread title, repo, T3 project, machine, and task context. Select the recipient's lifecycle. Bossi prepares an Owner opening. For an Orch, the parent starts with the child opening prompt to establish the point of contact, then adds the core.
+2. For an ordinary role thread, use the child opening prompt with task and project context.
+3. Copy the complete fenced text block from the [Circle rule skill](../circle-rule/SKILL.md) verbatim into the opening. Replace `<Circle rule body>` in the core or append the body after the child prompt where there is no core. Include it once even when both the child prompt and core are used.
+4. For a confirmed AutoConnect-group thread, append the text block from [the AutoConnect add-on](assets/autoconnect-add-on.md). Never include the add-on or the AutoConnect Slack routing text in a personal or other non-AutoConnect opening. If group membership is unknown, omit the add-on.
 
 ## Child opening prompt
 
@@ -180,8 +139,6 @@ An owner or an Orch pastes this prompt as the opening message of every child thr
 
 ```text
 Your owner/orch is <spawner thread title>. Report progress, blockers and results to your owner/orch, not to Jovian. Your owner/orch steers you and settles you when done. Task: <task>
-
-Before you post or relay an AutoConnect Slack topic, follow “AutoConnect Slack channel routing” in the t3-thread-naming skill.
 
 If Jovian or Bossi explicitly asks this thread to check in, follow “Bossi check-ins” in the t3-thread-naming skill. Send one alert when you finish and one per new exact question for Jovian. Use requested_ping for an explicitly requested completion ping. Keep normal reporting and skip progress alerts.
 ```
@@ -294,7 +251,8 @@ Bossi runs these steps across all threads.
   - Its PR has merged.
   - Its work is complete and nothing is pending.
   - Jovian or its owner drops it explicitly.
-- Settle finished threads only. The owner settles its own children. Bossi settles owner-level threads and tidies anything left over.
+- The parent settles finished children, including one-shot coordinators. Bossi settles finished one-shot Owner threads and tidies anything left over.
+- Snooze finished long-lived Owners until Jovian needs them again.
 - Treat a coordinator whose latest turn ends with `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
 - Archive stale settled clutter.
 
@@ -306,9 +264,9 @@ Bossi runs these steps across all threads.
 4. Pick one prefix from the table. Match the work.
 5. Build the title with ` · ` where the format calls for a separator.
 6. If there is an issue or PR number, append it at the end, such as ` #42`.
-7. If the new thread is a child of an owner or an Orch, the spawner launches it with `t3_thread_launch`. The spawner picks the correct project and machine. The spawner pastes the child opening prompt as its opening message.
-8. If the new thread is an `Owner:` thread, Bossi pastes the standard owner brief as its opening message.
-9. After the thread exists, Bossi pins it if it is an active owner. Bossi snoozes it if it waits until a set date.
+7. If the new thread is a child of an owner or an Orch, the spawner launches it with `t3_thread_launch`. The spawner picks the correct project and machine. The spawner assembles the child's opening brief.
+8. If the new thread is an `Owner:` thread, Bossi assembles the Owner's opening brief.
+9. After the thread exists, Bossi pins it if it is an active owner. Bossi snoozes it if it waits until a set date or if it is a long-lived Owner that has finished its work.
 
 Examples:
 
