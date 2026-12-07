@@ -93,7 +93,7 @@ This section applies only to AutoConnect-group work across Slack posting tools a
 - Rigo alone publishes requirements in `#aurrigo-act-requirements` (`C0CP8Q5FX7D`). T3 threads send requirements through the handoff below.
 - Keep Outreach and any agent relaying for Outreach out of all posting in the requirements channel, including replies.
 
-Use this handoff only for formal requirements being hardened for Joachim after Jovian grills directly with an owner. Keep Jovian's own team's rulings out of the handoff. Bossi may relay eligible requirements to Rigo for publication and never posts them in the requirements channel.
+Check handoff eligibility in the [AutoConnect add-on](assets/autoconnect-add-on.md) before following these steps. Use the steps only for an eligible handoff.
 
 1. Flag the topic in `#aurrigo-yokim-yovian`.
 2. `Owner: Outreach` tells `Owner: AutoConnect`.
@@ -130,7 +130,13 @@ The helper reads `BOSSI_HOOK_SECRET` from its environment. Add `--dry-run` for a
 
 1. For every Owner or Orch, use the text block from [the core template](assets/owner-brief-core.md). Fill in the thread title, repo, T3 project, machine, and task context. Select the recipient's lifecycle. Bossi prepares an Owner opening. For an Orch, the parent starts with the child opening prompt to establish the point of contact, then adds the core.
 2. For an ordinary role thread, use the child opening prompt with task and project context.
-3. Copy the complete fenced text block from the [Circle rule skill](../circle-rule/SKILL.md) verbatim into the opening. Replace `<Circle rule body>` in the core or append the body after the child prompt where there is no core. Include it once even when both the child prompt and core are used.
+3. Add the following sentence once to every opening, immediately before the Circle rule.
+
+   ```text
+   Post a Circle status line when you are in a review/fix loop.
+   ```
+
+   Copy the complete fenced text block from the [Circle rule skill](../circle-rule/SKILL.md) verbatim after that sentence. Replace `<Circle rule section>` in the core with the sentence and rule. For a role thread without a core, append both after the child prompt.
 4. For a confirmed AutoConnect-group thread, append the text block from [the AutoConnect add-on](assets/autoconnect-add-on.md). Never include the add-on or the AutoConnect Slack routing text in a personal or other non-AutoConnect opening. If group membership is unknown, omit the add-on.
 
 ## Child opening prompt
@@ -204,7 +210,7 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 
 | Prefix | Format | Meaning |
 |:---|:---|:---|
-| Owner | `Owner: <project or area>` | Reserved for project and area owners. Never use on a child thread. |
+| Owner | `Owner: <project or area> · <task>` or `Owner: <project or area>` | Reserved for project and area owners. Include the task for a tasked Owner. Use the shorter form for a standing Owner. |
 | Orch | `Orch: <area>` | Short-lived coordinator for one push, under an owner. Same rank as an owner. Never a second owner for the same scope. |
 | Build | `Build: <area> · <feature>` | Writes code. |
 | Fix | `Fix: <area> · <bug>` | Fixes a bug. |
@@ -272,6 +278,7 @@ Examples:
 
 - `Owner: <project>`
 - `Owner: <area>`
+- `Owner: agenKic-hub · Owner brief & Circle rule #123`
 - `Orch: <area>`
 - `Build: auth · login form #42`
 - `Fix: api · timeout on upload #108`

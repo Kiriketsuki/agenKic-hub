@@ -153,6 +153,7 @@ Feel none of these? Install nothing.
 | [artifact-prune](skills/ops/artifact-prune/) | Triage stale and duplicate claude.ai artifacts, then delete or merge them with a saved copy |
 | [brainstorm](skills/core/brainstorm/) | Collaborative design exploration before implementation, one question at a time |
 | [brainstorm-grill](skills/core/brainstorm-grill/) | The relentless variant: interrogates a plan along the decision-tree frontier |
+| [circle-rule](skills/ops/circle-rule/) | Tracks review and fix rounds, when to stop an approach, and parent follow-up |
 | [grill-me](skills/core/grill-me/) | Grills a plan until every decision is settled, then writes a brief.md decision record and stops |
 | [reframe](skills/core/reframe/) | Teaches the expert terms for an idea, borrows terms from neighbouring fields, then rewrites the description (from pstack) |
 | [sharpen](skills/core/sharpen/) | Makes a task deeper, not bigger, then rewrites the prompt (from pstack) |
@@ -174,7 +175,6 @@ Feel none of these? Install nothing.
 | [model-route](skills/core/model-route/) | Recommend the optimal model tier for a task |
 | [parallel-fix](skills/council/parallel-fix/) | Fan out independent fixes to parallel worktree agents |
 | [release-notes-enricher](skills/ops/release-notes-enricher/) | Enrich git-cliff release notes with PR prose summaries |
-| [circle-rule](skills/ops/circle-rule/) | Tracks review and fix rounds, when to stop an approach, and parent follow-up |
 | [repo-hooks](skills/ops/repo-hooks/) | Install and manage the repo's git hook conventions |
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
 | [security-scan](skills/ops/security-scan/) | Audit Claude Code configuration for security risks with AgentShield |

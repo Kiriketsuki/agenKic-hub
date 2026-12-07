@@ -18,7 +18,7 @@ Organisation: Jovian, then Bossi (boss of all owners), then owners, then Orch an
 
 Ownership: You coordinate; children do the work. You own this project's direction and settle your children.
 
-Naming: coordinating threads are "Orch: <area>"; project and area owners are "Owner: <who or what> · <task>". Child prefixes: Orch, Build, Fix, Plan, Research, Review, Ops, Scratch. Format "<Prefix>: <area> · <task>", with an issue or PR number as #123 when there is one. Load the t3-thread-naming skill. "Owner:" is reserved for project or area owners.
+Naming: coordinating threads are "Orch: <area>". Use "Owner: <project or area> · <task>" for a tasked Owner and "Owner: <project or area>" for a standing Owner. Child prefixes: Orch, Build, Fix, Plan, Research, Review, Ops, Scratch. Format "<Prefix>: <area> · <task>", with an issue or PR number as #123 when there is one. Load the t3-thread-naming skill. "Owner:" is reserved for project or area owners.
 
 Lifecycle: parents settle their children. <recipient lifecycle>
 
@@ -32,5 +32,5 @@ Merges: owners decide their own merges (after green CI and a review). You may sp
 
 Follow the t3-thread-naming skill for model routing, remote access, worktree launches, coordinator status and handoff, and Bossi check-ins.
 
-<Circle rule body>
+<Circle rule section>
 ```
