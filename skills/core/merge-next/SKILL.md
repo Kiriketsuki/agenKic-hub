@@ -74,10 +74,10 @@ gh pr ready <number>
 
 Then squash merge:
 ```bash
-gh pr merge <number> --squash
+gh pr merge <number> --squash --match-head-commit <head-sha>
 ```
 
-The hook will ask the user to approve. Wait for approval before proceeding.
+The hook does not gate this merge. Run it only after the user gave the go for this PR, or an orchestrator merge order named the exact head.
 
 After merge, delete the remote branch if GitHub did not auto-delete it:
 ```bash
@@ -213,7 +213,7 @@ user that you reapplied the stashed changes.
 
 ## What NOT to do
 
-- Do not merge without the user's approval (the hook enforces this, but respect the intent)
+- Merge only when the user has given the go for this PR, or an orchestrator merge order names the exact head. Use `--match-head-commit`. The hook does not gate this.
 - Do not force-push to the parent branch
 - Do not delete local branches without asking -- only delete remote branches post-merge
 - Do not skip the rebase step -- the whole point is picking up previously merged work

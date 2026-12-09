@@ -1,6 +1,6 @@
 ---
 name: context-handoff
-description: "Use when the user asks to prepare a handoff, switch context, create a plan for session continuity, or when context is getting long."
+description: "Use when the user asks to prepare a handoff, switch context, or create a plan for session continuity."
 ---
 
 # Context Handoff

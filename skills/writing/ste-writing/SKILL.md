@@ -66,16 +66,15 @@ checkout used by Claude Code, Codex, and OpenCode:
 ```bash
 KILINT_BIN="$(command -v kilint 2>/dev/null || true)"
 if [ -z "$KILINT_BIN" ]; then
-  AGENKIC_SKILLS_ROOT="${AGENKIC_SKILLS_ROOT:-$HOME/.claude/skills/agenKic-hub}"
-  KILINT_BIN="$AGENKIC_SKILLS_ROOT/kilint/bin/kilint"
+  KILINT_BIN="$HOME/.claude/skills/kilint/bin/kilint"
 fi
 test -x "$KILINT_BIN"
 ```
 
-Save the original text and the rewrite to two scratch files, then score both:
+Save the original text and the rewrite to two files in the session scratchpad, then score both:
 
 ```bash
-python3 "$KILINT_BIN" --delta /tmp/scratch/before.md /tmp/scratch/after.md
+python3 "$KILINT_BIN" --delta <scratchpad>/before.md <scratchpad>/after.md
 ```
 
 Use `--profile strict` for error messages. Use `--profile flavored` for everything
