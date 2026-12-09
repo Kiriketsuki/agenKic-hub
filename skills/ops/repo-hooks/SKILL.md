@@ -36,7 +36,7 @@ Scan the repo root for language indicators:
 |:---|:---|:---|
 | `tsconfig.json` or `*.ts` files | TypeScript | `npx tsc --noEmit` |
 | `go.mod` | Go | `go vet ./...` |
-| `*.py` files + `pyproject.toml` or `requirements.txt` | Python | `python -m py_compile "$FILE"` |
+| `*.py` files + `pyproject.toml` or `requirements.txt` | Python | `python3 -c "import ast, pathlib, sys; p = pathlib.Path(sys.argv[1]); ast.parse(p.read_bytes(), filename=str(p))" "$FILE"` |
 | `Cargo.toml` | Rust | `cargo check` |
 | `package.json` (no tsconfig) | JavaScript | `npx eslint "$FILE" --no-error-on-unmatched-pattern` (if eslint configured) |
 
@@ -53,8 +53,11 @@ Create `.claude/hooks/repo-lint.sh` in the repo root:
 
 set -euo pipefail
 
-FILE="$(jq -r '.tool_input.file_path // empty')"
+command -v jq >/dev/null 2>&1 || exit 0
+
+FILE="$(jq -r '.tool_input.file_path // empty' 2>/dev/null || true)"
 [ -z "$FILE" ] && exit 0
+[ -f "$FILE" ] || exit 0
 
 REPO_ROOT="$(git -C "$(dirname "$FILE")" rev-parse --show-toplevel 2>/dev/null || echo "")"
 [ -z "$REPO_ROOT" ] && exit 0
@@ -63,6 +66,19 @@ REPO_ROOT="$(git -C "$(dirname "$FILE")" rev-parse --show-toplevel 2>/dev/null |
 case "$FILE" in "$REPO_ROOT"/*) ;; *) exit 0 ;; esac
 
 cd "$REPO_ROOT"
+
+run_check() {
+  local out status=0
+  out="$("$@" 2>&1)" || status=$?
+  if [ "$status" -ne 0 ]; then
+    if [ -z "$out" ]; then
+      printf 'Check failed (exit %d): %s\n' "$status" "$*" >&2
+    else
+      printf '%s\n' "$out" | awk 'NR <= 20 { print } END { if (NR > 20) printf "... [truncated: showing first 20 of %d lines]\n", NR }' >&2
+    fi
+    exit 2
+  fi
+}
 
 case "$FILE" in
 [LANGUAGE_CASES]
@@ -73,12 +89,14 @@ Replace `[LANGUAGE_CASES]` with the detected languages. Example for TypeScript +
 
 ```bash
   *.ts|*.tsx)
-    npx tsc --noEmit 2>&1 | head -20
+    run_check npx tsc --noEmit
     ;;
   *.py)
-    python -m py_compile "$FILE" 2>&1
+    run_check python3 -c "import ast, pathlib, sys; p = pathlib.Path(sys.argv[1]); ast.parse(p.read_bytes(), filename=str(p))" "$FILE"
     ;;
 ```
+
+> **Keep PostToolUse fast**: Prefer single-file checks in `PostToolUse` hooks because they run after every edit. Run whole-repo typechecks such as `tsc --noEmit`, `go vet ./...`, or `cargo check` in a pre-commit hook or Stop hook on large repos.
 
 Make it executable: `chmod +x .claude/hooks/repo-lint.sh`
 
@@ -114,7 +132,7 @@ Registered in: settings.json PostToolUse > Edit|Write
 
 Checks that will run after edits:
 - *.ts/*.tsx -> npx tsc --noEmit
-- *.py -> python -m py_compile
+- *.py -> python3 ast.parse
 ```
 
 ## Edge Cases

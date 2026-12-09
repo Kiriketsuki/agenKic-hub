@@ -38,6 +38,7 @@ Use the first matching row:
 | `PI_CODING_AGENT=true` or `AI_AGENT=pi` | `{git-root}/.pi/handoffs/` | `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/handoffs/` |
 | `AI_AGENT` starts with `codex` or `CODEX_THREAD_ID` is set | `{git-root}/.codex/handoffs/` | `${CODEX_HOME:-$HOME/.codex}/handoffs/` |
 | `AI_AGENT` starts with `claude`, `CLAUDE_CODE_ENTRYPOINT` is set, or `CLAUDE_CONFIG_DIR` is set | `{git-root}/.claude/handoffs/` | `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/handoffs/` |
+| `AI_AGENT` starts with `agy` or `antigravity`, or `GEMINI_CONFIG_DIR` is set | `{git-root}/.agents/handoffs/` | `${GEMINI_CONFIG_DIR:-$HOME/.gemini/config}/handoffs/` |
 | No harness detected | `{git-root}/.agents/handoffs/` | `${AGENT_HOME:-$HOME/.agents}/handoffs/` |
 
 Do not choose `.claude` merely because it already exists. Do not choose a path from the selected model name or provider.
