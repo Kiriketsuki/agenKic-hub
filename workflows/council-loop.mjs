@@ -28,7 +28,7 @@
  *
  * TARGET = {
  *   title,                                    // what's under review (1 line)
- *   target: { branch, parentRef, pr },        // parentRef e.g. "origin/main" (default). Pass branch when known;
+ *   target: { branch, parentRef, pr, localOnly }, // parentRef e.g. "origin/main" (default). Pass branch when known;
  *                                             // a pr-only target gets its head branch resolved up front so the
  *                                             // branch pin and merge target lock are never empty
  *   scope,                                    // optional: explicit "review only X / ignore Y" note
@@ -234,10 +234,12 @@ Project rules you MUST follow when applying fixes:
 
 // A function (not a const) so the pr-only branch resolution below is honored: T.branch may be
 // assigned after module init, and every prompt built later must see the branch-pinned variant.
+const branchRef = () => (T.localOnly === true ? T.branch : `origin/${T.branch}`)
+const fetchPrefix = () => (T.localOnly === true ? '' : `git fetch origin ${T.branch} --quiet; `)
 const review = () => T.branch
   // Branch-pinned review: reviewers run in PARALLEL on a shared checkout, so they must NEVER
   // checkout/mutate the tree. Review the COMMITTED state of the branch directly via refs.
-  ? `${ENV}Inspect the changes under review with \`git fetch origin ${T.branch} --quiet; git diff ${PARENT}...origin/${T.branch} -- . ':(exclude)package-lock.json' ':(exclude)uv.lock'\` and read full files with \`git show origin/${T.branch}:<path>\`. Do NOT \`git checkout\`, do NOT modify the working tree, and IGNORE the working tree's current state — the committed branch ${T.branch} is the single source of truth for this review.${SCOPENOTE}`
+  ? `${ENV}Inspect the changes under review with \`${fetchPrefix()}git diff ${PARENT}...${branchRef()} -- . ':(exclude)package-lock.json' ':(exclude)uv.lock'\` and read full files with \`git show ${branchRef()}:<path>\`. Do NOT \`git checkout\`, do NOT modify the working tree, and IGNORE the working tree's current state — the committed branch ${T.branch} is the single source of truth for this review.${SCOPENOTE}`
   : `${ENV}Inspect the changes under review with \`git diff ${PARENT} -- . ':(exclude)package-lock.json'\` (modified tracked files) and \`git status --porcelain\` (NEW untracked files — read those directly). Work is uncommitted in the working tree.${SCOPENOTE}`
 
 // ---------------- Schemas ----------------
@@ -375,9 +377,9 @@ function rulingToLedger(v, findingsById, iter) {
 
 const bumpAttempts = (keys) => { for (const k of keys) { const e = ledger.get(k); if (e) ledger.set(k, { ...e, attempts: e.attempts + 1 }) } }
 
-const shaCmd = () => T.branch ? `git rev-parse origin/${T.branch}` : 'git rev-parse HEAD'
+const shaCmd = () => T.branch ? `git rev-parse ${branchRef()}` : 'git rev-parse HEAD'
 const deltaReview = (sha) => T.branch
-  ? `${ENV}This is a re-review after a fix round. Review ONLY the change since the last reviewed commit ${sha}: \`git fetch origin ${T.branch} --quiet; git diff ${sha}..origin/${T.branch} -- . ':(exclude)package-lock.json' ':(exclude)uv.lock'\`. Read full files with \`git show origin/${T.branch}:<path>\`. Do NOT \`git checkout\`, do NOT modify the working tree, and IGNORE the working tree's current state.${SCOPENOTE}`
+  ? `${ENV}This is a re-review after a fix round. Review ONLY the change since the last reviewed commit ${sha}: \`${fetchPrefix()}git diff ${sha}..${branchRef()} -- . ':(exclude)package-lock.json' ':(exclude)uv.lock'\`. Read full files with \`git show ${branchRef()}:<path>\`. Do NOT \`git checkout\`, do NOT modify the working tree, and IGNORE the working tree's current state.${SCOPENOTE}`
   : `${ENV}This is a re-review after a fix round. Review ONLY the change since the last reviewed commit ${sha}: \`git diff ${sha} -- . ':(exclude)package-lock.json'\` and \`git status --porcelain\` (read new untracked files directly).${SCOPENOTE}`
 const councilHead = (n) => `You are ${n} in an adversarial council on ${TITLE}${PRREF} (${NAME}).`
 

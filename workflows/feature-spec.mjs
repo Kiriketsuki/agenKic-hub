@@ -46,6 +46,7 @@
  *       baselineNote,    // free-text note on the known-green baseline / known pre-existing failures
  *       prTarget,        // branch the eventual PR targets (prompts/return only); default "main"
  *       commitType,      // conventional-commit type for the suggested message; default "fix"
+ *       agentType,       // implement/fix agent type; default "Senior Developer"
  *     },
  *     verifyLenses,      // optional string[] of verify-lens briefs; default the 2 built-ins
  *     review: { lenses }, // optional override of the review lens set
@@ -84,6 +85,7 @@ const FULL_TEST = P.fullTest || ''
 const BASELINE = P.baselineNote || ''
 const PR_TARGET = P.prTarget || 'main'
 const COMMIT_TYPE = P.commitType || 'fix'
+const IMPL_AGENT = P.agentType || 'Senior Developer'
 const MAX_FIX_LOOPS = (A.maxFixLoops !== undefined && A.maxFixLoops !== null) ? Math.max(0, A.maxFixLoops) : 2
 
 const MODELS = Object.assign(
@@ -280,7 +282,7 @@ ${RULES_BLOCK}
 
 Report: filesChanged, testsAdded (test function names), compileClean, targetedPassed (+ targetedOutput tail), fullSuite (counts + any NEW failures vs baseline), buildPassed (true ONLY if compile clean AND targeted green AND no new full-suite regressions), diffSummary, a conventional-commit commitMessage (type \`${COMMIT_TYPE}\`), and any blockers. Do NOT commit.
 Return IMPL_SCHEMA.`,
-  { label: 'implement', phase: 'Implement', model: MODELS.implement, agentType: 'Python Specialist', schema: IMPL_SCHEMA })
+  { label: 'implement', phase: 'Implement', model: MODELS.implement, agentType: IMPL_AGENT, schema: IMPL_SCHEMA })
 
 if (limitHit) return { phase: 'implement', resumable: true, reason: 'usage/rate limit during implement', verifyResults, impl }
 if (!impl) return { phase: 'implement', resumable: true, reason: 'implement agent returned null', verifyResults }
@@ -355,7 +357,7 @@ ${TEST_BLOCK}
 ${RULES_BLOCK}
 Report the updated IMPL_SCHEMA fields (filesChanged, testsAdded, compileClean, targetedPassed, targetedOutput, fullSuite, buildPassed, diffSummary, commitMessage, blockers, notes). Do NOT commit.
 Return IMPL_SCHEMA.`,
-    { label: `fix:r${round}`, phase: 'Fix', model: MODELS.fix, agentType: 'Python Specialist', schema: IMPL_SCHEMA })
+    { label: `fix:r${round}`, phase: 'Fix', model: MODELS.fix, agentType: IMPL_AGENT, schema: IMPL_SCHEMA })
   fixRounds.push(fix)
   if (!fix) { log(`fix round ${round} returned null — stopping`); break }
   impl = fix // the working tree now reflects the fix; subsequent reviews read the new state

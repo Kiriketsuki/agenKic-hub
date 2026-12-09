@@ -78,7 +78,7 @@ breached, or blockers reported). It returns `{ converged, merged, council, impl,
 
 ```bash
 R=<owner>/<repo>; EPICSLUG=epic/<N>-<slug>
-gh auth switch --user <account>                       # gh active account flips between sessions — assert it
+export GH_TOKEN="$(gh auth token --user <account>)"   # pin GH_TOKEN in this shell because the active account flips between sessions
 for L in epic feature task; do gh label create $L -R $R 2>/dev/null || true; done   # if your repo uses a label-driven branch handler
 
 # epic issue → (handler) creates epic branch from main
@@ -183,7 +183,7 @@ Resume in a **fresh turn** so the token budget has reset.
 - [ ] **Fix-then-review council**: the loop's last action is a review, so the final verdict reflects final code.
 - [ ] **Live-validate the real backend**: unit tests + agent self-reports missed that SQL never ran and realtime delivered zero events. Pass `liveValidate` for backend features.
 - [ ] **Per-agent retry** (`tryAgent`) backs off on transient 529/overload but **bails fast on a hard usage/rate limit**. The workflow then returns `resumable:true`. Resume with `resumeFromRunId` after the limit resets (see Recovery above).
-- [ ] **`gh auth switch`** before every gh batch (active account flips).
+- [ ] **Set `GH_TOKEN="$(gh auth token --user <account>)"`** before each `gh` command because the active account flips between sessions.
 - [ ] **Sub-issue link before labeling** (label-driven handlers base the branch on the parent at label time).
 - [ ] **`--force-with-lease`** after rebasing a feature branch.
 - [ ] **Merge approval hook** is intended: it prompts on every `gh pr merge`.
