@@ -16,7 +16,7 @@ extension. The script lives in the repo itself (`.claude/hooks/repo-lint.sh`). T
 adds it to `settings.json` as a PostToolUse hook on `Edit|Write`.
 
 The hook runs after every Edit or Write, checks if the edited file matches a known
-language, and runs the appropriate checker. Non-zero exit blocks the edit with feedback.
+language, and runs the appropriate checker. Exit code 2 sends the stderr back to the model as feedback. The edit has already happened.
 
 ## Triggers
 
@@ -52,7 +52,7 @@ Create `.claude/hooks/repo-lint.sh` in the repo root:
 
 set -euo pipefail
 
-FILE="${CLAUDE_TOOL_ARG_file_path:-${CLAUDE_TOOL_ARG_filePath:-}}"
+FILE="$(jq -r '.tool_input.file_path // empty')"
 [ -z "$FILE" ] && exit 0
 
 REPO_ROOT="$(git -C "$(dirname "$FILE")" rev-parse --show-toplevel 2>/dev/null || echo "")"
@@ -81,7 +81,7 @@ Replace `[LANGUAGE_CASES]` with the detected languages. Example for TypeScript +
 
 Make it executable: `chmod +x .claude/hooks/repo-lint.sh`
 
-### Step 3 -- Register in settings.json
+### Step 3 -- Register in the project settings.json
 
 Check if a repo-lint hook already exists in `settings.json` PostToolUse > Edit|Write.
 If not, add it. The command should use the absolute path to the script:
@@ -95,15 +95,13 @@ If not, add it. The command should use the absolute path to the script:
 
 Use the `/update-config` skill or edit `settings.json` directly.
 
-**Important**: This adds a repo-specific path to the global settings. If the user works
-across many repos, consider noting that the hook will only fire for files inside that repo
-(the script's `case "$FILE"` guard handles this).
+**Important**: Register the hook in the project's `.claude/settings.json`, not in the global settings. The hook then fires only for files inside that repo.
 
 ### Step 4 -- Test
 
 Run a quick smoke test:
 1. Pick a source file in the repo
-2. Simulate the hook by running the script with `CLAUDE_TOOL_ARG_file_path` set
+2. Simulate the hook by piping JSON to the script, for example `echo '{"tool_input":{"file_path":"<file>"}}' | .claude/hooks/repo-lint.sh`
 3. Report: "Hook test passed -- [language] checker ran cleanly." or report errors
 
 ### Step 5 -- Report

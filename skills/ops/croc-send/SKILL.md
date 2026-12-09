@@ -17,13 +17,13 @@ Do NOT do discovery step-by-step. Run the two detection commands, then emit one 
 Run both in parallel:
 ```bash
 tailscale ip -4
-pgrep -x croc || echo "not running"
+{ kill -0 "$(cat <scratchpad>/croc-relay.pid 2>/dev/null)" 2>/dev/null && echo running; } || echo "not running"
 ```
 
 ### Step 2: Start relay if not running
 
 ```bash
-croc relay > /tmp/croc-relay.log 2>&1 &
+croc relay > <scratchpad>/croc-relay.log 2>&1 & echo $! > <scratchpad>/croc-relay.pid
 ```
 
 ### Step 3: Run the sender yourself, give the user the receiver command
@@ -52,8 +52,10 @@ RECEIVER (run on the other machine):
 When the background send completes, stop the relay so it does not linger:
 
 ```bash
-pkill -x croc
+kill "$(cat <scratchpad>/croc-relay.pid)"
 ```
+
+Kill only the relay PID that you recorded. Never use `pkill`.
 
 Only skip this if the session has another transfer waiting.
 

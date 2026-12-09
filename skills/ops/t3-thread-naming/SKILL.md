@@ -3,8 +3,9 @@ name: t3-thread-naming
 description: >-
   Use when creating, opening, renaming, or organizing a T3 Code thread.
   Applies role-prefix titles, the owner hierarchy, project placement, and
-  pin / snooze / settle / archive rules (/t3-thread-naming). Also use for
-  AutoConnect Slack channel routing,
+  pin / snooze / settle / archive rules. Triggers: "new thread", "open a
+  thread", "rename this thread", "name this thread", "thread naming",
+  "/t3-thread-naming". Also use for AutoConnect Slack channel routing,
   requirements handoffs, and explicitly requested Bossi check-ins.
 ---
 

@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
 name: council-fix
-description: "One-command alias for the full council review pipeline. Runs a supervised adversarial council, produces council-result.json and fix-manifest.md, then writes a prioritised plan file to ~/.claude/plans for the human to implement. Just type /council-fix PR #123 or /council-fix [topic]. Triggers: \"council fix\", \"review and fix\", \"council-fix PR\", \"/council-fix\"."
+description: "One-command alias for the full council review pipeline. Runs a supervised adversarial council, produces council-result.json, then writes a prioritised plan file to ~/.claude/plans for the human to implement. Just type /council-fix PR #123 or /council-fix [topic]. Triggers: \"council fix\", \"review and fix\", \"council-fix PR\", \"/council-fix\"."
 ---
 
 ## Context
@@ -15,7 +15,7 @@ This is a convenience alias that chains the council with a plan-file handoff:
 /adversarial-council --supervised --skeptic
        |
        v
-/council-supervisor (heartbeat, stall recovery, council-result.json, fix-manifest.md)
+/council-supervisor (heartbeat, stall recovery, council-result.json)
        |
        v
 Plan file written to ~/.claude/plans/council-fix-<slug>-<date>.md
@@ -74,7 +74,7 @@ The user can still append all other council options:
 
 ### Step 3 -- Generate Plan File
 
-After the council writes `council-result.json` and `fix-manifest.md`, generate a plan file at:
+After the council writes `council-result.json`, generate a plan file at:
 
 ```
 ~/.claude/plans/council-fix-<motion-slug>-<YYYY-MM-DD>.md
@@ -122,7 +122,6 @@ Source: .council/council-result.json
 
 ## Raw Data
 - Council result: .council/council-result.json
-- Fix manifest:   .council/fix-manifest.md
 ```
 
 If there are no verified/unverified findings (all phantom), omit the Blockers and Non-blockers sections and add this note: "No actionable findings. All findings proved phantom after source verification."

@@ -181,8 +181,8 @@ releases but leaves `src/release-notes.json` stale is incomplete. Operators
 read the modal, not GitHub.
 
 Configuration: set `<REPOS_ROOT>` to the directory holding the dashboard repo checkouts,
-`<ORG>` to the GitHub org, and switch to the right `gh` account first
-(`gh auth switch --user <WORK_ACCOUNT>`). If a local checkout is dirty, work from a
+`<ORG>` to the GitHub org, and pin the right `gh` account on each call
+(`GH_TOKEN="$(gh auth token --user <WORK_ACCOUNT>)" gh ...`). Never run `gh auth switch`. If a local checkout is dirty, work from a
 fresh clone in the session scratchpad instead. Run per-repo steps from each repo's own dir.
 
 ### 1. Gather (per repo)
@@ -215,9 +215,9 @@ fresh clone in the session scratchpad instead. Run per-repo steps from each repo
 ### 4. Ship (example release train)
 
 - Gates per repo: `npx vitest run` and `npm run build` green.
-- Commit `docs: backfill release notes ...` with `Closes #N`. Push. Run `gh pr ready <PR>`. Run `gh pr merge <PR> --squash` (hook-gated). Wait for the `ci: bump version` commit on main.
+- Commit `docs: backfill release notes ...` with `Closes #N`. Push. Run `gh pr ready <PR>`. Stop there. An `Owner:` thread merges the PR with `gh pr merge <PR> --squash --match-head-commit <HEAD>` after CI passes and a review ran, with the head pinned. Then wait for the `ci: bump version` commit on main.
 - If a superproject tracks the repos as submodules: update checkouts to main, commit the gitlink bump, `git pull --rebase` before push.
-- Deploy with your project's frontend deploy command. Record the manifest.
+- Deploy with your project's frontend deploy command. A production deploy needs the user's go first, per the Owner authority rule. Ask before you run it. Record the manifest.
 - Cadence: monthly, ~month end. The modal's fallback banner tolerates patch-drift between runs (the merge itself bumps the version past the newest entry, as expected).
 
 ## Example Invocations

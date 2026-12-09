@@ -61,8 +61,8 @@ Default: 3 total review rounds, 1 fresh reviewer per round, at least 8 in every 
 python <skill-dir>/scripts/evaluate.py snapshot --files <artifact> <evidence-file> --output <round>/snapshot.json
 ```
 
-4. **Spawn independent reviewers.** Use [reviewer-prompt.md](references/reviewer-prompt.md). Start new subagents without inherited conversation, such as `fork_turns="none"`. Give the brief, frozen rubric, snapshot, relevant constraints, and output path. Each reviewer scores the complete rubric. Lenses change attention, not coverage.
-5. Exclude self-scores, desired totals, prior reviews, pass number, stopping threshold, and preferred verdict from reviewer prompts. Never ask agents to "give 8". Inherit the model unless the user explicitly selects another.
+4. **Spawn independent reviewers.** Use [reviewer-prompt.md](references/reviewer-prompt.md). Start each reviewer with the Agent tool and a fresh brief, with no transcript. Give the brief, frozen rubric, snapshot, relevant constraints, and output path. Each reviewer scores the complete rubric. Lenses change attention, not coverage.
+5. Exclude self-scores, desired totals, prior reviews, pass number, stopping threshold, and preferred verdict from reviewer prompts. Never ask agents to "give 8". Set `model` to the Worker tier unless the user selects another.
 6. Run reviewers concurrently where slots allow, or sequentially within the round. The producer can prepare unrelated documentation but cannot edit reviewed inputs. Do not create user-visible tasks for reviewers.
 7. Collect every review and preserve originals. Permit one format-only correction by the same reviewer. Never replace a low-scoring reviewer or repeat grading without a material revision or new evidence.
 8. **Calculate the decision.** Run the evaluator. It checks snapshot hashes, rubric identity, reviewer count, evidence fields, arithmetic, and gates. Never round a score into a pass.
