@@ -27,7 +27,7 @@ parallel. The best one wins.
 --file path                   File(s) to focus on (can be repeated)
 --from-council path           Read findings from council-result.json
 --strategies N                Number of parallel strategies (default: 3, max: 5)
---timeout 300                 Seconds before killing a slow agent (default: 300)
+--timeout 300                 Seconds before stopping a slow agent with TaskStop (default: 300)
 ```
 
 ## Workflow
@@ -233,7 +233,7 @@ When invoked via `/council-supervisor --chain-fix`:
 - **Tests already pass**: Report "Tests already pass -- no fix needed." Skip.
 - **Worktree creation fails**: Fall back to branch-based isolation (create branch,
   stash current changes, fix on branch, restore). Less isolated but functional.
-- **Agent timeout**: Kill the agent after `--timeout` seconds. Mark as FAILED with
+- **Agent timeout**: Stop the agent with TaskStop after `--timeout` seconds. The Agent tool has no timeout flag. Mark as FAILED with
   reason "timeout". Do not wait for it.
 - **Flaky tests**: If a test passes on retry but failed initially, flag it:
   "Warning: test [name] appears flaky (passed on iteration 2 but failed on iteration 1).

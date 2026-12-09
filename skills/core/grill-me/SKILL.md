@@ -29,7 +29,7 @@ Create a task for each item and complete them in order:
 
 **Map the decision tree first.** Before the first question, list the decisions the plan needs and how they depend on each other. The **frontier** is the set of decisions whose prerequisites are all settled. Each answer prunes branches and moves the frontier outward.
 
-**Ask through AskUserQuestion, always with a recommendation.** Each open decision becomes one question:
+**Ask through AskUserQuestion, always with a recommendation.** Follow the role table in the global policy. When the user is away, take the recommended option and log it in the brief. A worker under an orchestrator does the same. Each open decision becomes one question:
 
 - `question`: the decision, framed in concrete terms.
 - `header`: a short tag of 12 characters or fewer, such as "Storage" or "Scope".

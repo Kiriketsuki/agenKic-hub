@@ -86,7 +86,7 @@ as part of that commit (see the repo's `docs/specs/README.md`).
 
 For each wave, in order:
 
-1. **Spawn subagents** for every task in the wave.
+1. **Spawn a subagent** per task in the wave when the task needs more than a handful of tool calls. Do a trivial task directly.
 
    Each subagent receives a self-contained prompt (see Subagent Briefing below)
    with the task, context, and enough information to work independently.

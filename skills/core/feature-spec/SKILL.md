@@ -165,7 +165,7 @@ Fix any issues inline. No need to re-review. Just fix and move on. Then:
 
 ### Step 4: PR Description Update (if on a branch with an open PR)
 
-If Step 1 found an open PR, spawn a **background** subagent for this. Do not await it:
+If Step 1 found an open PR, update the PR body yourself with `gh pr edit`. This takes one tool call. A subagent would re-read the context at higher cost. Use this content:
 
 ```
 Update the GitHub PR description for PR #[number] in the current repo.
@@ -188,16 +188,16 @@ Rules:
 - No emojis.
 ```
 
-### Step 5: Daily Note Update (Background Subagent)
+### Step 5: Daily Note Update
 
-Spawn a **background** subagent. Fire and forget, and do not await it. **Resolve two things yourself first**. Substitute them as literals (do not make the subagent guess):
+Add the daily-note line yourself. This takes one or two tool calls. A subagent would re-read the context at higher cost. **Resolve two things first** and substitute them as literals:
 
 - **Link form**: check whether the spec file lives inside the vault (`$VAULT_PATH/...`, see Configuration):
   - Inside the vault → use an Obsidian wikilink: `[[<feature-name>-spec]]`.
   - Outside the vault (e.g. a separate code repo) → a wikilink would dangle. Reference the spec by absolute path in backticks. Link a related in-vault note if one exists (e.g. `` `~/dev/Personal/foo/foo-spec.md` · see [[Some Related Note]] ``).
 - **Today's daily note path**: `$DAILY_NOTE_PATH` (see Configuration). Skip Step 5 entirely when no daily-note path is configured.
 
-Pass the subagent this task (substitute real values):
+Do this task (substitute real values):
 
 ```
 Today's date: [YYYY-MM-DD]
