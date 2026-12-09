@@ -189,6 +189,8 @@ jobs:
           print(f"Checked {len(paths)} skills, {errors} error(s)")
           sys.exit(1 if errors else 0)
           PY
+      - name: Run the t3-seed-prompt tests
+        run: bash skills/ops/t3-seed-prompt/tests/seed.test.sh
       - name: Check every SKILL.md for a dollar sign before a digit
         # The Claude Code skill loader reads $0, $1 and the like as argument
         # placeholders, so a price such as $0.03 turns into the argument text.
