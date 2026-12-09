@@ -35,6 +35,12 @@ const RAW_DIR = '/tmp/findata'
 // Customize: where the markdown analysis report is written.
 const NOTE_PATH = A.notePath || '/absolute/path/to/finance/Financial Data Analysis.md'
 
+const MODELS = {
+  extract:     'sonnet',
+  consolidate: 'sonnet',
+  analyze:     'opus',
+}
+
 const CATEGORIES = 'Food & Dining, Groceries, Transport, Shopping, Subscriptions & SaaS, Bills & Utilities, Healthcare & Fitness, Entertainment & Leisure, Travel, Transfers & Payments, Cash/ATM, Income/Credits, Other'
 
 const STATEMENTS = [
@@ -117,7 +123,7 @@ STEPS (Bash):
 9. Verify your summed out/in vs the statement's printed Total Withdrawals/Deposits (debit) or total charges/payments (credit); set reconciles accordingly.
 
 Return ONLY the structured object (outPath = the JSON file you wrote). If gws auth fails, report it in notes with rowsWritten 0.`,
-    { label: `extract:${s.account}-${s.hint}`, phase: 'Extract', schema: EXTRACT_SCHEMA }
+    { label: `extract:${s.account}-${s.hint}`, phase: 'Extract', model: MODELS.extract, schema: EXTRACT_SCHEMA }
   )
 )
 
@@ -142,7 +148,7 @@ STEPS (write a python3 script and run it):
 6. Print row count, distinct statement count, duplicates dropped, date range, accounts.
 
 Return ONLY the structured object.`,
-  { label: 'consolidate:dataset', phase: 'Consolidate', schema: CONSOLIDATE_SCHEMA }
+  { label: 'consolidate:dataset', phase: 'Consolidate', model: MODELS.consolidate, schema: CONSOLIDATE_SCHEMA }
 )
 
 log(`Consolidated ${consolidation ? consolidation.txnRows : 0} rows -> ${consolidation ? consolidation.csvPath : 'FAILED'}`)
@@ -176,7 +182,7 @@ CHARTS (matplotlib, save PNG to ${DATA_DIR}/charts/): (a) monthly consumption tr
 REPORT: write a markdown note to ${NOTE_PATH} with: frontmatter (title "Financial Data Analysis", type analysis, area "Personal Finance", currency SGD (customize), tags [finance, analysis, eda]); an executive summary; the findings above with real numbers; embedded chart links (relative: data/charts/<name>.png); a data-quality/caveats section (note any coverage gaps and duplicate statements). NO emojis anywhere.
 
 Return ONLY the structured object (charts = list of PNG paths written; keyFindings = 5-8 bullet strings; headlineStats = one-line summary).`,
-  { label: 'analyze:eda-report', phase: 'Analyze', schema: ANALYZE_SCHEMA }
+  { label: 'analyze:eda-report', phase: 'Analyze', model: MODELS.analyze, schema: ANALYZE_SCHEMA }
 )
 
 return { analysis, consolidation, extracted: ok.length, totalStatements: STATEMENTS.length }

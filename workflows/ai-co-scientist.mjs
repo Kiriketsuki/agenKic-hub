@@ -30,13 +30,22 @@ export const meta = {
 // Config. args may arrive as a JSON string (historical Workflow behavior) or
 // as a real object. Parse defensively either way.
 // ---------------------------------------------------------------------------
-const cfg = (typeof args === 'string' ? JSON.parse(args || '{}') : (args || {}))
+const cfg = (typeof args === 'string' && args.trim() ? JSON.parse(args) : (args && typeof args === 'object' ? args : {}))
 const GOAL        = cfg.goal        || 'State a research goal via args.goal'
 const ROUNDS      = cfg.rounds      ?? 3      // supervisor: number of improvement cycles
 const N_GEN       = cfg.generators  ?? 4      // generation strategies per round
 const TOP_K       = cfg.topK        ?? 4      // survivors carried into evolution
 const PAIR_CAP    = cfg.pairCap     ?? 12     // max tournament matches per round (O(n^2) guard)
 const MIN_BUDGET  = cfg.minBudget   ?? 60_000 // stop a round early if budget tight
+
+const MODELS = {
+  generate:   'sonnet',
+  evolve:     'sonnet',
+  review:     'sonnet',
+  proximity:  'sonnet',
+  tournament: 'sonnet',
+  metaReview: 'opus',
+}
 
 // Diverse generation strategies — the judge-panel diversity pattern.
 const STRATEGIES = [
@@ -110,19 +119,37 @@ const OVERVIEW_SCHEMA = {
 // Helpers
 // ---------------------------------------------------------------------------
 const fmt = (h) => `Title: ${h.title}\nHypothesis: ${h.hypothesis}\nExperiment: ${h.experiment}`
-const reviewScore = (r) => (r.novelty + r.validity * 1.5 + r.testability) // validity weighted
+const reviewScore = (r) => ((Number(r?.novelty) || 0) + (Number(r?.validity) || 0) * 1.5 + (Number(r?.testability) || 0)) // validity weighted
 
 // HARDENING: retry transient agent failures (API 529 overload, StructuredOutput
-// misses). Same (prompt, opts) each attempt -> resume cache key is unchanged, so a
-// cached success returns on attempt 1 and never retries. Only genuinely-live calls
-// pay the retry cost. Used for ALL agent calls below.
+// misses) with linear backoff, and bail fast on usage/rate limits instead of
+// burning retries inside a blocked window. Same (prompt, opts) each attempt ->
+// resume cache key stays unchanged.
+let limitHit = false
+const LIMIT_RE = /(429|rate[ _-]?limit|usage limit|session limit|quota|too many requests|insufficient_quota|limit (?:reached|exceeded))/i
+const sleep = (typeof setTimeout === 'function') ? (ms) => new Promise((r) => setTimeout(r, ms)) : () => Promise.resolve()
+
 async function aretry(prompt, opts, tries = 3) {
+  if (limitHit) {
+    const le = new Error('LIMIT: prior call hit a usage/rate limit')
+    le.limit = true
+    throw le
+  }
   let last
   for (let t = 1; t <= tries; t++) {
     try { return await agent(prompt, opts) }
     catch (e) {
       last = e
-      log(`  retry ${opts?.label || ''} ${t}/${tries}: ${String(e).slice(0, 70)}`)
+      const msg = String((e && e.message) || e)
+      if (LIMIT_RE.test(msg)) {
+        limitHit = true
+        log(`  limit ${opts?.label || ''}: stopping retries (${msg.slice(0, 120)})`)
+        const le = new Error(`LIMIT: ${msg}`)
+        le.limit = true
+        throw le
+      }
+      log(`  retry ${opts?.label || ''} ${t}/${tries}: ${msg.slice(0, 140)}`)
+      if (t < tries) await sleep(1500 * t)
     }
   }
   throw last
@@ -157,20 +184,23 @@ let pool = []          // surviving hypotheses across rounds, each {...h, elo, r
 let overview = null    // meta-review feedback, injected forward
 const history = []     // per-round summaries
 
+const hasBudget = () => typeof budget !== 'undefined' && budget && typeof budget.remaining === 'function'
+
 for (let round = 1; round <= ROUNDS; round++) {
-  if (budget.total && budget.remaining() < MIN_BUDGET) {
-    log(`Budget low (${Math.round(budget.remaining()/1000)}k left) — stopping at round ${round - 1}.`)
+  if (limitHit) break
+  if (hasBudget() && budget.total && budget.remaining() < MIN_BUDGET) {
+    log(`Budget low (${Math.round(budget.remaining() / 1000)}k left) — stopping at round ${round - 1}.`)
     break
   }
   log(`Round ${round}/${ROUNDS} — pool carried in: ${pool.length}`)
-  const feedback = overview ? `\n\nMeta-review guidance from prior rounds:\n${overview.guidance}` : ''
+  const feedback = overview?.guidance ? `\n\nMeta-review guidance from prior rounds:\n${overview.guidance}` : ''
 
   // --- Generate: diverse strategies + evolution of top survivors ----------
   phase('Generate')
   const genThunks = STRATEGIES.map((s) => () =>
     aretry(
       `Research goal: ${GOAL}\n\nGenerate ONE novel, falsifiable hypothesis ${s.lens}.${feedback}`,
-      { label: `gen:${s.key}:r${round}`, phase: 'Generate', schema: HYPOTHESIS_SCHEMA },
+      { label: `gen:${s.key}:r${round}`, phase: 'Generate', model: MODELS.generate, schema: HYPOTHESIS_SCHEMA },
     ))
 
   // Evolution agents act on the current top-K survivors (combine / extend / simplify).
@@ -179,24 +209,26 @@ for (let round = 1; round <= ROUNDS; round++) {
   const evoThunks = survivors.map((h, i) => () =>
     aretry(
       `Research goal: ${GOAL}\n\nEVOLVE this hypothesis — ${evoModes[i % evoModes.length]}:\n${fmt(h)}${feedback}\n\nReturn an improved, still-falsifiable hypothesis.`,
-      { label: `evolve:r${round}:${i}`, phase: 'Evolve', schema: HYPOTHESIS_SCHEMA },
+      { label: `evolve:r${round}:${i}`, phase: 'Evolve', model: MODELS.evolve, schema: HYPOTHESIS_SCHEMA },
     ))
 
-  const fresh = (await parallel([...genThunks, ...evoThunks])).filter(Boolean)
+  const fresh = (await parallel([...genThunks, ...evoThunks])).filter((h) => h && typeof h === 'object')
   log(`Round ${round}: ${fresh.length} new candidates (${genThunks.length} generated, ${evoThunks.length} evolved).`)
+  if (limitHit) { log(`Round ${round}: rate limit reached during generation — stopping.`); break }
 
   // --- Review (Reflection): score + cull fatal flaws ----------------------
   phase('Review')
   const reviewed = (await parallel(fresh.map((h) => () =>
     aretry(
       `Critically review this hypothesis for the goal "${GOAL}". Be a skeptical scientist — assign a fatal flaw only if genuinely fatal.\n\n${fmt(h)}\nRationale: ${h.rationale}`,
-      { label: `review:${h.title?.slice(0, 24)}`, phase: 'Review', schema: REVIEW_SCHEMA },
-    ).then((r) => ({ ...h, review: r }))
-  ))).filter(Boolean).filter((h) => h.review.verdict !== 'reject' && !h.review.fatalFlaw)
+      { label: `review:${h.title?.slice(0, 24)}`, phase: 'Review', model: MODELS.review, schema: REVIEW_SCHEMA },
+    ).then((r) => (r && typeof r === 'object' ? { ...h, review: r } : null))
+  ))).filter((h) => h && h.review && h.review.verdict !== 'reject' && !h.review.fatalFlaw)
 
   // Seed Elo from review score so the tournament starts informed.
   const incoming = reviewed.map((h) => ({ ...h, elo: h.elo ?? (1200 + reviewScore(h.review)) }))
   pool = [...pool, ...incoming]
+  if (limitHit) { log(`Round ${round}: rate limit reached during review — stopping.`); break }
   if (pool.length === 0) { log(`Round ${round}: all candidates rejected.`); continue }
 
   // --- Proximity: cluster near-duplicates, keep best-Elo per cluster ------
@@ -207,22 +239,25 @@ for (let round = 1; round <= ROUNDS; round++) {
     const listing = pool.map((h, i) => `[${i}] ${h.title}: ${h.hypothesis}`).join('\n')
     let clusters = null
     try {
-      ({ clusters } = await aretry(
+      const clusterRes = await aretry(
         `Group these hypotheses into clusters of near-duplicates (same core idea). Singletons are their own cluster. Return index arrays.\n\n${listing}`,
-        { label: `proximity:r${round}`, phase: 'Proximity', schema: CLUSTER_SCHEMA },
-      ))
+        { label: `proximity:r${round}`, phase: 'Proximity', model: MODELS.proximity, schema: CLUSTER_SCHEMA },
+      )
+      clusters = clusterRes && Array.isArray(clusterRes.clusters) ? clusterRes.clusters : null
     } catch (e) {
-      log(`Round ${round}: proximity failed after retries (${String(e).slice(0, 60)}) — skipping dedup this round.`)
+      if (!e?.limit) log(`Round ${round}: proximity failed after retries (${String(e).slice(0, 60)}) — skipping dedup this round.`)
     }
+    if (limitHit) { log(`Round ${round}: rate limit reached during proximity — stopping.`); break }
     if (clusters) {
       const keep = new Set()
-      for (const c of (clusters || [])) {
-        if (!c.length) continue
+      for (const c of clusters) {
+        if (!Array.isArray(c) || !c.length) continue
         const best = c.reduce((bi, i) => (pool[i] && pool[i].elo > (pool[bi]?.elo ?? -1) ? i : bi), c[0])
-        keep.add(best)
+        if (pool[best]) keep.add(best)
       }
       // any index never mentioned by the clusterer survives
-      pool.forEach((_, i) => { if (![...(clusters || [])].flat().includes(i)) keep.add(i) })
+      const seen = new Set(clusters.filter(Array.isArray).flat())
+      pool.forEach((_, i) => { if (!seen.has(i)) keep.add(i) })
       const before = pool.length
       pool = pool.filter((_, i) => keep.has(i))
       log(`Round ${round}: proximity dedup ${before} -> ${pool.length}.`)
@@ -239,11 +274,12 @@ for (let round = 1; round <= ROUNDS; round++) {
   const results = await parallel(pairs.map(([a, b]) => () =>
     aretry(
       `Scientific debate. Goal: ${GOAL}\n\nWhich hypothesis is stronger (novelty + validity + testability)? Pick A or B.\n\nA) ${fmt(pool[a])}\n\nB) ${fmt(pool[b])}`,
-      { label: `match:r${round}:${a}v${b}`, phase: 'Tournament', schema: MATCH_SCHEMA },
-    ).then((m) => ({ a, b, winner: m.winner }))
+      { label: `match:r${round}:${a}v${b}`, phase: 'Tournament', model: MODELS.tournament, schema: MATCH_SCHEMA },
+    ).then((m) => (m && (m.winner === 'A' || m.winner === 'B') ? { a, b, winner: m.winner } : null))
   ))
   for (const m of results.filter(Boolean)) applyElo(pool, m.a, m.b, m.winner)
   pool.sort((a, b) => b.elo - a.elo)
+  if (limitHit) { log(`Round ${round}: rate limit reached during tournament — stopping.`); break }
 
   // --- Meta-review: synthesize patterns -> feedback overview --------------
   // HARDENING: single awaited call -> wrap so a transient failure just carries
@@ -254,14 +290,16 @@ for (let round = 1; round <= ROUNDS; round++) {
   try {
     overview = await aretry(
       `You are the meta-review agent. Goal: ${GOAL}\n\nAcross this round's reviews and tournament, synthesize: recurring strong patterns, common flaws, and concrete guidance to steer the NEXT round's generation and evolution.\n\nCurrent standings:\n${standings}`,
-      { label: `meta:r${round}`, phase: 'Meta-review', schema: OVERVIEW_SCHEMA },
+      { label: `meta:r${round}`, phase: 'Meta-review', model: MODELS.metaReview, schema: OVERVIEW_SCHEMA },
     )
   } catch (e) {
-    log(`Round ${round}: meta-review failed after retries (${String(e).slice(0, 60)}) — no feedback carried forward.`)
+    if (!e?.limit) log(`Round ${round}: meta-review failed after retries (${String(e).slice(0, 60)}) — no feedback carried forward.`)
     overview = null
   }
   history.push({ round, poolSize: pool.length, topElo: Math.round(pool[0]?.elo ?? 0), overview: overview?.overview ?? null })
-  log(`Round ${round} done. Top Elo ${Math.round(pool[0]?.elo ?? 0)}. ${Math.round(budget.remaining()/1000)}k budget left.`)
+  const budgetLeft = hasBudget() ? ` ${Math.round(budget.remaining() / 1000)}k budget left.` : ''
+  log(`Round ${round} done. Top Elo ${Math.round(pool[0]?.elo ?? 0)}.${budgetLeft}`)
+  if (limitHit) { log(`Round ${round}: rate limit reached during meta-review — stopping.`); break }
 
   // Convergence: stop if top hypothesis has dominated and pool is mature.
   if (round >= 2 && pool[0] && pool[0].elo > 1300 && pool.length <= TOP_K) {
@@ -280,4 +318,5 @@ return {
   researchOverview: overview?.overview ?? null,
   openQuestions: overview?.openQuestions ?? [],
   history,
+  ...(limitHit ? { limitHit: true, resumable: true } : {}),
 }
