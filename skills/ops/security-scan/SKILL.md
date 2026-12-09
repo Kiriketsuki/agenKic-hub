@@ -1,11 +1,10 @@
 ---
 name: security-scan
-description: >
-  Audit Claude Code configuration (.claude/ directory) for security vulnerabilities,
-  misconfigurations, and injection risks using AgentShield. Checks CLAUDE.md,
-  settings.json, MCP servers, hooks, and agent definitions.
-  Triggers: "security scan", "scan my claude config", "audit config security",
-  "check for vulnerabilities", "/security-scan", "run agentshield".
+description: >-
+  Use when the user wants to audit a Claude Code configuration directory for
+  vulnerabilities, misconfigurations, and injection risks with AgentShield
+  (/security-scan). Checks CLAUDE.md, settings.json, MCP servers, hooks, and
+  agent definitions.
 origin: ECC (adapted)
 ---
 

@@ -37,7 +37,7 @@ repos stay sources of truth). A Chrysaki restyle of the onboarding deck.
 - Skills regroup: `skills/` moves from 23 flat dirs to four groups.
   Acceptance: every skill sits in exactly one group, no flat dirs remain.
   - `core/`: brainstorm, brainstorm-grill, feature-spec, implement-spec,
-    merge-next, context-handoff, context-resume, agent-route, model-route
+    merge-next, context-handoff, context-resume, agent-route
   - `council/`: adversarial-council, council-fix, council-supervisor,
     parallel-fix
   - `writing/`: ste-writing, kilint, visual-explainer, cover-letter

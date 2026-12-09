@@ -252,7 +252,7 @@ becomes. "Same plugin" rows keep working after the copy to the cache.
 | `skills/council/adversarial-council/references/findings-gate.md:178,214` | `/context-handoff` | Cross plugin | `agenkic-core:context-handoff` skill |
 | `skills/council/adversarial-council/references/findings-gate.md:225` | `/context-resume` | Cross plugin, user-facing text | `/agenkic-core:context-resume` |
 | `skills/council/adversarial-council/references/fix-loop.md:4` | `/context-resume` | Cross plugin | `/agenkic-core:context-resume` |
-| `harnesses/claude-code/hooks/agent-route-suggest.sh:28,30,32` | `/agent-route`, `/model-route` in nudge text | Hook to core skill | Script moves into `agenkic-core`. Text names `/agenkic-core:agent-route` and `/agenkic-core:model-route` |
+| `harnesses/claude-code/hooks/agent-route-suggest.sh:25` | `/agent-route` in nudge text | Hook to core skill | Script moves into `agenkic-core`. Text names `/agenkic-core:agent-route` |
 | `skills/council/adversarial-council/SKILL.md:67,94,97,100,105,108,113` | `/adversarial-council` usage | Self | `/agenkic-council:adversarial-council` |
 | `skills/council/adversarial-council/SKILL.md:87,124` | `/parallel-fix`, `/council-supervisor` | Same plugin | Namespaced form |
 | `skills/council/council-fix/SKILL.md:12,15,18,31,32,58,71,72,154,155` | `/council-fix`, `/adversarial-council`, `/council-supervisor` | Self and same plugin | Namespaced form |
@@ -260,8 +260,7 @@ becomes. "Same plugin" rows keep working after the copy to the cache.
 | `skills/council/council-supervisor/SKILL.md:143-144` | `../adversarial-council/references/roles/`, `../adversarial-council/references/evidence-protocol.md` | Relative path, same plugin | No change. The path stays inside the plugin root |
 | `skills/council/parallel-fix/SKILL.md:20,21,220` | `/parallel-fix`, `/council-supervisor` | Self and same plugin | Namespaced form |
 | `skills/core/implement-spec/SKILL.md:13,215` | `/feature-spec`, `/brainstorm` | Same plugin | Namespaced form |
-| `skills/core/agent-route/SKILL.md:8,70,71,97-100` | `/agent-route`, `/model-route` | Self and same plugin | Namespaced form. Keep the bare trigger phrase at line 8 |
-| `skills/core/model-route/SKILL.md:8,65,71-73` | `/model-route`, `/agent-route` | Self and same plugin | Namespaced form. Keep the bare trigger phrase at line 8 |
+| `skills/core/agent-route/SKILL.md:5,81-84` | `/agent-route` | Self | Namespaced form. Keep the bare trigger phrase in the description |
 | `skills/core/context-resume/SKILL.md:22-26,59` | `/context-resume` usage table | Self | Namespaced form |
 | `skills/core/merge-next/SKILL.md:115` | `/merge-next` | Self | Namespaced form |
 | `skills/core/critique-loop/SKILL.md:32,40` | `../rubric-builder/SKILL.md` | Relative path, same plugin | No change |
@@ -583,7 +582,7 @@ claude plugin eval skills/core \
 `agent-route`. Claude invokes each one on its own. `implement-spec` and
 `merge-next` set `disable-model-invocation: true`, so a trigger eval says
 nothing about them `[repo]`. The four chosen skills have neighbors that compete
-for the same phrasing: `brainstorm-grill`, `brainstorm` and `model-route`.
+for the same phrasing: `brainstorm-grill` and `brainstorm`.
 
 Eight cases, one trigger case and one no-trigger case per skill:
 
@@ -596,7 +595,7 @@ Eight cases, one trigger case and one no-trigger case per skill:
 | `context-handoff-trigger` | My context is long and I have to stop for today. Write a handoff so the next session can pick this up. | `Skill` matches `context-handoff` |
 | `context-handoff-no-trigger` | Which git command pushes my branch so a teammate can check it out? | `Skill` matches `context-handoff` with max 0. Reply matches `git push` |
 | `agent-route-trigger` | Which subagent type should investigate why our auth middleware returns 500 errors? | `Skill` matches `agent-route` |
-| `agent-route-no-trigger` | Which model tier fits a quick one-paragraph summary? | `Skill` matches `model-route`. `Skill` matches `agent-route` with max 0 |
+| `agent-route-no-trigger` | Summarize this paragraph in one sentence. | `Skill` matches `agent-route` with max 0 |
 
 `skills/core/evals/brainstorm-trigger/prompt.md`:
 

@@ -1,6 +1,9 @@
 ---
 name: parallel-fix
-description: "Spawns parallel agents in isolated worktrees to fix bugs using competing strategies (minimal patch, refactor, rewrite). Each agent runs the test suite independently. The winning fix is the smallest passing diff. Chains from council-supervisor via --from-council. Triggers: \"parallel fix\", \"race fix\", \"/parallel-fix\"."
+description: >-
+  Use when the user wants parallel worktree agents to race competing fix
+  strategies for a bug or failing test (/parallel-fix). Picks the smallest
+  passing diff and also chains from council-supervisor with --from-council.
 ---
 
 ## Context
@@ -83,7 +86,6 @@ For each strategy, spawn an agent using the Agent tool with `isolation: "worktre
 ```
 Agent:
   subagent_type: general-purpose
-  model: sonnet
   name: [AGENT_NAME]
   isolation: worktree
   prompt: |

@@ -1,10 +1,11 @@
 ---
 name: repo-hooks
 disable-model-invocation: true
-description: >
-  Detect languages in the current repo and configure project-scoped PostToolUse hooks
-  for type-checking, linting, and test validation after edits. Runs per-repo, not global.
-  Triggers: "setup hooks", "add repo hooks", "configure linting hooks", "/repo-hooks".
+description: >-
+  Use when the user wants project-scoped PostToolUse hooks for type-checking,
+  linting, and tests after edits in the current repository (/repo-hooks).
+  Detects repo languages and configures per-repo hooks rather than global
+  ones.
 ---
 
 ## Context

@@ -1,13 +1,10 @@
 ---
 name: agent-route
-description: >
-  Recommend the optimal agent type for a task based on domain, complexity, and
-  available specializations. Use when spawning subagents, building teams, or when
-  the user wants to know which agent fits their task best.
-  Triggers: "which agent should I use", "agent route", "pick an agent",
-  "route this to an agent", "/agent-route", "what agent for this".
-  Also use proactively before spawning Agent or TeamCreate when the right
-  subagent_type is not obvious.
+description: >-
+  Recommend the best agent type for a task based on domain, complexity, and
+  available specializations (/agent-route). Use when choosing a subagent,
+  building a team, or spawning Agent or TeamCreate without an obvious
+  subagent_type.
 ---
 
 ## How Agent Types Work
@@ -45,7 +42,6 @@ lists the agent types on the author's machine. It is a snapshot, not the source 
 | Robotics, ROS, vehicle control | `Robotics & ROS Engineer` | `general-purpose` |
 | Aurrigo Visual Explainer pages | `Aurrigo Visual Explainer` | `general-purpose` |
 | Teaching material, lectures, assessments | `Lecturer Assistant` | `Technical Writer` |
-| Note linking, knowledge base upkeep | `ZK Steward` | `general-purpose` |
 | Claude Code questions | `claude-code-guide` | -- |
 | Second model on a diagnosis or implementation | `codex:codex-rescue` | `clodeks:codex-exec` |
 | One scripted Codex task with a JSON result | `clodeks:codex-exec` | `codex:codex-rescue` |
@@ -65,18 +61,6 @@ For the full list with tool access, read `references/agent-catalog.md`.
 - **Pipeline stage**: Planning = `Plan`, building = developer agents, review = `Code Reviewer`
 - **Tool access**: Match the agent's tool access to what the task requires.
 
-## Model Pairing
-
-Combine with `/model-route`, which holds the tier rule and the effort levels.
-`/model-route` also links back here.
-
-| Agent Category | Default Model | When to Change |
-|:---|:---|:---|
-| `Explore` and other search agents | haiku | Use sonnet for a large or unfamiliar codebase |
-| Developer agents, reviewers (fan-out work) | sonnet | Use opus for a subtle or high-risk review |
-| `diagnosis` | sonnet | Use opus for a root cause that survived a failed sonnet attempt |
-| `Plan`, `Software Architect`, `Agents Orchestrator` | opus | Use sonnet for a simple plan |
-
 ## Output Format
 
 When invoked, produce:
@@ -85,8 +69,6 @@ When invoked, produce:
 Recommended: [Agent Name]
 Layer: [built-in / custom / plugin]
 subagent_type: "[exact value for Agent tool]"
-Model: [haiku / sonnet / opus]
-Effort: [low / medium / high / xhigh / max]
 Reason: [one sentence]
 Fallback: [Agent Name] if [condition]
 ```

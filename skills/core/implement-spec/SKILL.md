@@ -64,14 +64,14 @@ as part of that commit (see the repo's `docs/specs/README.md`).
    ## Execution Plan: [spec name]
 
    ### Wave 1 (parallel)
-   - T1: [task] -> general-purpose (sonnet)
-   - T3: [task] -> Frontend Developer (sonnet)
+   - T1: [task] -> general-purpose
+   - T3: [task] -> Frontend Developer
 
    ### Wave 2 (after Wave 1)
-   - T2: [task] -> Software Architect (sonnet)
+   - T2: [task] -> Software Architect
 
    ### Wave 3 (after Wave 2)
-   - T4: [task] -> general-purpose (sonnet)
+   - T4: [task] -> general-purpose
 
    Build: npm run build
    Test: npm test
@@ -145,21 +145,18 @@ Repeat for every wave until all tasks are done.
 Match task description keywords to the best subagent. When a task spans multiple
 domains, use the primary one. When nothing matches, default to `general-purpose`.
 
-| Task Domain | Keywords | subagent_type | tier |
-|:---|:---|:---|:---|
-| Backend/API | endpoint, REST, GraphQL, server, middleware, route | `Software Architect` | Worker |
-| Frontend/UI | component, page, UI, CSS, layout, form, modal, view | `Frontend Developer` | Worker |
-| Database | migration, schema, query, index, model, table, seed | `general-purpose` | Worker |
-| Testing | test, spec, coverage, e2e, integration, assertion | `general-purpose` | Worker |
-| DevOps/CI | pipeline, deploy, Docker, CI, infrastructure, config | `general-purpose` | Worker |
-| Security | auth, CSRF, XSS, validation, permission, token, RBAC | `Security Engineer` | Worker |
-| Documentation | docs, README, reference, JSDoc, tutorial | `Technical Writer` | Worker |
-| Mobile | iOS, Android, React Native, Flutter, mobile | `general-purpose` | Worker |
-| Data/ML | model training, pipeline, ETL, embeddings, inference | `Python Specialist` | Worker |
-| General | feature, logic, implementation, utility, service | `general-purpose` | Worker |
-
-**Tier upgrades**: For tasks involving system design, cross-cutting architectural
-decisions, or changes spanning 5+ files, use the Top tier. Pass `model` in the Agent call per the model-routing rule.
+| Task Domain | Keywords | subagent_type |
+|:---|:---|:---|
+| Backend/API | endpoint, REST, GraphQL, server, middleware, route | `Software Architect` |
+| Frontend/UI | component, page, UI, CSS, layout, form, modal, view | `Frontend Developer` |
+| Database | migration, schema, query, index, model, table, seed | `general-purpose` |
+| Testing | test, spec, coverage, e2e, integration, assertion | `general-purpose` |
+| DevOps/CI | pipeline, deploy, Docker, CI, infrastructure, config | `general-purpose` |
+| Security | auth, CSRF, XSS, validation, permission, token, RBAC | `Security Engineer` |
+| Documentation | docs, README, reference, JSDoc, tutorial | `Technical Writer` |
+| Mobile | iOS, Android, React Native, Flutter, mobile | `general-purpose` |
+| Data/ML | model training, pipeline, ETL, embeddings, inference | `Python Specialist` |
+| General | feature, logic, implementation, utility, service | `general-purpose` |
 
 ## Subagent Briefing Template
 
