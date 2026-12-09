@@ -1,6 +1,10 @@
+import contextlib
 import importlib.util
+import io
 import json
+import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -303,6 +307,53 @@ class HookAdapterTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(FileNotFoundError, "CODEX_GIT_BASH"):
                 adapter.bash_executable(windows=True)
+
+    def test_timeout_expired_is_handled_cleanly_in_main(self) -> None:
+        self.target.write_text("#!/bin/bash\n")
+        exc = subprocess.TimeoutExpired(
+            cmd=["bash", str(self.target)],
+            timeout=adapter.TIMEOUT_SECONDS,
+        )
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            patch.object(adapter.subprocess, "run", side_effect=exc) as mock_run,
+            patch.object(
+                sys,
+                "argv",
+                ["codex-hook-adapter.py", "PreToolUse", str(self.target)],
+            ),
+            patch.object(sys, "stdin", io.StringIO('{"tool_input": {"cmd": "true"}}')),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            code = adapter.main()
+        self.assertEqual(code, 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("timed out", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
+        self.assertEqual(mock_run.call_args.kwargs["timeout"], adapter.TIMEOUT_SECONDS)
+
+    def test_codex_hook_timeout_env_aborts_hung_hook(self) -> None:
+        self.target.write_text("#!/bin/bash\nexec sleep 5\n")
+        env = {**os.environ, "CODEX_HOOK_TIMEOUT": "0.1"}
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(HOOKS / "codex-hook-adapter.py"),
+                "PreToolUse",
+                str(self.target),
+            ],
+            input=json.dumps({"tool_input": {"cmd": "true"}}),
+            text=True,
+            capture_output=True,
+            cwd=self.root,
+            env=env,
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("timed out", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":

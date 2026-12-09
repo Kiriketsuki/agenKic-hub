@@ -15,7 +15,10 @@ example hooks.json gives it. Reference:
 antigravity-cli/builtin/skills/agy-customizations/docs/hooks.md.
 """
 
+from __future__ import annotations
+
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -40,14 +43,40 @@ def wrap(event: str, stdout: str) -> dict:
     return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
 
 
+def payload_cwd(payload: bytes | str) -> str | None:
+    """Return non-empty cwd from JSON payload, else first non-empty workspacePaths entry."""
+    try:
+        data = json.loads(payload)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    cwd = data.get("cwd")
+    if isinstance(cwd, str) and cwd.strip():
+        return cwd
+    paths = data.get("workspacePaths")
+    if isinstance(paths, list):
+        for item in paths:
+            if isinstance(item, str) and item.strip():
+                return item
+    return None
+
+
 def run(argv: list[str]) -> dict:
     if len(argv) != 3:
         print("usage: agy-hook-adapter.py EVENT TARGET", file=sys.stderr)
         return {}
     event, target = argv[1], str(Path(argv[2]).expanduser())
     payload = sys.stdin.buffer.read()
-    done = subprocess.run(["bash", target], input=payload, capture_output=True,
-                          timeout=TIMEOUT_SECONDS)
+    candidate = payload_cwd(payload)
+    kwargs = {"cwd": candidate} if candidate and os.path.isdir(candidate) else {}
+    done = subprocess.run(
+        ["bash", target],
+        input=payload,
+        capture_output=True,
+        timeout=TIMEOUT_SECONDS,
+        **kwargs,
+    )
     stderr = done.stderr.decode("utf-8", errors="replace").rstrip()
     if stderr:
         print(stderr, file=sys.stderr)

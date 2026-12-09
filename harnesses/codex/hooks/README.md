@@ -9,7 +9,6 @@ parses non-empty hook stdout as JSON, so the wrappers convert plain-text output.
 | `normalize-edit-hook.sh` | PostToolUse on edits and patches |
 | `normalize-lifecycle-hook.sh` | SessionStart and Stop |
 | `codex-hook-adapter.py` | Shared Python adapter behind the three wrappers |
-| `run-claude-hook.sh` | Older bash helpers, sourced by legacy wrappers |
 
 `~/.codex/hooks.json` names a wrapper and a target script, for example:
 `bash "$HOME/.codex/hooks/normalize-lifecycle-hook.sh" SessionStart "$HOME/.local/bin/sim-hook"`.
