@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+TIMEOUT_SECONDS = float(os.environ.get("CODEX_HOOK_TIMEOUT", "15"))
+
 
 def object_output(text: str) -> dict | None:
     try:
@@ -149,6 +151,7 @@ def run_target(target: str, envelope: dict, cwd: str) -> subprocess.CompletedPro
             errors="replace",
             cwd=cwd,
             env=environment,
+            timeout=TIMEOUT_SECONDS,
         )
 
 
@@ -326,7 +329,7 @@ def main() -> int:
         if event == "PostToolUse":
             return edit_hook(target, envelope, values, cwd)
         return lifecycle_hook(event, target, envelope, cwd)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         diagnostic(f"Codex hook adapter: {error}")
         return 1
 

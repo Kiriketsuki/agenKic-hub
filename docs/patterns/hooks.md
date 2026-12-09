@@ -32,7 +32,7 @@ The hooks in this repo fall into three families.
 
 **Guard rails** block actions that violate a convention or risk damage. Naming conventions, draft-PR merges, lint failures, and oversized files are all cheaper to stop before the fact than to unwind after. A guard rail prints a precise reason and an example of the correct form, so the model can retry correctly on the next attempt.
 
-**Auth safety** removes a class of mistake entirely. When one machine holds two GitHub accounts, a push under the wrong identity is silent and hard to undo. A hook that switches the account to match the remote owner makes the mistake impossible.
+**Auth safety** stops wrong-account pushes. When one machine holds two GitHub accounts, a push under the wrong identity is silent and hard to undo. A hook checks local `gh` state offline and blocks the push when the active account differs from the remote owner.
 
 **Suggestion hooks** nudge instead of block. They return the hint as `additionalContext` JSON and always exit 0. Each one carries a cooldown file so it does not fire on every matching call. The model stays free to ignore the hint when it has a reason to.
 
@@ -40,7 +40,9 @@ The hooks in this repo fall into three families.
 
 ### Guard rails (PreToolUse, matcher `Bash`)
 
-**`gh-check-before-create.sh`** enforces git and GitHub naming. Branch names must match `<type>/<issue>-<kebab-description>`. PR titles must follow conventional commits or a documented bracketed style. Both violations exit 2. Commit messages and short issue titles get warnings only. The hook also blocks merging a PR that is still in draft. With `AGENKIC_MERGE_GATE=ask` set, it asks the user before any other merge. It also warns before branch renames and issue relabels that can trigger repo automation. It only enforces naming in repos that carry an `issue-branch-handler` workflow, so ordinary repos pass through untouched.
+**`gh-check-before-create.sh`** enforces git and GitHub naming. The example settings run it separately with `git` and `gh` arguments via `if` rules, and the script defaults to `all`. It reads `.cwd` from hook input, resolves the target repository with `git -C`, and runs `gh` in that directory. Branch names must match `<type>/<issue>-<kebab-description>`. PR titles must follow conventional commits or a documented bracketed style. Both violations exit 2.
+
+Commit messages and short issue titles emit warnings only. The hook blocks merging a draft PR. With `AGENKIC_MERGE_GATE=ask` set, it asks the user before any other merge. It warns before branch renames and issue relabels that can trigger repo automation. It enforces naming only in repos with an `issue-branch-handler` workflow.
 
 **`lint-precommit.sh`** intercepts `git commit` and runs the project's linter. It detects the stack from manifest files: `npm run lint` and `tsc --noEmit` for JS/TS, `ruff` or `flake8` for Python, `go vet` and `gofmt` for Go. The hook only checks. It never edits or stages files. Errors block the commit with the lint output and the command that fixes them.
 
@@ -48,7 +50,7 @@ The hooks in this repo fall into three families.
 
 ### Auth safety (PreToolUse, matcher `Bash`)
 
-**`pre-push-auth.sh`** intercepts `git push`, reads the origin remote URL, and switches the active `gh` account to match the owner. The owner-to-account mapping is a small case block you edit once. Unknown remotes pass through untouched.
+**`pre-push-auth.sh`** intercepts `git push` and reads the origin remote URL from `.cwd`. It checks `GH_TOKEN` against `gh auth token --user` or reads local `gh auth status` offline without changing global auth state. When the active account differs from the mapped owner, the hook exits 2 and prints a `GH_TOKEN` command on stderr. The owner-to-account mapping is a small case block you edit once. Unknown remotes pass through untouched.
 
 ### Suggestion hooks
 

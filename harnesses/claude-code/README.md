@@ -16,11 +16,11 @@ Ported hooks:
 
 | Hook | Event | What it does |
 |:---|:---|:---|
-| `gh-check-before-create.sh` | PreToolUse (Bash) | Enforces branch, commit, PR, and issue naming. Blocks draft PR merges. Asks before every merge only with `AGENKIC_MERGE_GATE=ask` |
-| `pre-push-auth.sh` | PreToolUse (Bash, `if: Bash(git push *)`) | Switches the active `gh` account to match the remote owner before push. Reads the repo from the hook input `cwd`. Fails closed when `jq` is missing |
+| `gh-check-before-create.sh` | PreToolUse (Bash, `if: Bash(git *)` with `git`, `if: Bash(gh *)` with `gh`) | Enforces branch, commit, PR, and issue naming. Reads `.cwd` from hook input. Blocks draft PR merges. Prompts before merge only with `AGENKIC_MERGE_GATE=ask` |
+| `pre-push-auth.sh` | PreToolUse (Bash, `if: Bash(git push *)`) | Checks offline that `GH_TOKEN` or the active `gh` account matches the remote owner before push. Reads `.cwd` from hook input. Blocks mismatched pushes and fails closed when `jq` is missing |
 | `lint-precommit.sh` | PreToolUse (Bash, `if: Bash(git commit *)`) | Runs the project linter before `git commit`. Checks only. It never edits or stages files. It prints the fix command on stderr and blocks on errors |
 | `large-file-check.sh` | PreToolUse (Bash, `if: Bash(git commit *)`) | Blocks commits when the tree carries files over 100MB. Uses one `stat` pass |
-| `agent-route-suggest.sh` | PreToolUse (Agent) | Adds a soft `additionalContext` note about subagent type. Cooldown file lives in `$XDG_RUNTIME_DIR` |
+| `agent-route-suggest.sh` | PreToolUse (Agent) | Adds a soft `additionalContext` note about subagent type. Stores one cooldown file per `session_id` in `$XDG_RUNTIME_DIR` |
 | `preflight-check.sh` | SessionStart | Environment health report: package-manager locks, node path, git locks. Prints warnings only |
 | `python-syntax-check.sh` | PostToolUse (Edit\|Write) | Parses edited `.py` files with `ast`. Writes no `__pycache__`. Reports syntax errors on stderr |
 | `stop-verify-gate.sh` | Stop | Runs the executable `.claude/verify.sh` of the project, if one exists. On failure it blocks the stop and returns the tail of the output. On the second try (`stop_hook_active`) it allows the stop and adds a `systemMessage`. With no `verify.sh` it does nothing |

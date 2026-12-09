@@ -10,7 +10,7 @@
  *   - args.issuer / args.statementType : your bank name and 'debit' or 'credit'
  *   - args.folderHint : the Drive folder holding your statements
  *   - args.files      : optionally pass explicit Drive file objects to skip discovery
- *   - args.password   : statement PDF password, if any (pass via args, never hardcode)
+ *   - args.passwordEnv: name of env var holding statement PDF password, if any (never pass raw secrets)
  *   - CATEGORIES and the merchant-cue examples in the parse prompt: they reference
  *     Singapore merchants (NTUC, Grab, Singtel, ...) — swap in your own
  * Credentials: Drive access comes from the `gws` CLI's own auth (`gws auth login`).
@@ -27,17 +27,29 @@ export const meta = {
   ],
 }
 
-// args: { folderHint?: string, password?: string, after?: "YYYY-MM" }
+// args: { folderHint?: string, passwordEnv?: string, after?: "YYYY-MM" }
 // NOTE: the Workflow harness passes `args` as a JSON STRING, not an object. Parse defensively.
 const ARGS = typeof args === 'string' && args.trim() ? JSON.parse(args) : (args && typeof args === 'object' ? args : {})
-const PASSWORD = ARGS.password || ''
+if (ARGS.passwordEnv !== undefined && ARGS.passwordEnv !== null && typeof ARGS.passwordEnv !== 'string') {
+  throw new Error('Invalid args.passwordEnv: expected an env var name string matching /^[A-Za-z_][A-Za-z0-9_]*$/')
+}
+const PW_ENV = ARGS.passwordEnv || ''
+if (PW_ENV && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(PW_ENV)) {
+  throw new Error('Invalid args.passwordEnv: expected an env var name matching /^[A-Za-z_][A-Za-z0-9_]*$/')
+}
 const FOLDER_HINT = ARGS.folderHint || 'finance records / inbox'
 // 'debit' (bank account) or 'credit' (credit card). Tunes spend vs payment handling.
 const STMT_TYPE = ARGS.statementType || 'debit'
 const ISSUER = ARGS.issuer || 'the bank'
-const PW_NOTE = PASSWORD
-  ? `If a PDF is encrypted, decrypt with: pdftotext -upw '${PASSWORD}' -layout <file> <out>.`
-  : `If a PDF is encrypted ("Incorrect password"/"Command Line Error: Incorrect password"), set parseStatus="password_required" and stop — no password was provided.`
+const PW_NOTE = PW_ENV
+  ? `If a PDF is encrypted, decrypt with: pdftotext -upw "\${${PW_ENV}}" -layout <file> <out> (do not print or echo the password).`
+  : `If a PDF is encrypted ("Incorrect password"/"Command Line Error: Incorrect password"), set parseStatus="password_required" and stop — no password env var was provided.`
+
+const MODELS = {
+  discover:   'sonnet',
+  parse:      'sonnet',
+  categorize: 'opus',
+}
 
 const CATEGORIES = [
   'Food & Dining', 'Groceries', 'Transport', 'Shopping', 'Subscriptions & SaaS',
@@ -200,7 +212,7 @@ STEPS (run in Bash):
 
 If a gws call returns 403 insufficient scopes or an auth error, STOP and report it verbatim in notes with statements:[].
 Return ONLY the structured object.`,
-    { label: 'discover:drive', phase: 'Discover', schema: DISCOVER_SCHEMA }
+    { label: 'discover:drive', phase: 'Discover', model: MODELS.discover, schema: DISCOVER_SCHEMA }
   )
   files = (discovery && discovery.statements) || []
   log(`Discovered ${files.length} statement file(s) in ${discovery ? discovery.folderPath || 'Drive' : 'Drive'}`)
@@ -235,7 +247,7 @@ Do NOT echo individual transactions. Return ONLY the structured object. Set pars
 
 const perFile = await pipeline(
   files,
-  (f) => agent(parsePrompt(f), { label: `parse:${(f.name || f.id).slice(0, 40)}`, phase: 'Parse', schema: MONTH_SCHEMA })
+  (f) => agent(parsePrompt(f), { label: `parse:${(f.name || f.id).slice(0, 40)}`, phase: 'Parse', model: MODELS.parse, schema: MONTH_SCHEMA })
 )
 
 const parsed = perFile.filter(Boolean)
@@ -263,7 +275,7 @@ TASKS:
 7. dataQuality: months covered, any gaps or unparsed/locked statements.
 Be conservative; do not invent numbers beyond what the summaries support.
 Return ONLY the structured object.`,
-  { label: 'categorize:year-report', phase: 'Categorize', schema: REPORT_SCHEMA }
+  { label: 'categorize:year-report', phase: 'Categorize', model: MODELS.categorize, schema: REPORT_SCHEMA }
 )
 
 return { report, monthsParsed: okMonths.length, filesFound: files.length, passwordLocked: locked.map((m) => m.source), discovery }

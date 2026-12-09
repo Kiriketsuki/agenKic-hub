@@ -49,6 +49,7 @@
  *     planOnly,                     // default false; true → return the plan, spawn no build agents
  *     maxParallel,                  // null → runtime cap min(16, cores-2)
  *     routeOverrides,               // { "F1": { agentType, model } } — wins over table + LLM
+ *     featureBranches,              // optional { [key]: branch } map; overrides default feature/<key>
  *     council,                      // forwarded to council-loop { advocates, critics, rounds, ... }
  *     liveValidate, envNote, extraRules,  // optional, forwarded into build/council prompts
  *     liveValidateFeatures,         // optional string[] of feature keys; when set, liveValidate is
@@ -117,44 +118,53 @@ const ROUTE = Object.freeze({
   'frontend/ui build': { agentType: 'Frontend Developer', model: 'sonnet' },
   'frontend': { agentType: 'Frontend Developer', model: 'sonnet' },
   'ui': { agentType: 'Frontend Developer', model: 'sonnet' },
+  'python': { agentType: 'Python Specialist', model: 'sonnet' },
+  'python scripts': { agentType: 'Python Specialist', model: 'sonnet' },
+  'automation': { agentType: 'Python Specialist', model: 'sonnet' },
   'code review': { agentType: 'Code Reviewer', model: 'sonnet' },
-  'pr review': { agentType: 'pr-review-toolkit:code-reviewer', model: 'sonnet' },
+  'pr review': { agentType: 'Code Reviewer', model: 'sonnet' },
   'security analysis': { agentType: 'Security Engineer', model: 'opus' },
   'security': { agentType: 'Security Engineer', model: 'opus' },
-  'devops/ci/cd': { agentType: 'DevOps Automator', model: 'sonnet' },
-  'devops': { agentType: 'DevOps Automator', model: 'sonnet' },
-  'ci/cd': { agentType: 'DevOps Automator', model: 'sonnet' },
-  'database work': { agentType: 'Database Optimizer', model: 'sonnet' },
-  'database': { agentType: 'Database Optimizer', model: 'sonnet' },
+  'devops/ci/cd': { agentType: 'Git Workflow Master', model: 'sonnet' },
+  'devops': { agentType: 'Git Workflow Master', model: 'sonnet' },
+  'ci/cd': { agentType: 'Git Workflow Master', model: 'sonnet' },
+  'database work': { agentType: 'Backend Architect', model: 'sonnet' },
+  'database': { agentType: 'Backend Architect', model: 'sonnet' },
   'documentation': { agentType: 'Technical Writer', model: 'sonnet' },
   'docs': { agentType: 'Technical Writer', model: 'sonnet' },
-  'testing/qa': { agentType: 'API Tester', model: 'sonnet' },
-  'testing': { agentType: 'API Tester', model: 'sonnet' },
-  'qa': { agentType: 'API Tester', model: 'sonnet' },
+  'testing/qa': { agentType: 'Code Reviewer', model: 'sonnet' },
+  'testing': { agentType: 'Code Reviewer', model: 'sonnet' },
+  'qa': { agentType: 'Code Reviewer', model: 'sonnet' },
   'pipeline orchestration': { agentType: 'Agents Orchestrator', model: 'opus' },
   'orchestration': { agentType: 'Agents Orchestrator', model: 'opus' },
   'mcp server building': { agentType: 'MCP Builder', model: 'sonnet' },
   'mcp': { agentType: 'MCP Builder', model: 'sonnet' },
-  'type design review': { agentType: 'pr-review-toolkit:type-design-analyzer', model: 'sonnet' },
-  'code simplification': { agentType: 'pr-review-toolkit:code-simplifier', model: 'sonnet' },
-  // Extended (agent-catalog.md) — common cross-cutting domains
+  'robotics': { agentType: 'Robotics & ROS Engineer', model: 'sonnet' },
+  'ros/robotics': { agentType: 'Robotics & ROS Engineer', model: 'sonnet' },
+  'type design review': { agentType: 'Code Reviewer', model: 'sonnet' },
+  'code simplification': { agentType: 'Senior Developer', model: 'sonnet' },
+  // Extended (SKILL.md gaps & agent-catalog.md) — valid catalog agents only
   'system design': { agentType: 'Software Architect', model: 'opus' },
-  'data engineering': { agentType: 'Data Engineer', model: 'sonnet' },
-  'data pipeline': { agentType: 'Data Engineer', model: 'sonnet' },
-  'ai engineering': { agentType: 'AI Engineer', model: 'opus' },
-  'machine learning': { agentType: 'AI Engineer', model: 'opus' },
-  'mobile': { agentType: 'Mobile App Builder', model: 'sonnet' },
-  'mobile app': { agentType: 'Mobile App Builder', model: 'sonnet' },
-  'embedded': { agentType: 'Embedded Firmware Engineer', model: 'sonnet' },
-  'firmware': { agentType: 'Embedded Firmware Engineer', model: 'sonnet' },
-  'smart contract': { agentType: 'Solidity Smart Contract Engineer', model: 'opus' },
-  'sre': { agentType: 'SRE', model: 'sonnet' },
+  'data engineering': { agentType: 'Python Specialist', model: 'sonnet' },
+  'data pipeline': { agentType: 'Python Specialist', model: 'sonnet' },
+  'data processing': { agentType: 'Python Specialist', model: 'sonnet' },
+  'ai engineering': { agentType: 'Senior Developer', model: 'opus' },
+  'machine learning': { agentType: 'Python Specialist', model: 'opus' },
+  'mobile': { agentType: 'Senior Developer', model: 'sonnet' },
+  'mobile app': { agentType: 'Senior Developer', model: 'sonnet' },
+  'embedded': { agentType: 'Senior Developer', model: 'sonnet' },
+  'firmware': { agentType: 'Senior Developer', model: 'sonnet' },
+  'smart contract': { agentType: 'Senior Developer', model: 'opus' },
+  'sre': { agentType: 'general-purpose', model: 'sonnet' },
   'git workflow': { agentType: 'Git Workflow Master', model: 'sonnet' },
-  'ux': { agentType: 'UX Architect', model: 'sonnet' },
-  'ui design': { agentType: 'UI Designer', model: 'sonnet' },
-  'accessibility': { agentType: 'Accessibility Auditor', model: 'sonnet' },
-  'performance': { agentType: 'Performance Benchmarker', model: 'sonnet' },
-  'rapid prototype': { agentType: 'Rapid Prototyper', model: 'sonnet' },
+  'ux': { agentType: 'Frontend Developer', model: 'sonnet' },
+  'ui design': { agentType: 'Frontend Developer', model: 'sonnet' },
+  'accessibility': { agentType: 'Frontend Developer', model: 'sonnet' },
+  'performance': { agentType: 'general-purpose', model: 'sonnet' },
+  'rapid prototype': { agentType: 'Senior Developer', model: 'sonnet' },
+  'teaching': { agentType: 'Lecturer Assistant', model: 'sonnet' },
+  'visual explainer': { agentType: 'Aurrigo Visual Explainer', model: 'sonnet' },
+  'claude code': { agentType: 'claude-code-guide', model: 'sonnet' },
 })
 
 // Domain classes the router should escalate to opus even when the table picks a cheaper tier:
@@ -755,7 +765,7 @@ if (uniqDomains.length) {
 `You are the AGENT ROUTER. Pick the best agentType + model tier for a build leaf whose domain was not in the static routing table.
 Domain (may be empty/unknown): "${dom || '(none)'}"
 ${dom ? '' : `Because the domain is empty, classify from the leaf's title + briefing instead.\nTitle: ${reps[i] ? reps[i].title : ''}\nBriefing: ${reps[i] ? reps[i].briefing : ''}`}
-Choose agentType from the available agent catalog. Full catalog (all valid values): "Senior Developer", "Backend Architect", "Frontend Developer", "Database Optimizer", "DevOps Automator", "Technical Writer", "Security Engineer", "Software Architect", "Code Reviewer", "API Tester", "Agents Orchestrator", "MCP Builder", "Data Engineer", "AI Engineer", "Mobile App Builder", "Embedded Firmware Engineer", "Solidity Smart Contract Engineer", "SRE", "Git Workflow Master", "UX Architect", "UI Designer", "Accessibility Auditor", "Performance Benchmarker", "Rapid Prototyper", "Explore", "Plan", "diagnosis", "pr-review-toolkit:code-reviewer", "pr-review-toolkit:type-design-analyzer", "pr-review-toolkit:code-simplifier". Choose model from {sonnet, opus, haiku}: opus for complex/cross-cutting/architecture/security work, sonnet for normal implementation, haiku only for trivial/search work. Give a one-line rationale.
+Choose agentType from the available agent catalog. Full catalog (all valid values): "Senior Developer", "Backend Architect", "Frontend Developer", "Python Specialist", "Robotics & ROS Engineer", "Technical Writer", "Security Engineer", "Software Architect", "Code Reviewer", "Agents Orchestrator", "MCP Builder", "Git Workflow Master", "Aurrigo Visual Explainer", "Lecturer Assistant", "general-purpose", "Explore", "Plan", "diagnosis", "claude-code-guide", "statusline-setup", "codex:codex-rescue", "clodeks:codex-exec". Choose model from {sonnet, opus, haiku}: opus for complex/cross-cutting/architecture/security work, sonnet for normal implementation, haiku only for trivial/search work. Give a one-line rationale.
 Return ROUTE_SCHEMA.`,
     { label: `router:${dom || 'none'}`, phase: 'Route', model: MODELS.router, schema: ROUTE_SCHEMA }))
   const routerResults = await parallel(routerThunks)
@@ -786,7 +796,7 @@ routedLeaves = tableRouted.map((l) => {
   // Destructuring exclusion: drop _route and _pinned without mutation (spread+delete would mutate
   // the newly created object before returning it; this form makes the immutable intent explicit).
   const { _route: _r, _pinned: _p, ...rest } = l
-  return { ...rest, agentType: route.agentType, model, branch: `feature/${l.key}` }
+  return { ...rest, agentType: route.agentType, model, branch: (typeof A.featureBranches?.[l.key] === 'string' && A.featureBranches[l.key]) || `feature/${l.key}` }
 })
 log(`routed ${routedLeaves.length} leaves: ${routedLeaves.map((l) => `${l.key}->${l.agentType}/${l.model}`).join(', ')}`)
 
@@ -885,7 +895,7 @@ for (waveIdx = 0; waveIdx < planResult.waves.length; waveIdx++) {
       continue
     }
     // T6: serial sub-task → one feature-branch merge (NO per-sub-task council).
-    const targetBranch = `feature/${feat}`
+    const targetBranch = (typeof A.featureBranches?.[feat] === 'string' && A.featureBranches[feat]) || `feature/${feat}`
     // Sort same-feature leaves by ascending key LOCALLY so the "in this order, by ascending key"
     // merge contract is guaranteed at the point of use, not only by the planner's wave-order
     // invariant (which a future planner change could silently break).

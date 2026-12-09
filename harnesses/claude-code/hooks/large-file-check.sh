@@ -13,11 +13,12 @@ fi
 
 INPUT=$(cat)
 CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT" 2>/dev/null)
+CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
 
 # Match "git commit" as a command word, not as text inside a message.
 grep -qE '(^|[;&|(]|&&|\|\|)[[:space:]]*git[[:space:]]+commit([[:space:]]|$)' <<<"$CMD" || exit 0
 
-REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+REPO_ROOT=$(git ${CWD:+-C "$CWD"} rev-parse --show-toplevel 2>/dev/null)
 [ -z "$REPO_ROOT" ] && exit 0
 cd "$REPO_ROOT" || exit 0
 

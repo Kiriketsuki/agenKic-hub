@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# PreToolUse hook: Agent|TeamCreate
+# PreToolUse hook: Agent
 # Adds a soft note about agent choice when a subagent starts.
 # Suggestion hook: fails open and silent when jq is missing.
 # A cooldown stops the note from firing on every call in a parallel batch.
 
 command -v jq >/dev/null 2>&1 || exit 0
 
-COOLDOWN_FILE="${XDG_RUNTIME_DIR:-/tmp}/agent-route-suggest-$UID"
+INPUT=$(cat)
+SESSION_ID=$(jq -r '.session_id // empty' <<<"$INPUT" 2>/dev/null)
+SESSION_KEY=$(printf '%s' "$SESSION_ID" | tr -cd 'A-Za-z0-9_.-')
+COOLDOWN_FILE="${XDG_RUNTIME_DIR:-/tmp}/agent-route-suggest-${SESSION_KEY:-$UID}"
 COOLDOWN_SECS=60
 
 if [ -f "$COOLDOWN_FILE" ]; then
@@ -16,7 +19,6 @@ if [ -f "$COOLDOWN_FILE" ]; then
   [ $((NOW - LAST)) -lt "$COOLDOWN_SECS" ] && exit 0
 fi
 
-INPUT=$(cat)
 SUBAGENT_TYPE=$(jq -r '.tool_input.subagent_type // empty' <<<"$INPUT" 2>/dev/null)
 
 # The caller already chose a subagent type, so stay quiet.

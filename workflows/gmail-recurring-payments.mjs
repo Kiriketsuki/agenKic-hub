@@ -27,7 +27,13 @@ export const meta = {
 }
 
 // Date window: customize. Override by passing args = { after: "YYYY/MM/DD" }.
-const AFTER = (args && args.after) || '2025/11/01'
+const A = typeof args === 'string' && args.trim() ? JSON.parse(args) : (args && typeof args === 'object' ? args : {})
+const AFTER = A.after || '2025/11/01'
+
+const MODELS = {
+  crawl:      'sonnet',
+  synthesize: 'sonnet',
+}
 
 const FINDER_SCHEMA = {
   type: 'object',
@@ -166,7 +172,7 @@ const FINDERS = [
 
 const crawlResults = await parallel(
   FINDERS.map((f) => () =>
-    agent(commonProcedure(f.queries), { label: f.label, phase: 'Crawl', schema: FINDER_SCHEMA })
+    agent(commonProcedure(f.queries), { label: f.label, phase: 'Crawl', model: MODELS.crawl, schema: FINDER_SCHEMA })
   )
 )
 
@@ -201,7 +207,7 @@ TASKS:
 6. Be conservative: if amount/currency is unknown, put the item in oneOffOrUncertain rather than inventing a number.
 
 Return ONLY the structured object.`,
-  { label: 'synthesize:recurring-summary', phase: 'Synthesize', schema: SUMMARY_SCHEMA }
+  { label: 'synthesize:recurring-summary', phase: 'Synthesize', model: MODELS.synthesize, schema: SUMMARY_SCHEMA }
 )
 
 return { summary, rawCount: allPayments.length, authFailed }

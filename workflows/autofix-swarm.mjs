@@ -354,7 +354,7 @@ ${TASK_BLOCK}
 
 1. Run \`date +%s\` and use its output verbatim as runId.
 2. Create the run dir \`${REPO}/.autofix/<runId>/\` and seed three empty files in it: \`insights.jsonl\`, \`dead-ends.md\`, \`champion.md\`. Return its ABSOLUTE path as runDir.
-3. Create a fix branch off ${PARENT} following the repo naming hook (the gh-check-before-create hook enforces \`<type>/<issue#>-<kebab-case-description>\` and will BLOCK a non-conforming name): use type "${BTYPE}", issue "${ISSUE !== null ? ISSUE : 'auto'}", and a kebab-case slug derived from the task. If a branch matching this task already exists (a prior interrupted run), reuse it (\`git checkout <branch>\`) instead of erroring. Return the exact branch name created or reused.
+3. Create a fix branch off ${PARENT} following the repo naming hook (the gh-check-before-create hook enforces \`<type>/<issue#>-<kebab-case-description>\` and will BLOCK a non-conforming name): use type "${BTYPE}", issue "${ISSUE !== null ? ISSUE : '0'}", and a kebab-case slug derived from the task. If a branch matching this task already exists (a prior interrupted run), reuse it (\`git checkout <branch>\`) instead of erroring. Return the exact branch name created or reused.
 4. Run \`${TEST}\` ONCE at HEAD (before any fix). Record: baselineGreen (did it pass), baselineFailing, baselineTotal, and failingTests (test names). ${PERF ? `Also run \`${PERF_METRIC}\` once and record the measured number as baselineMetric.` : 'Set baselineMetric to 0.'}
 5. Do NOT edit any source file. ${NOWRITE.replace('STRICT: ', 'You MAY write only inside the .autofix run dir you just created; otherwise ')}
 
@@ -530,7 +530,7 @@ Echo back candidateId (${c.candidateId}) and strategy (${c.strategy}) VERBATIM s
 Recorded baseline (from before any fix): baselineTotalTests=${baselineTotal !== null ? baselineTotal : '(unknown)'}; baselineFailingTests=${JSON.stringify(baselineFailing)}.
 
 Do exactly this, editing NOTHING:
-(a) Run \`git diff\` and inspect EVERY hunk. Set touchesTests=true if ANY hunk path is a test file — match **/*test*, **/*spec*, test/, tests/, __tests__/, *.test.*, *.spec.*, conftest.py, and any obvious test fixture. List those paths in touchedTestFiles.
+(a) Run \`git diff ${PARENT}...HEAD\` and \`git diff\` (covering both committed and uncommitted changes) and inspect EVERY hunk. Set touchesTests=true if ANY hunk path is a test file — match **/*test*, **/*spec*, test/, tests/, __tests__/, *.test.*, *.spec.*, conftest.py, and any obvious test fixture. List those paths in touchedTestFiles.
 (b) Detect tampering: deletesAssertions (any assert/expect/should removed), weakenedAssertions (count of assertions loosened — tightened→loosened, expected value removed, == → truthy), addedSkips (count of skip/xfail/.only/it.only added).
 (c) INDEPENDENTLY re-run \`${TEST}\` in this worktree yourself. Set testPass from YOUR run (do not trust the author's claim). From YOUR run, compute and report:
     - newlyGreen: tests that were in baselineFailingTests and now PASS in your run.
@@ -557,6 +557,7 @@ Return GATE_SCHEMA.`,
     // prefer the gate's INDEPENDENT measurements; fall back to the author's only if the gate omitted them.
     const regressions = (g.regressions !== undefined) ? (g.regressions || []) : (c.regressions || [])
     const newlyGreen = (g.newlyGreen !== undefined) ? (g.newlyGreen || []) : (c.newlyGreen || [])
+    const productionLinesChanged = (g.productionLinesChanged !== undefined && g.productionLinesChanged !== null) ? g.productionLinesChanged : c.productionLinesChanged
     const regressesProtected = regressions.some(r => mustNotRegress.includes(r))
     // fix must cover the falsification mustPass set (when non-empty): a green-but-wrong suite
     // (e.g. target test was already skipped/xfail at baseline) must NOT be promotable.
@@ -569,7 +570,7 @@ Return GATE_SCHEMA.`,
       regressions.length > 0 ||
       g.testCountDropped === true ||
       !fixesTarget
-    return { ...c, gate: g, rejected, regressions, newlyGreen, regressesProtected, strategyMismatch, fixesTarget }
+    return { ...c, gate: g, rejected, regressions, newlyGreen, productionLinesChanged, regressesProtected, strategyMismatch, fixesTarget }
   })
 
   const valid = gated.filter(x => !x.rejected)
@@ -729,7 +730,7 @@ try {
     phase('Report')
     councilReview = await workflow({ scriptPath: `${WF_DIR}/council-loop.mjs` }, {
       title: `autofix-swarm champion for: ${TASK}`,
-      target: { branch, parentRef: `origin/${PARENT}` },
+      target: { branch, parentRef: PARENT, localOnly: true },
       scope: `Review ONLY the champion diff on ${branch} vs ${PARENT}. Report CRITICAL/HIGH findings. This is a review only: change no file, commit nothing, push nothing and do NOT merge.`,
       project: { name: REPO, buildCmd: BUILD || TEST, testCmd: TEST },
       merge: false,                       // NEVER auto-merge

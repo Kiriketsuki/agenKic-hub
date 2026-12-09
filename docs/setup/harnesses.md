@@ -1,12 +1,13 @@
 # Harnesses
 
-The `harnesses/` directory holds shareable configuration for five agent runtimes. Each subdirectory carries the settings, hooks, and wiring notes for one harness. The setup scripts symlink or copy these into place.
+The `harnesses/` directory holds shareable configuration for six agent runtimes. Each subdirectory carries the settings, hooks, and wiring notes for one harness. The setup scripts symlink or copy these into place.
 
 | Harness | Directory | Config target |
 |:---|:---|:---|
 | Claude Code | `harnesses/claude-code/` | `~/.claude/` (all platforms) |
 | Codex CLI | `harnesses/codex/` | `~/.codex/` (all platforms) |
 | OpenCode | `harnesses/opencode/` | `~/.config/opencode/` (Linux/macOS), `%APPDATA%\opencode\` (Windows) |
+| Antigravity | `harnesses/antigravity/` | `~/.gemini/config/` (global hooks) and `~/.local/bin/` (adapter) |
 | Pi | `harnesses/pi/` | Documented in its README when the config lands |
 | Hermes | `harnesses/hermes/` | Documented in its README when the config lands |
 
@@ -40,6 +41,15 @@ Expected contents:
 |:---|:---|
 | `opencode.json.tmpl` | Provider, model, and keybind settings |
 | `AGENTS.md` | Shared agent instructions |
+
+## Antigravity
+
+Config root is `~/.gemini/config/`. Expected contents:
+
+| File | Purpose |
+|:---|:---|
+| `hooks/agy-hook-adapter.py` | Runs a plain-text hook script and wraps its stdout as `injectSteps` |
+| `hooks.example.json` | Global `hooks.json` example that adds the KIMemory index at session start |
 
 ## Pi and Hermes
 

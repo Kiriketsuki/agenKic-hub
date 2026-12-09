@@ -25,6 +25,7 @@ async function main(args) {
     return;
   }
 
+  let failure = 'unknown error';
   for (let attempt = 0; attempt < 2; attempt++) {
     let response;
     try {
@@ -39,6 +40,9 @@ async function main(args) {
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
+      const name = error?.name || 'Error';
+      const code = error?.cause?.code ?? error?.code;
+      failure = code ? `${name} (${code})` : name;
       const transient = error?.name === 'TimeoutError' || error?.cause?.code?.startsWith('E') ||
         ['UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'].includes(error?.cause?.code);
       if (transient && attempt === 0) continue;
@@ -47,10 +51,11 @@ async function main(args) {
 
     await response.body?.cancel().catch(() => {});
     if (response.ok) return;
+    failure = `HTTP ${response.status}`;
     if (response.status !== 408 && response.status !== 429 && response.status < 500) break;
   }
 
-  console.error('Bossi webhook delivery failed');
+  throw new Error(`Bossi webhook delivery failed: ${failure}`);
 }
 
 await main(process.argv.slice(2));
