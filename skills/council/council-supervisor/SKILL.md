@@ -39,8 +39,6 @@ The skill accepts all adversarial-council options, plus:
 --rounds 4                         Max exchange rounds -- hard ceiling (default: 4)
 --roles "adv1,adv2:crit1"         Named roles, colon-separated by side
 --skeptic                          Flip ratio: N-1 advocates, N critics
---model sonnet|opus|haiku          Override model for all debate agents
---model-advocate / --model-critic / --model-arbiter / --model-questioner
 --heartbeat-interval 30            Seconds between heartbeat checks (default: 30)
 --max-nudges 2                     Max nudges before replacing a stalled agent (default: 2)
 --max-agents 7                     Hard cap on concurrent agents (default: 7)
@@ -65,24 +63,6 @@ Same as adversarial-council Step 1 in full:
 5. **Fix Registry Lookup**: read `council-fix-registry.md` if it exists. Collect unresolved
    regressions as `REGRESSION_HISTORY`.
 6. **Code Scan Prep** (CODE motions only): collect `SCAN_TARGETS` and/or `DIFF_CONTEXT`.
-
-### Step 1.5 -- Model Selection
-
-Same as adversarial-council Step 1.5 in full:
-
-Override resolution: per-role flag > blanket `--model` > auto-complexity.
-
-Auto-complexity table:
-
-| Role       | Low    | Medium | High  |
-|:-----------|:-------|:-------|:------|
-| Advocates  | sonnet | sonnet | opus  |
-| Critics    | sonnet | sonnet | opus  |
-| Arbiter    | sonnet | opus   | opus  |
-| Questioner | haiku  | haiku  | haiku |
-| Verifier   | sonnet | sonnet | sonnet|
-
-`--model` does not cascade to the questioner. Report assignments to user before proceeding.
 
 ---
 
@@ -225,7 +205,7 @@ adversarial-council):
 
 1. ARBITER broadcasts "DEBATE CALLED" then requests FINAL SUMMARY from each agent.
 2. ARBITER synthesizes into a recommendation: FOR / AGAINST / CONDITIONAL with findings.
-3. A separate verifier agent (sonnet) reads all cited file:line references and confirms
+3. A separate verifier agent reads all cited file:line references and confirms
    each finding matches the actual source. The verifier marks findings that do not verify as phantom.
    **The verifier is a standalone Agent (no team_name). It has no SendMessage.**
    Do not use SendMessage to communicate with it, because it cannot receive one. Read its results from the Agent tool

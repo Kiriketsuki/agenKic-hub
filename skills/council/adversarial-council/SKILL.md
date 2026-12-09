@@ -74,13 +74,6 @@ Options:
   --roles "adv1,adv2:crit1"         Named roles, colon-separated by side (advocates : critics)
   --skeptic                          Flip ratio: N-1 advocates, N critics.
                                      Recommended for PR and code review contexts.
-  --model sonnet|opus|haiku          Override model for ALL debate agents (arbiter, advocates,
-                                     critics). Questioner stays haiku unless --model-questioner
-                                     is also set. Bypasses auto-complexity classification.
-  --model-advocate sonnet|opus|haiku Override model for advocates only
-  --model-critic sonnet|opus|haiku   Override model for critics only
-  --model-arbiter sonnet|opus|haiku  Override model for arbiter only
-  --model-questioner sonnet|opus|haiku Override model for questioner (default: haiku)
   --supervised                         Wrap with council-supervisor: heartbeat monitoring,
                                        stall detection, agent replacement, and structured
                                        council-result.json output
@@ -101,14 +94,6 @@ Examples:
   --motion "Use glassmorphism in dark mode" \
   --n 3 --rounds 5 \
   --roles "DARKMODE-ADVOCATE,UX-ADVOCATE,PERF-ADVOCATE:CONTRAST-CRITIC,A11Y-CRITIC"
-
-/adversarial-council --motion "Rewrite auth in Rust" --model opus
-# Forces all debate agents to opus (questioner stays haiku)
-
-/adversarial-council \
-  --motion "Adopt microservices" \
-  --model-advocate sonnet --model-critic opus --model-arbiter opus
-# Per-role: critics and arbiter get opus, advocates get sonnet
 
 /adversarial-council --motion-file pr-diff.md --supervised --chain-fix
 # Full pipeline: council debate -> council-result.json -> parallel-fix auto-remediation
@@ -214,84 +199,6 @@ For GENERAL motions, both are empty, so skip the scan section.
 
 ---
 
-### Step 1.5 -- Model Selection
-
-Model assignment uses two layers: auto-complexity classification (default) and
-explicit overrides (`--model` and `--model-*` flags). Overrides always win.
-
-#### Override resolution order
-
-1. **Per-role flags** (`--model-advocate`, `--model-critic`, `--model-arbiter`,
-   `--model-questioner`) take highest precedence for that specific role.
-2. **Blanket flag** (`--model`) applies to all roles EXCEPT questioner (which
-   defaults to haiku unless `--model-questioner` is also set).
-3. **Auto-complexity** (below) fills in any roles not covered by flags.
-
-In other words: `--model opus --model-questioner sonnet` gives opus to advocates,
-critics, and arbiter. It gives sonnet to the questioner. `--model-arbiter opus` alone
-only overrides the arbiter -- all other roles fall through to auto-complexity.
-
-#### Complexity classification (when no override covers a role)
-
-Evaluate the motion against these signals:
-
-| Signal | Low | High |
-|:---|:---|:---|
-| Ambiguity | Clear proposition, well-scoped | Vague, conflicting requirements, many unknowns |
-| Stakes | Reversible, local impact | Irreversible, system-wide, production, compliance |
-| Scope | Single file or narrow concept | Multi-file, cross-cutting, architectural |
-| Domain density | Familiar patterns, standard code | Unfamiliar codebase, novel architecture, security-critical |
-
-Score: count how many signals are High.
-- 0-1 High signals → `COMPLEXITY = low`
-- 2 High signals → `COMPLEXITY = medium`
-- 3-4 High signals → `COMPLEXITY = high`
-
-#### Auto-complexity model assignment
-
-| Role | Low | Medium | High |
-|:---|:---|:---|:---|
-| Advocates | sonnet | sonnet | opus |
-| Critics | sonnet | sonnet | opus |
-| Arbiter | sonnet | opus | opus |
-| Questioner | haiku | haiku | haiku |
-| Verifier (Step 5) | sonnet | sonnet | sonnet |
-
-The arbiter upgrades to opus one tier earlier than debate agents because
-synthesis and judgment benefit more from deeper reasoning than positional arguing.
-The questioner stays on haiku regardless -- probing is mechanical and benefits
-from speed over depth. The verifier stays on sonnet -- it does semantic comparison,
-not deep reasoning.
-
-#### Final assignment
-
-For each role, resolve the model in override order (per-role > blanket > auto):
-
-```
-MODEL_ADVOCATE   = --model-advocate  || --model  || auto[advocate]
-MODEL_CRITIC     = --model-critic    || --model  || auto[critic]
-MODEL_ARBITER    = --model-arbiter   || --model  || auto[arbiter]
-MODEL_QUESTIONER = --model-questioner           || auto[questioner]   # --model does NOT cascade here
-MODEL_VERIFIER   = sonnet (always -- not overridable)
-```
-
-Note: `--model` intentionally does NOT cascade to the questioner. The questioner's
-default (haiku) is almost always correct -- override it explicitly with
-`--model-questioner` if needed.
-
-Store the assignments as `MODEL_ADVOCATE`, `MODEL_CRITIC`, `MODEL_ARBITER`,
-`MODEL_QUESTIONER`, `MODEL_VERIFIER` for use in Steps 3 and 5.
-
-Report the classification to the user before proceeding:
-
-```
-Motion complexity: [low/medium/high] [or "overridden" if --model is set]
-Models: advocates=[model], critics=[model], arbiter=[model], questioner=[model]
-[If any overrides active: "Overrides: --model=X / --model-advocate=Y / ..."]
-```
-
----
-
 ### Step 2 -- Team Setup
 
 Create the council team:
@@ -330,11 +237,6 @@ Store team name and task IDs for cleanup in Step 6.
 
 Spawn all agents simultaneously via the Agent tool. All use
 `subagent_type: general-purpose` and `team_name: [team from Step 2]`.
-Each agent uses the model assigned in Step 1.5:
-- Advocates: `model: [MODEL_ADVOCATE]`
-- Critics: `model: [MODEL_CRITIC]`
-- Arbiter: `model: [MODEL_ARBITER]`
-- Questioner: `model: [MODEL_QUESTIONER]` (always haiku)
 
 #### Role focus map
 
@@ -426,7 +328,7 @@ The order of work is:
 1. Send a fire-and-forget `shutdown_request` to every agent, before you present anything.
 2. Read the recommendation file.
 3. For CODE motions with findings, run the codebase verification (extract `CITE:` lines,
-   spawn one standalone `diagnosis` verifier on `MODEL_VERIFIER`, purge PHANTOM
+   spawn one standalone `diagnosis` verifier, purge PHANTOM
    findings, tag UNVERIFIED and RUNTIME findings, append `### Verification Results`).
    The verifier has no SendMessage. Read its return value. Use rg and Read with line
    ranges to check each citation.

@@ -68,7 +68,7 @@ Invoke `/adversarial-council` with these defaults:
 The user can still append all other council options:
 
 ```
-/council-fix PR #42 --n 3 --rounds 5 --model opus
+/council-fix PR #42 --n 3 --rounds 5
 /council-fix PR #42 --quick
 ```
 
@@ -145,8 +145,8 @@ Next steps:
 
 | Preset | Expands to | Use case |
 |:---|:---|:---|
-| `--thorough` | `--n 3 --rounds 5 --model opus` | High-stakes PRs, architectural changes |
-| `--quick` | `--n 1 --rounds 2 --model sonnet` | Small PRs, obvious changes |
+| `--thorough` | `--n 3 --rounds 5` | High-stakes PRs, architectural changes |
+| `--quick` | `--n 1 --rounds 2` | Small PRs, obvious changes |
 | (default) | `--n 2 --rounds 4 --skeptic` | Standard review → plan handoff |
 
 ```

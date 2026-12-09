@@ -5,7 +5,6 @@ Read this file in Step 3. Replace every `[PLACEHOLDER]` and resolve every `[IF .
 
 ```
 subagent_type: general-purpose
-model: [MODEL_ARBITER]
 name: ARBITER
 team_name: [TEAM_NAME]
 prompt: |

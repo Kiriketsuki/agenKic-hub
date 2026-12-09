@@ -2,7 +2,6 @@
 name: brainstorm
 description: "Collaborative design exploration before implementation. Understands project context, asks the questions that matter, proposes approaches with trade-offs, and converges on an approved design. Chains into feature-spec for structured output. Use before building features, components, or making significant changes. Scales from a three-message sanity check to a full design session."
 attribution: "Adapted from the claude-plugins-official repository (https://github.com/anthropics/claude-plugins-official) by Anthropic."
-model: opus
 ---
 
 # Brainstorming Ideas Into Designs

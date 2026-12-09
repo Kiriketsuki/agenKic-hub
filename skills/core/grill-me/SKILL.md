@@ -2,7 +2,6 @@
 name: grill-me
 description: "Interrogates a plan, an idea or a decision until no branch is left open, then writes a brief.md decision record and stops. Walks the decision tree round by round and gives a recommended answer for every question. Does not present a design and does not chain into feature-spec. Use when the user says 'grill me', 'grill-me', 'grill this', 'interrogate this', 'poke holes in this' or 'stress-test this plan' and wants decisions, not a spec. For a grill that ends in an approved design and a feature-spec handoff, use brainstorm-grill instead."
 attribution: "Based on the brainstorm-grill skill in this repository, which adapts the grill-me skill by Matt Pocock (https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md)."
-model: opus
 ---
 
 # Grill Me

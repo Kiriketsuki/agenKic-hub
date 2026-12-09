@@ -2,7 +2,6 @@
 name: brainstorm-grill
 description: "The relentless variant of brainstorm. Interrogates a plan or design exhaustively. Walks down every branch of the decision tree, resolves dependencies one by one, and gives a recommended answer for every question. Then converges on an approved design and chains into feature-spec. For a grill that ends at decisions and a brief.md with no feature-spec chain, use grill-me instead. Use when the user wants to stress-test a plan, get grilled on a design, harden an idea against gaps, or says 'grill me', 'grill this', 'interrogate my plan', 'poke holes in this'."
 attribution: "Combines the brainstorm skill (adapted from the claude-plugins-official repository by Anthropic, https://github.com/anthropics/claude-plugins-official) with the grill-me skill by Matt Pocock (https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md)."
-model: opus
 ---
 
 # Brainstorm: Grill Mode

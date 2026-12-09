@@ -34,10 +34,10 @@ Do not proceed to Phase 2 until you classify all findings.
 ## Phase 2: Fix Team
 
 Spawn agents in parallel:
-- `FIXER-1` through `FIXER-N`: one per CONFIRMED finding (model: sonnet)
+- `FIXER-1` through `FIXER-N`: one per CONFIRMED finding
   - Each FIXER receives: the finding description, cited file:line, and the recommendation file path
   - Each FIXER: reads the file, applies the minimal fix, reports back the diff
-- `REVIEWER` (model: sonnet)
+- `REVIEWER`
   - Receives all diffs from FIXER agents
   - Checks: correctness, no regressions introduced, fix scope matches the finding
   - Reports: APPROVED or REJECTED (with reason) per fix
