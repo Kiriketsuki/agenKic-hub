@@ -28,6 +28,7 @@ IDLE="${PW_REAPER_IDLE_SECS:-600}"
 THROTTLE="${PW_REAPER_SWEEP_SECS:-60}"
 DRY="${PW_REAPER_DRY_RUN:-0}"
 STATE="${XDG_RUNTIME_DIR:-/tmp/pw-reaper-$(id -u)}/pw-reaper"
+PROC_DIR="${PW_REAPER_PROC_DIR:-/proc}"
 
 # Processes that start an MCP server: npm exec, npx, node. Shells are left out, so a
 # command line that only mentions Playwright, such as a pgrep, never matches.
@@ -42,9 +43,9 @@ mkdir -p "$STATE" 2>/dev/null && chmod 700 "$STATE" 2>/dev/null || exit 0
 claude_ancestor() {
   local pid="$1" comm
   while [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null; do
-    comm=$(cat "/proc/$pid/comm" 2>/dev/null) || return 0
+    comm=$(cat "$PROC_DIR/$pid/comm" 2>/dev/null) || return 0
     if [ "$comm" = "claude" ]; then echo "$pid"; return 0; fi
-    pid=$(awk '/^PPid:/ {print $2}' "/proc/$pid/status" 2>/dev/null)
+    pid=$(awk '/^PPid:/ {print $2}' "$PROC_DIR/$pid/status" 2>/dev/null)
   done
 }
 
@@ -58,16 +59,17 @@ end_pids() {
 }
 
 run_pass() {
-  local now pid ppid etimes comm args
+  local now pid ppid etimes pcomm args
   now=$(date +%s)
   declare -A PARENT=() AGE=() ARGS=() KIDS=()
   # comm can hold spaces, so this reads args only. comm_of reads comm from /proc.
   while read -r pid ppid etimes args; do
+    [ -n "$pid" ] || continue
     PARENT[$pid]=$ppid; AGE[$pid]=$etimes; ARGS[$pid]=$args
     KIDS[$ppid]+="$pid "
-  done < <(ps -eo pid=,ppid=,etimes=,args= 2>/dev/null)
+  done < <(ps -u "$(id -u)" -o pid=,ppid=,etimes=,args= 2>/dev/null)
 
-  comm_of() { cat "/proc/$1/comm" 2>/dev/null; }
+  comm_of() { cat "$PROC_DIR/$1/comm" 2>/dev/null; }
 
   # Collects a process and all its descendants into the array SUBTREE.
   subtree() {
@@ -84,11 +86,18 @@ run_pass() {
     # Only the top process of each server chain. Its descendants come with it.
     is_mcp "${PARENT[$pid]:-0}" && continue
     owner=$(claude_ancestor "$pid")
-    SUBTREE=(); subtree "$pid"
     if [ -z "$owner" ]; then
-      orphans+=("${SUBTREE[@]}")
+      ppid="${PARENT[$pid]:-0}"
+      pcomm=$(comm_of "$ppid")
+      # Treat as orphan only when reparented to PID 1 or systemd --user.
+      if [ "$ppid" = "1" ] || [ "$pcomm" = "systemd" ]; then
+        SUBTREE=(); subtree "$pid"
+        orphans+=("${SUBTREE[@]}")
+      fi
+      # Live non-claude servers (for example Codex or a terminal) are skipped cleanly.
       continue
     fi
+    SUBTREE=(); subtree "$pid"
     stamp="$STATE/$owner"
     for p in "${SUBTREE[@]}"; do
       [[ "$(comm_of "$p")" =~ $BROWSER_COMM ]] || continue
@@ -111,7 +120,7 @@ run_pass() {
   # Removes the marks of sessions that have ended.
   for stamp in "$STATE"/[0-9]*; do
     [ -e "$stamp" ] || continue
-    [ -d "/proc/${stamp##*/}" ] || rm -f -- "$stamp"
+    [ -d "$PROC_DIR/${stamp##*/}" ] || rm -f -- "$stamp"
   done
 }
 
