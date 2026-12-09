@@ -7,7 +7,6 @@ Instantiate once per critic. Replace all `[PLACEHOLDERS]` before dispatching.
 
 ```
 subagent_type: general-purpose
-model: [MODEL_CRITIC]
 name: [ROLE]
 team_name: [TEAM_NAME]
 prompt: |

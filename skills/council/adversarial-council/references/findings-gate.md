@@ -30,10 +30,9 @@ When the arbiter reports "Council complete. Recommendation saved to: [filename]"
    "verification skipped" and proceed directly to step 3.
 
    **5.2.5.2 -- Spawn Verifier Agent**: Spawn a single standalone verifier agent
-   (not a team member -- the team is already shut down). Use `subagent_type: diagnosis`
-   and `model: [MODEL_VERIFIER]` (from Step 1.5 -- always sonnet). The `diagnosis` agent
-   type reads files only and suits code investigation. That is exactly what
-   verification requires.
+   (not a team member -- the team is already shut down). Use `subagent_type: diagnosis`.
+   The `diagnosis` agent type reads files only and suits code investigation. That is
+   exactly what verification requires.
 
    **Communication model**: The verifier is a standalone Agent, NOT a team member.
    It has no SendMessage. Do not use SendMessage to talk to it or ask it

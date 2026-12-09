@@ -7,7 +7,6 @@ Instantiate once per advocate. Replace all `[PLACEHOLDERS]` before dispatching.
 
 ```
 subagent_type: general-purpose
-model: [MODEL_ADVOCATE]
 name: [ROLE]
 team_name: [TEAM_NAME]
 prompt: |
