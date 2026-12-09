@@ -1,6 +1,9 @@
 ---
 name: feature-spec
-description: "Use when the user wants to create a new feature specification, start speccing a feature, or fill out a feature spec sheet. Triggers: \"Spec a feature\", \"New feature spec\", \"Create spec\", \"/spec\", \"Start feature spec\", \"spec this out\". Always invoke this skill when the user wants to define what a feature should do before building it — even casual phrasings like \"let's spec this out\", \"write up the spec\", \"plan this feature\", \"define the feature\", or just \"spec it\" should trigger this. The skill interviews the user conversationally section by section and produces a filled feature_spec.md in the target repo's docs/specs/todo/ directory."
+description: >-
+  Use when the user wants to define what a feature must do before building it
+  and write a feature specification (/spec, /feature-spec). Interviews the
+  user section by section and writes the spec file under docs/specs/todo/.
 ---
 
 ## Configuration

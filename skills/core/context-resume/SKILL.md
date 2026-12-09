@@ -1,6 +1,9 @@
 ---
 name: context-resume
-description: "Use when resuming work from a previous session handoff. Triggers: \"Resume from handoff\", \"Pick up where we left off\", \"Load the handoff\". Pass \"active\" to verify git state and read key files."
+description: >-
+  Use when the user wants to load a previous session handoff and continue
+  earlier work (/context-resume). Pass "active" to verify git state and read
+  key files from the handoff.
 ---
 
 # Context Resume

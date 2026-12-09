@@ -1,6 +1,10 @@
 ---
 name: ste-writing
-description: "Rewrite prose that reads like AI output into a controlled house style, then score it with kilint to prove the delta improved. Covers PR descriptions, READMEs and docs, error messages, and code comments/docstrings -- never code, identifiers, or command syntax. Triggers: \"make this not sound like AI\", \"rewrite this clearly\", \"de-slop this\", \"clean up this PR description\", \"STE this\", \"/ste-writing\", \"make the docs plain\", \"lint my writing\", \"check this for slop\"."
+description: >-
+  Use when the user wants to rewrite AI-sounding prose into a plain house
+  style and verify the score delta with kilint (/ste-writing). Applies to PR
+  descriptions, docs, error messages, comments, and docstrings, never code,
+  identifiers, or commands.
 ---
 
 # ste-writing

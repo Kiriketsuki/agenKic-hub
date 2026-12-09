@@ -1,12 +1,10 @@
 ---
 name: artifact-prune
 description: >-
-  Find stale and duplicate claude.ai artifacts, triage them with the user on one
-  triage page, then delete or merge them. Saves a copy of each page to an archive
-  folder before any delete, never touches a page linked from the user's files, and
-  merges duplicates into one survivor whose link stays. Triggers: "prune artifacts",
-  "clean up my artifacts", "stale artifacts", "merge these artifacts", "too many
-  artifacts", "/artifact-prune". After triage, "apply" runs the marked actions.
+  Use when the user wants to triage, merge, or delete stale and duplicate
+  claude.ai artifacts on one page (/artifact-prune). Archives a copy before
+  every delete, protects linked pages, and runs the marked actions when the
+  user says "apply".
 ---
 
 # Artifact Prune
@@ -23,7 +21,7 @@ config -> scan -> triage page -> person marks -> "apply" -> report
 ## Safety rules
 
 - Act only on artifacts the user owns. The Artifact `list` action with `scope: "mine"` names them.
-- Never delete a linked page. A page is linked when its artifact id appears in a file under a link root.
+- Never delete a linked page. A file under a link root links a page when it holds that artifact id.
 - Never delete without a saved copy. Save the page, check that the file is not empty, then delete.
 - Every delete goes through the Artifact `delete` action, which asks the person each time. Never batch around that prompt.
 - Act only on a mark that a person made on the triage page or in the chat. A suggestion alone is not a mark.

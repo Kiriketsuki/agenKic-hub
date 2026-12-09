@@ -44,7 +44,6 @@ These come from `~/.claude/agents/*.md`.
 | `Senior Developer` | General implementation, Laravel, advanced CSS, Three.js |
 | `Software Architect` | System design, DDD, architectural decisions |
 | `Technical Writer` | Developer docs, API references, READMEs, tutorials |
-| `ZK Steward` | Zettelkasten-style knowledge base work |
 
 ## Plugin agents
 

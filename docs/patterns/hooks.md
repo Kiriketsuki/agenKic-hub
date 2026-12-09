@@ -52,7 +52,7 @@ The hooks in this repo fall into three families.
 
 ### Suggestion hooks
 
-**`agent-route-suggest.sh`** (PreToolUse, matcher `Agent`) fires when Claude spawns a subagent without an explicit `subagent_type` or `model`. It suggests the routing skills that pick a specialist and a model tier. When both fields are set, it stays silent: the caller made a deliberate choice.
+**`agent-route-suggest.sh`** (PreToolUse, matcher `Agent`) fires when Claude spawns a subagent without an explicit `subagent_type`. It suggests the `agent-route` skill to pick a specialist. When `subagent_type` has a value, the hook stays silent because the caller made a deliberate choice.
 
 ### Correctness checks (PostToolUse, matcher `Edit|Write`)
 

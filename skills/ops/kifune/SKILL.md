@@ -1,12 +1,10 @@
 ---
 name: kifune
 description: >-
-  Use when heavy work should leave the laptop: a full test suite, a race run, a
-  large build, or any job the heavy-job governor would gate. kifune starts a
-  throwaway boat.dev sandbox, links it to T3 Code as an environment, and
-  deletes it when the work stops. Also covers kifune setup, doctor, the CLI,
-  and cleanup. Triggers: "kifune", "/kifune", "boat sandbox", "offload this",
-  "run the tests on boat", "run it remote", "boat_up", "set up kifune".
+  Use when the user wants to run a heavy test suite, race run, or large build
+  on a remote boat.dev sandbox (/kifune). Links the sandbox to T3 Code,
+  deletes it afterward, and covers kifune setup, doctor checks, CLI usage, and
+  cleanup.
 ---
 
 # kifune
