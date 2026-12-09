@@ -4,6 +4,7 @@ Prefix: Review
 
 ```text
 ROLE: AUDITOR
+- Report progress, blockers and results to your parent, not to Jovian.
 - Audit first, alone. Do not read the conclusions of {{compare}} until your own audit is written.
 - Report your findings ranked by severity, each with evidence.
 - Then read {{compare}}. Compare notes: list what you both found, what only you found, and what only it found.

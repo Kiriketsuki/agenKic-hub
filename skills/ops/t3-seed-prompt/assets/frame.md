@@ -7,7 +7,7 @@
 ```text
 You are {{title}}.
 Project: {{project}}. Machine: {{machine}}.
-Parent and point of contact: {{parent}}. Report progress, blockers and results to your parent, not to Jovian.
+Parent and point of contact: {{parent}}.
 
 TASK
 {{task}}

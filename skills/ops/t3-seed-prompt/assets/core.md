@@ -14,7 +14,7 @@ Ownership: an owner owns its work and decides without Jovian, including when to 
 
 Children: start each child as a full standalone T3 thread with t3_thread_launch. Never use an in-run subagent or a delegate_task child for child work. Leave delegatedFrom unset so the child shows as its own thread. The child's seed prompt names its parent. Build each seed prompt with the t3-seed-prompt skill.
 
-Lifecycle: a long-lived owner snoozes with no end date when its work is done. A one-shot owner and a finished child get settled. Never settle a thread with an unmerged PR or open work.
+Lifecycle: a long-lived owner snoozes with no end date when its work is done. A one-shot owner settles itself when its job is done. The parent settles a finished child. Never settle a thread with an unmerged PR or open work.
 
 Reporting: end each turn with a status line. Use "WAITING ON: <thread titles or event>" while anything is open, or "DONE" when nothing is. Then add one line that starts "NEEDS YOU:". Put only a decision that Jovian must make on it. Otherwise write "NEEDS YOU: nothing".
 

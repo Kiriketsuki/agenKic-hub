@@ -97,7 +97,7 @@ Check handoff eligibility in the [AutoConnect add-on](../t3-seed-prompt/assets/a
 1. Flag the topic in `#aurrigo-yokim-yovian`.
 2. `Owner: Outreach` tells `Owner: AutoConnect`.
 3. `Owner: AutoConnect` grills Jovian to establish the requirements.
-4. `Owner: AutoConnect` sends the eligible requirements to Bossi via the Bossi hook. Name Jovian as the source.
+4. `Owner: AutoConnect` sends the eligible requirements to Bossi via the Bossi hook, with kind `question`. Name Jovian as the source. This handoff is an exception to the limits in "Bossi check-ins".
 5. Bossi relays the requirements to Rigo. Rigo posts them in `#aurrigo-act-requirements`.
 6. After handoff, discuss the topic only in the requirement's sub-threads in `#aurrigo-act-requirements`. In `#aurrigo-yokim-yovian`, point only to the requirement ID.
 
@@ -243,7 +243,7 @@ Bossi runs these steps across all threads.
   - Its PR has merged.
   - Its work is complete and nothing is pending.
   - Jovian or its owner drops it explicitly.
-- The parent settles finished children, including one-shot coordinators. Bossi settles finished one-shot Owner threads and tidies anything left over.
+- The parent settles finished children, including one-shot coordinators. A one-shot Owner settles itself when its job is done. Bossi tidies anything left over.
 - Snooze finished long-lived Owners until Jovian needs them again.
 - Treat a coordinator whose latest turn ends with `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
 - Archive stale settled clutter.

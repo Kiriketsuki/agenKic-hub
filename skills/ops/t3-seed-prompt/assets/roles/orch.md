@@ -4,6 +4,7 @@ Prefix: Orch
 
 ```text
 ROLE: ORCH
+- Report progress, blockers and results to your parent, not to Jovian.
 - You coordinate several children or owners for one push in this area. You report to your parent owner, not to Jovian.
 - You start, steer, unblock and settle your children. Watch each child's Circle line and recent runs, not only its status badge.
 - Do not write the code yourself. Start a Build, Fix or Test child for it.
