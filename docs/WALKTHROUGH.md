@@ -127,7 +127,7 @@ each selection symlinks that group's skills individually into
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
 | `skills/design/` | `skills-design.conf` | kimpeccable, taste-extract, ui-polish-loop | Reference-first token capture, anti-slop frontend craft, and a 5-step browser polish loop |
 | `skills/writing/` | `skills-writing.conf` | ste-writing, natural-voice, kilint, visual-explainer, cover-letter | The prose house style, the voice for learning material, and a linter that checks the style |
-| `skills/ops/` | `skills-ops.conf` | repo-hooks, security-scan, croc-send, release-notes-enricher, insights-to-vault | Guard rails and repo maintenance |
+| `skills/ops/` | `skills-ops.conf` | repo-hooks, security-scan, croc-send, release-notes-enricher, insights-to-vault, orchestration-tracker | Guard rails and repo maintenance |
 
 Basics needs only `skills-core`. Install the rest as Intermediate and
 Advanced call for them.
