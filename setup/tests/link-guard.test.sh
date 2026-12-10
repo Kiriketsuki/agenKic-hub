@@ -19,6 +19,7 @@ echo keep > "$work/vault/hooks/codex-hook-adapter.py"
 ln -s "$work/vault/hooks" "$work/a/.codex/hooks"
 out="$(HOME="$work/a" bash "$setup" --profile "$work/answers.yml" 2>&1)"
 check "linked hooks dir is skipped" '[[ "$out" == *"target resolves elsewhere, skipped. Use --force"* ]]'
+check "summary counts the skip" '[[ "$out" == *"WARNING: 1 components skipped"*"harness-codex"* ]]'
 check "vault file is unchanged" '[ "$(cat "$work/vault/hooks/codex-hook-adapter.py")" = keep ]'
 check "no backup lands in the vault" '[ "$(ls "$work/vault/hooks" | wc -l)" -eq 1 ]'
 
@@ -38,5 +39,15 @@ check "tests are not installed" '[ ! -e "$work/c/.codex/hooks/tests" ]'
 # Case 4: --force writes through the link.
 out="$(HOME="$work/a" bash "$setup" --profile "$work/answers.yml" --force 2>&1)"
 check "--force writes through the link" '[ "$(cat "$work/vault/hooks/codex-hook-adapter.py")" != keep ]'
+check "no skip warning with --force" '[[ "$out" != *"components skipped"* ]]'
+
+# Case 5: a hub checkout under a tests/ directory still installs.
+mkdir -p "$work/tests/hub" "$work/d/.codex"
+cp -r "$here/.." "$work/tests/hub/setup"
+cp -r "$here/../../harnesses" "$work/tests/hub/harnesses"
+out="$(HOME="$work/d" bash "$work/tests/hub/setup/setup.sh" --profile "$work/answers.yml" 2>&1)"
+check "hub under tests/ installs the hooks" '[ -f "$work/d/.codex/hooks/codex-hook-adapter.py" ]'
+check "hub under tests/ still leaves tests out" '[ ! -e "$work/d/.codex/hooks/tests" ]'
+check "no skip warning without a link" '[[ "$out" != *"components skipped"* ]]'
 
 exit "$fail"

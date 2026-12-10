@@ -98,6 +98,9 @@ function Add-Failure([string]$Message) {
     $script:Failures++
 }
 
+# Names of the components that the link guard skipped.
+$script:Skipped = @()
+
 # Split a path into its segments. The code builds a relative path from the
 # segments, because System.Uri changes a path that holds % or #.
 function Get-Segments([string]$Path) {
@@ -386,7 +389,7 @@ function Find-LinkUnder([string]$Base, [string]$SrcDir, $Files) {
 
 function Run-Component([string]$ConfPath, [hashtable]$Answers) {
     $m = Read-FlatFile $ConfPath "="
-    $srcDir = Join-Path $RepoDir $m.source
+    $srcDir = (Join-Path $RepoDir $m.source).TrimEnd('\', '/')
     $tgtDir = Expand-Home $m.target
     Write-Host "== $($m.name)"
     if ($m.type -eq "external") {
@@ -409,10 +412,13 @@ function Run-Component([string]$ConfPath, [hashtable]$Answers) {
         }
     } else {
         # Copy every file except README.md, anything under tests/, and Python caches.
+        # The test reads the path relative to the source dir, so a hub that sits
+        # under a tests directory still installs.
         $files = Get-ChildItem -LiteralPath $srcDir -Recurse -File |
             Where-Object {
+                $rel = "/" + $_.FullName.Substring($srcDir.Length).TrimStart('\', '/')
                 $_.Name -ne "README.md" -and $_.Extension -ne ".pyc" -and
-                $_.FullName -notmatch '[\\/](tests|__pycache__)[\\/]'
+                $rel -notmatch '[\\/](tests|__pycache__)[\\/]'
             }
         if (-not $files) {
             Write-Host "  nothing installable yet (scaffold), skipped"; return
@@ -423,6 +429,7 @@ function Run-Component([string]$ConfPath, [hashtable]$Answers) {
                 Write-Host "  -Force: writing through the link $link"
             } else {
                 Write-Host "  target resolves elsewhere, skipped. Use -Force: $link"
+                $script:Skipped += $m.name
                 return
             }
         }
@@ -492,6 +499,11 @@ Write-Host ""
 foreach ($conf in $confs) {
     $name = (Read-FlatFile $conf.FullName "=").name
     if ($selected -contains $name) { Run-Component $conf.FullName $answers }
+}
+if ($script:Skipped.Count -gt 0) {
+    $names = $script:Skipped -join ", "
+    Write-Host "`nWARNING: $($script:Skipped.Count) components skipped, because the target resolves elsewhere: $names"
+    Write-Host "Rerun with -Force to write through the link."
 }
 if ($script:Failures -gt 0) {
     Write-Host "`ndone with $($script:Failures) failure(s). Read the FAILED lines above."
