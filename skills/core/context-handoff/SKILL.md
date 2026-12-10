@@ -12,7 +12,7 @@ Write plans that orient a fresh context to continue work. The plan file IS the h
 The user asks to:
 - "Prepare a handoff"
 - "Write a plan so a fresh context can pick this up"
-- "Context is getting long, let's hand off"
+- "Context is long, prepare a handoff"
 - "Drop into plan mode for continuity"
 
 ## Core Principle
@@ -137,7 +137,7 @@ After writing the plan, append a brief entry to `progress.txt` in the same hando
 ---
 ```
 
-Keep this short. Its purpose is preventing drift on settled questions, not recapping the session.
+Keep this short. It prevents drift on settled questions instead of recapping the session.
 
 ## What Makes a Good Handoff
 
