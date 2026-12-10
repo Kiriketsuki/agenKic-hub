@@ -1,0 +1,122 @@
+"""Hook output: marker, scope filter and the 10,000 character cap."""
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from helpers import attempt, ev, problem
+from kimemory import index, report, store
+
+HOOK = Path(__file__).resolve().parents[1] / "bin" / "sim-hook"
+
+
+def test_cap_with_700_problems(root):
+    store.append([problem(f"problem number {i} " + "x" * 60) for i in range(700)], root)
+    con = index.open_index(root)
+    text = report.build(con, "personal", "demo", root, None)
+    assert text.startswith(report.MARKER)
+    assert len(text) <= report.MAX_CHARS
+    assert "more open problems" in text.splitlines()[-1]
+
+
+def test_scope_filter(root):
+    other = problem("other repo problem")
+    other["repo"] = "elsewhere"
+    work = problem("work account problem")
+    work["account"] = "aurrigo"
+    store.append([problem("mine"), other, work], root)
+    con = index.open_index(root)
+    text = report.build(con, "personal", "demo", root, None)
+    assert "mine" in text and "other repo" not in text and "work account" not in text
+
+
+def test_hook_script_fails_open_and_prints_marker(root, tmp_path):
+    store.append([problem("hook visible problem")], root)
+    env = {**os.environ, "SIM_REPO": "demo"}
+    payload = json.dumps({"cwd": str(tmp_path), "hook_event_name": "SessionStart"})
+    done = subprocess.run(["bash", str(HOOK)], input=payload, text=True,
+                          capture_output=True, env=env, timeout=30)
+    assert done.returncode == 0
+    assert report.MARKER in done.stdout and "hook visible problem" in done.stdout
+    broken_env = {**env, "KIMEMORY_DIR": "/proc/not-a-store"}
+    done = subprocess.run(["bash", str(HOOK)], input="not json", text=True,
+                          capture_output=True, env=broken_env, timeout=30)
+    assert done.returncode == 0
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+AGY_ADAPTER = Path(__file__).resolve().parents[3] / "harnesses/antigravity/hooks/agy-hook-adapter.py"
+# The adapter ships in harnesses/antigravity. Skip its tests in a tree without it.
+needs_agy = pytest.mark.skipif(not AGY_ADAPTER.is_file(), reason="agy adapter not in this tree")
+
+
+def test_golden_payloads_parse():
+    from kimemory import hook
+    expected = {"claude-personal": None, "claude-aurrigo": "aurrigo", "agy": None, "codex": None}
+    for name, account in expected.items():
+        data = hook.parse_payload((FIXTURES / f"{name}-session-start.json").read_text())
+        assert hook.payload_account(data) == account
+        assert hook.payload_cwd(data) == os.getcwd()  # fixture cwd does not exist here
+    assert hook.parse_payload("not json") == {} and hook.parse_payload("[1]") == {}
+
+
+@needs_agy
+def test_agy_adapter_wraps_hook_output(root):
+    store.append([problem("agy visible problem")], root)
+    payload = (FIXTURES / "agy-session-start.json").read_text()
+    env = {**os.environ, "SIM_REPO": "demo"}
+    done = subprocess.run(["python3", str(AGY_ADAPTER), "SessionStart", str(HOOK)],
+                          input=payload, text=True, capture_output=True, env=env, timeout=30)
+    assert done.returncode == 0
+    message = json.loads(done.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert message.startswith(report.MARKER) and "agy visible problem" in message
+
+
+@needs_agy
+def test_agy_adapter_fails_open_on_missing_target():
+    done = subprocess.run(["python3", str(AGY_ADAPTER), "SessionStart", "/no/such/hook"],
+                          input="{}", text=True, capture_output=True, timeout=30)
+    assert done.returncode == 0 and json.loads(done.stdout) == {}
+
+
+def _git(cwd, *args):
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    subprocess.run(["git", "-C", str(cwd), *args], check=True, env=env, capture_output=True)
+
+
+def test_git_warnings_behind_diverged_and_uncommitted(tmp_path):
+    origin = tmp_path / "origin.git"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    a, b = tmp_path / "a", tmp_path / "b"
+    _git(tmp_path, "clone", "-q", str(origin), str(a))
+    store.append([problem("first")], a)
+    _git(a, "add", "-A")
+    _git(a, "commit", "-q", "-m", "one")
+    _git(a, "push", "-q", "-u", "origin", "main")
+    _git(tmp_path, "clone", "-q", str(origin), str(b))
+    assert report.git_warning("KIMemory", a, True) is None
+    store.append([problem("from b")], b)
+    _git(b, "commit", "-q", "-am", "two")
+    _git(b, "push", "-q")
+    _git(a, "fetch", "-q")
+    assert "1 commits behind origin" in report.git_warning("KIMemory", a, True)
+    store.append([problem("from a")], a)
+    assert "uncommitted lines" in report.git_warning("KIMemory", a, True)
+    _git(a, "commit", "-q", "-am", "three")
+    assert "diverged from origin (1 ahead, 1 behind)" in report.git_warning("KIMemory", a, True)
+    assert "uncommitted" not in report.git_warning("KIMemory", a, True)
+
+
+def test_oldest_pending_age_in_header(root):
+    p = problem("aged problem")
+    p["ts"] = "2025-12-31T00:00:00.000000Z"
+    old = attempt(p["id"])
+    old["ts"] = "2026-01-01T00:00:00.000000Z"
+    store.append([p, old, attempt(p["id"])], root)
+    con = index.open_index(root)
+    head = report.build(con, "personal", "demo", root, None).splitlines()[0]
+    assert "2 pending attempts (oldest " in head and "d)" in head

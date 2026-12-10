@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Migrate Claude auto-memory files into KIMemory. Dry run by default.
+
+The dry run writes to a fresh temporary store, never to the real event log.
+It runs the migration twice to prove idempotency, then checks counts and the
+content hash round trip, and prints samples and every file that does not parse.
+--apply writes to the real store. Run it only after the user gives the go.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import random
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+from kimemory import index, migrate, store  # noqa: E402
+
+
+def db_counts(con) -> Counter:
+    out = Counter()
+    for r in con.execute("SELECT account, kind, type FROM records"):
+        out[(r["account"], "feedback" if r["kind"] == "problem" else r["type"])] += 1
+    return out
+
+
+def round_trip(con, home: Path) -> tuple[int, list[str]]:
+    dirs = {account: home / name for account, name in migrate.ACCOUNT_DIRS}
+    checked, failures = 0, []
+    for r in con.execute("SELECT id, account, body, extra FROM records"):
+        source = json.loads(r["extra"]).get("source")
+        if not source:
+            continue
+        checked += 1
+        rebuilt = (source["frontmatter"] + r["body"]).encode("utf-8")
+        on_disk = (dirs[r["account"]] / source["path"]).read_bytes()
+        if hashlib.sha256(rebuilt).hexdigest() != source["sha256"]:
+            failures.append(f"{r['id']}: rebuilt bytes differ from the recorded hash")
+        elif hashlib.sha256(on_disk).hexdigest() != source["sha256"]:
+            failures.append(f"{r['id']}: source file changed since the run")
+    return checked, failures
+
+
+def samples(con, per_kind: int = 3) -> None:
+    rng = random.Random(7)
+    for kind, typ in (("fact", "user"), ("fact", "project"), ("fact", "reference"),
+                      ("problem", "problem")):
+        rows = con.execute("SELECT * FROM records WHERE kind=? AND type=?", (kind, typ)).fetchall()
+        print(f"\n--- samples: {kind}/{typ} ({len(rows)} records) ---")
+        for r in rng.sample(rows, min(per_kind, len(rows))):
+            extra = json.loads(r["extra"])
+            body = " ".join(r["body"].split())[:220]
+            print(f"{r['id']}  account={r['account']} repo={r['repo']}")
+            print(f"  name: {r['name'][:160]}")
+            if r["description"]:
+                print(f"  description: {r['description'][:160]}")
+            print(f"  source: {extra['source']['path']}")
+            print(f"  body: {body}")
+            if kind == "problem":
+                a = con.execute("SELECT * FROM attempts WHERE problem=?", (r["id"],)).fetchone()
+                print(f"  attempt: {a['id']} backfilled={a['backfilled']} author={a['author']} "
+                      f"round={a['round']}")
+
+
+def report(home: Path, root: Path) -> int:
+    first = migrate.run(home, root)
+    second = migrate.run(home, root)
+    plan = first["plan"]
+    rebuilt = index.rebuild(root)
+    con = index.open_index(root)
+    source_counts = Counter((r["account"], r["type"]) for r in plan.parsed)
+    records = db_counts(con)
+    print(f"store: {root}")
+    print(f"files found: {len(plan.sources) + len(plan.skipped) + plan.index_files} "
+          f"(.md memory files {len(plan.sources)}, MEMORY.md not read {plan.index_files}, "
+          f"other skipped {len(plan.skipped)}, symlink duplicates {len(plan.duplicates)})")
+    print(f"parsed {len(plan.parsed)}, unparsed {len(plan.unparsed)}")
+    print("\naccount   type        source  records")
+    ok = True
+    for key in sorted(set(source_counts) | set(records)):
+        match = source_counts[key] == records[key]
+        ok &= match
+        print(f"{key[0]:9} {key[1]:11} {source_counts[key]:6}  {records[key]:7}"
+              f"{'' if match else '  MISMATCH'}")
+    print(f"{'total':21} {sum(source_counts.values()):6}  {sum(records.values()):7}")
+    attempts = con.execute("SELECT COUNT(*), SUM(backfilled) FROM attempts").fetchone()
+    print(f"attempts: {attempts[0]} (backfilled {attempts[1]})")
+    print(f"\nidempotency: run 1 added {sum(first['added'].values())}, "
+          f"run 2 added {sum(second['added'].values())}, run 2 skipped {second['already']}")
+    checked, failures = round_trip(con, home)
+    print(f"hash round trip: {checked - len(failures)}/{checked} pass")
+    for line in failures:
+        print(f"  FAIL {line}")
+    unresolved = sorted(s for s, r in first["repos"].items() if r == s)
+    print(f"repo scope: {len(first['repos'])} project slugs, {len(unresolved)} not resolved "
+          "to a path (repo keeps the slug)")
+    for slug in unresolved:
+        print(f"  {slug}")
+    print(f"index: events={rebuilt['events']} broken={len(rebuilt['broken'])} "
+          f"anomalies={len(rebuilt['anomalies'])} hash={rebuilt['hash'][:16]}")
+    print("\nrecords per account and repo:")
+    for r in con.execute("SELECT account, repo, COUNT(*) AS n FROM records "
+                         "GROUP BY account, repo ORDER BY account, n DESC"):
+        print(f"  {r['account']:9} {r['n']:5}  {r['repo']}")
+    folded = con.execute("SELECT COUNT(*) FROM records WHERE name IN ('>', '|', '>-', '|-') "
+                         "OR description IN ('>', '|', '>-', '|-')").fetchone()[0]
+    print(f"records with a folded YAML marker as name or description: {folded}")
+    print("\nfiles that do not parse:")
+    for line in plan.unparsed:
+        print(f"  {line}")
+    print("files skipped (not .md):")
+    for line in plan.skipped:
+        print(f"  {line}")
+    samples(con)
+    con.close()
+    ok &= not failures and sum(second["added"].values()) == 0
+    print(f"\nRESULT: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--apply", action="store_true", help="write to the real store")
+    p.add_argument("--home", default=str(Path.home()))
+    p.add_argument("--keep", action="store_true", help="keep the dry-run store")
+    args = p.parse_args()
+    home = Path(args.home)
+    if args.apply:
+        result = migrate.run(home, store.store_dir())
+        print(f"added {dict(result['added'])}, already present {result['already']}")
+        return 0
+    root = Path(tempfile.mkdtemp(prefix="kimemory-dryrun-"))
+    os.environ["KIMEMORY_DIR"] = str(root)
+    try:
+        return report(home, root)
+    finally:
+        if not args.keep:
+            for path in sorted(root.rglob("*"), reverse=True):
+                path.unlink() if path.is_file() else path.rmdir()
+            root.rmdir()
+        else:
+            print(f"kept dry-run store at {root}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

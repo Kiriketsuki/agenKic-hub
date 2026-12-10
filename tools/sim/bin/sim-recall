@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Measure recall@k of `sim search` on failure queries that the user writes.
+
+The query file lives in the KIMemory repo, eval/failure-queries.json, because
+the queries and expected IDs are private data. Format:
+  [{"query": "...", "expected": ["host.P-...", ...], "account": "personal",
+    "repo": "*"}, ...]
+account and repo are optional. Without them the search ignores scope.
+A query counts as a hit when any expected ID is in the top k results.
+The agent must not write these queries. Only the user writes them.
+"""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+from kimemory import cli, index, store  # noqa: E402
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="recall@k for sim search")
+    p.add_argument("--queries", default=str(store.store_dir() / "eval/failure-queries.json"))
+    p.add_argument("-k", type=int, default=5)
+    args = p.parse_args()
+    path = Path(args.queries)
+    if not path.is_file():
+        print(f"No user-written failure queries at {path}. recall@{args.k} not measured.")
+        return 3
+    queries = json.loads(path.read_text(encoding="utf-8"))
+    con = index.open_index()
+    hits = 0
+    for q in queries:
+        scoped = "account" in q and "repo" in q
+        rows = cli.search(con, q["query"], q.get("account", ""), q.get("repo", ""),
+                          all_scopes=not scoped, limit=args.k)
+        ids = [r["id"] for r in rows]
+        hit = bool(set(ids) & set(q["expected"]))
+        hits += hit
+        print(f"{'HIT ' if hit else 'MISS'} {q['query'][:70]!r} top={ids[:args.k]}")
+    print(f"recall@{args.k} = {hits}/{len(queries)} = {hits / max(1, len(queries)):.2f}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
