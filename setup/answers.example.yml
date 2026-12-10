@@ -6,8 +6,8 @@
 
 # Components to install, as a comma list. Valid names match the files in
 # setup/components/ (without .conf):
-# skills-core, skills-council, skills-writing, skills-ops, skills-ops-codex,
-# skills-ops-agy, workflows,
+# skills-core, skills-council, skills-design, skills-writing, skills-ops,
+# skills-ops-codex, skills-ops-agy, workflows,
 # harness-claude-code, harness-codex, harness-opencode, harness-pi,
 # harness-hermes, config-tmux, config-zsh, config-statusline,
 # ext-statusline, ext-tmux-theme, ext-dots

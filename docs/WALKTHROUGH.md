@@ -18,7 +18,7 @@ then follow this written walkthrough.
   - [Install the GitHub CLI](#install-the-github-cli)
   - [Clone the hub](#clone-the-hub)
   - [Run the installer](#run-the-installer)
-  - [The four skill groups](#the-four-skill-groups)
+  - [The skill groups](#the-skill-groups)
   - [tmux for agents](#tmux-for-agents)
   - [The command palette](#the-command-palette)
   - [First skill run](#first-skill-run)
@@ -114,9 +114,9 @@ Windows users run `pwsh setup/setup.ps1` instead, then follow the rest of
 this walkthrough as written documentation, since `setup/walkthrough.sh`
 covers Linux and macOS only.
 
-### The four skill groups
+### The skill groups
 
-Skills sit under `skills/` in four groups. Each group has its own manifest
+Skills sit under `skills/` in five groups. Each group has its own manifest
 under `setup/components/`, so the picker offers them one at a time, and
 each selection symlinks that group's skills individually into
 `~/.claude/skills/`.
@@ -125,6 +125,7 @@ each selection symlinks that group's skills individually into
 |:---|:---|:---|:---|
 | `skills/core/` | `skills-core.conf` | brainstorm, brainstorm-grill, grill-me, feature-spec, implement-spec, merge-next, context-handoff, context-resume, agent-route | The spec-first loop this tier's capstone runs |
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
+| `skills/design/` | `skills-design.conf` | kimpeccable, taste-extract, ui-polish-loop | Reference-first token capture, anti-slop frontend craft, and a 5-step browser polish loop |
 | `skills/writing/` | `skills-writing.conf` | ste-writing, natural-voice, kilint, visual-explainer, cover-letter | The prose house style, the voice for learning material, and a linter that checks the style |
 | `skills/ops/` | `skills-ops.conf` | repo-hooks, security-scan, croc-send, release-notes-enricher, insights-to-vault | Guard rails and repo maintenance |
 
