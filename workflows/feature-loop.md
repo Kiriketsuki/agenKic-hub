@@ -125,7 +125,7 @@ If `converged === false`, inspect `result.council.finalVerdict.findings`. Fix an
 ## Sequential vs parallel
 
 - **Within a feature**: advocate ∥ critic run in parallel (raise `council.critics` for more review lenses).
-- **Across features**: one working tree ⇒ sequential by default. To parallelize **independent** features (same wave, no shared files), provision a **git worktree** per feature. Run one `feature-loop.mjs` per worktree, then merge into the epic in order:
+- **Across features**: one working tree ⇒ sequential by default. To parallelize **independent** features (same wave, no shared files), provision a **git worktree** per feature. Run one `feature-loop.mjs` per worktree. Merge each branch into the epic in order:
   ```bash
   git worktree add ../wt-A <branch-A>; git worktree add ../wt-B <branch-B>
   # run a Workflow in each worktree; merge sequentially; git worktree remove when done
