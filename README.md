@@ -45,14 +45,15 @@ walkthrough.
 
 ### Skill groups and rice components, in short
 
-Skills sit under `skills/` in four groups, each with its own installer manifest.
-They are `core` (the spec-first loop), `council` (debate a change before it merges),
-`writing` (the prose house style and its linter), and `ops` (guard rails and repo
+Skills sit under `skills/` in five groups, each with its own installer manifest.
+The groups are `core` (the spec-first loop), `council` (debate before merge), and
+`design` (reference capture, UI craft, and browser QA). The remaining two are
+`writing` (the prose house style and its linter) and `ops` (guard rails and repo
 maintenance). Three further components delegate to sibling repos instead of
 absorbing their content: `ext-statusline` (Kiriketsuki/chrysaki-claude),
 `ext-tmux-theme` (Kiriketsuki/chrysaki), and `ext-dots` (Kiriketsuki/dots). The full
 skills table sits under [Skills](#skills) below. The walkthrough's
-[four skill groups](docs/WALKTHROUGH.md#the-four-skill-groups) section spells out
+[skill groups](docs/WALKTHROUGH.md#the-skill-groups) section spells out
 what each group buys you.
 
 ## The workflow, in layers
@@ -169,6 +170,7 @@ Feel none of these? Install nothing.
 | [implement-spec](skills/core/implement-spec/) | Implement a written spec task by task |
 | [insights-to-vault](skills/ops/insights-to-vault/) | Archive a Claude Code Insights report into a notes vault |
 | [kifune](skills/ops/kifune/) | Offloads a heavy test or build job to a throwaway boat.dev sandbox linked to T3 Code |
+| [kimpeccable](skills/design/kimpeccable/) | Frontend design suite rebased on pbakaus/impeccable v4.13.2 with anti-slop bans, optical and interaction craft, normalize, and dense ops HUD rules |
 | [kiconmaker](skills/writing/kiconmaker/) | Designs a consistent custom SVG icon set, renders each icon and its hover motion to check it by eye, and wires the set into the UI |
 | [kilint](skills/writing/kilint/) | Prose linter for the STE house style |
 | [merge-next](skills/core/merge-next/) | Merge the current branch and advance to the next sibling |
@@ -181,6 +183,8 @@ Feel none of these? Install nothing.
 | [natural-voice](skills/writing/natural-voice/) | Give guides, decks and lesson material a natural, human voice |
 | [t3-seed-prompt](skills/ops/t3-seed-prompt/) | Builds the seed prompt for a new T3 thread from its role, with an opt-in AutoConnect add-on |
 | [t3-thread-naming](skills/ops/t3-thread-naming/) | Names and organizes T3 Code threads with role prefixes, hierarchy, placement, and lifecycle rules |
+| [taste-extract](skills/design/taste-extract/) | Extracts a visual reference into a live HTML specimen canvas with :root tokens, numeric rules, and an optional DESIGN.md freeze |
+| [ui-polish-loop](skills/design/ui-polish-loop/) | Runs a 5-step browser QA loop (worst-case data, layout shift, mobile native, motion review, and screenshot-every-state gate) |
 | [visual-explainer](skills/writing/visual-explainer/) | Self-contained HTML pages that explain systems, diffs, and plans visually |
 
 ## Critique and revision
@@ -224,6 +228,9 @@ covers how to read the specs these skills produce. Start at
 
 ## License and attribution
 
-Several skills adapt upstream work and say so in their frontmatter: brainstorm
-(anthropics/claude-plugins-official), brainstorm-grill (mattpocock grilling),
-visual-explainer (nicobailon/visual-explainer). Keep those notices when redistributing.
+Several skills adapt upstream work and state the credits in frontmatter and attribution files.
+Core and writing ports come from anthropics/claude-plugins-official (brainstorm),
+mattpocock grilling (brainstorm-grill), and nicobailon/visual-explainer (visual-explainer).
+Design skills adapt pbakaus/impeccable (Apache-2.0), jakubkrehel/make-interfaces-feel-better (MIT),
+vercel-labs/web-interface-guidelines (MIT), ibelick/skills (MIT), and emilkowalski/skills (MIT).
+Keep those notices when redistributing.
