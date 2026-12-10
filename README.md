@@ -167,6 +167,7 @@ Feel none of these? Install nothing.
 | [croc-send](skills/ops/croc-send/) | Send files between machines with croc over tailscale |
 | [feature-spec](skills/core/feature-spec/) | Interview-driven feature spec with Gherkin acceptance scenarios |
 | [goal-writer](skills/core/goal-writer/) | Draft verifiable goals, grill them with your team on a session page, then finalize |
+| [harness-audit](skills/ops/harness-audit/) | Audits agent harness code, hooks, compaction, and settings across T3 Code, Antigravity, Codex, and Claude Code |
 | [implement-spec](skills/core/implement-spec/) | Implement a written spec task by task |
 | [insights-to-vault](skills/ops/insights-to-vault/) | Archive a Claude Code Insights report into a notes vault |
 | [kifune](skills/ops/kifune/) | Offloads a heavy test or build job to a throwaway boat.dev sandbox linked to T3 Code |
@@ -175,6 +176,7 @@ Feel none of these? Install nothing.
 | [kilint](skills/writing/kilint/) | Prose linter for the STE house style |
 | [merge-next](skills/core/merge-next/) | Merge the current branch and advance to the next sibling |
 | [parallel-fix](skills/council/parallel-fix/) | Fan out independent fixes to parallel worktree agents |
+| [prompt-audit](skills/ops/prompt-audit/) | Audits prompts, rules, skills, tool descriptions, and request code across harnesses and models |
 | [release-notes-enricher](skills/ops/release-notes-enricher/) | Enrich git-cliff release notes with PR prose summaries |
 | [repo-hooks](skills/ops/repo-hooks/) | Install and manage the repo's git hook conventions |
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
