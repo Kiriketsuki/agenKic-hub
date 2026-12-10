@@ -30,7 +30,7 @@ Each seed prompt has five parts, in this order.
 |:---|:---|:---|
 | `owner-long` | `Owner:` | Owns a project or area end to end. Snoozes with no end date when idle. |
 | `owner-oneshot` | `Owner:` | Owns one job. Settled when done. |
-| `orch` | `Orch:` | Coordinates several children or owners for one push. |
+| `orch` | `Orch:` | Coordinates several children or owners for one push (`Orch: <area> · <slug> #123`). |
 | `build` | `Build:` | Writes code. |
 | `fix` | `Fix:` | Fixes a bug. |
 | `test` | `Test:` | Writes or runs tests. |
@@ -48,19 +48,21 @@ Run the script with Node.js 18 or later. Use the copy beside the installed skill
 
 ```sh
 node "<skill directory>/seed.mjs" --role build \
-  --title "Build: sync · conflict resolver #41" \
+  --title "Build: sync · conflict-resolver #41" \
   --project "notes-app" --machine "kiraext" \
-  --parent "Orch: notes-app sync" \
-  --task "Add the three-way conflict resolver on branch feature/41-conflict-resolver." \
+  --parent "Orch: notes-app · sync-rewrite #40" \
+  --slug "sync-rewrite" \
+  --task "Add the three-way conflict resolver on branch feature/41-sync-rewrite." \
   --done "The PR is open with green CI and the resolver tests pass."
 ```
 
+- Add `--slug <kebab-slug>` to carry a two to three word canonical slug into child briefs.
 - Add `--autoconnect` only for a confirmed AutoConnect-group thread. If group membership is unknown, leave it out.
 - Add `--compare "<thread title>"` for the `audit` role.
 - Run `node seed.mjs --list` to see the role keys.
 - Paste the output as the opening message of `t3_thread_launch`. Leave `delegatedFrom` unset.
 
-The script fails on an unknown role, an empty slot, a wrong title prefix, or a missing asset file.
+The script fails on an unknown role, an empty slot, a wrong title prefix, or a missing asset file. It also rejects an `Orch:` title with no short kebab slug.
 
 ## Use it by hand
 

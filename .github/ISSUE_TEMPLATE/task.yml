@@ -10,6 +10,15 @@ body:
 
               Sub-issues (features or bugs) tracked inside a Task will automatically branch from the task branch.
 
+    - type: input
+      id: slug
+      attributes:
+          label: Slug
+          description: Optional 2 to 3 word lowercase kebab slug used across the branch, PR title, and status lines.
+          placeholder: "sync-rewrite"
+      validations:
+          required: false
+
     - type: textarea
       id: description
       attributes:
