@@ -75,3 +75,4 @@ nav:
       - Linters: tips/linters.md
       - Multi-account setup: tips/multi-account.md
       - Pooled hub: tips/kliproxy-setup.md
+      - Decision models kit: tips/kidecide.md

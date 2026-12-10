@@ -1,3 +1,6 @@
 [submodule "tools/kliproxy-setup"]
 	path = tools/kliproxy-setup
 	url = https://github.com/Kiriketsuki/kliproxy-setup.git
+[submodule "tools/kidecide"]
+	path = tools/kidecide
+	url = https://github.com/Kiriketsuki/kidecide.git

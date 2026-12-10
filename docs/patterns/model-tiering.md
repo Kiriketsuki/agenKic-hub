@@ -12,6 +12,7 @@ The tiers below use generic labels. Map them to your provider's models: a top re
 | Orchestrator: coordination agents, plan and spec composers, arbiters, revision singletons | Top or strong mid | Also the default reviewer tier when a review needs depth. |
 | Implementer: code writers, per-repo appliers, porters, mechanical API work | Mid | The fan-out tier. Most agent volume lives here. |
 | Reviewer: adversarial lenses, verification panels | Top for subtle or high-risk changes. Mid for mechanical YAML and config verification. | |
+| Router and gate: closed-set routing, thread triage, rubric pre-screens | Decision | Zero-output-token calibrated calls (`gemini-decision-1`, `jev-latest`) via [kidecide](../tips/kidecide.md). Escalate to a generative tier when confidence drops below threshold. |
 
 ## Escalation rule
 
