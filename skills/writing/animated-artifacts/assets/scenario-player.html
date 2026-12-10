@@ -1,0 +1,472 @@
+<title>Worker Queue: Shared Slot Pool</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Scenario player (animated-artifacts skill). One column. A tab row picks a case.
+   Each case shows one to three stage diagrams on a shared clock, with an event log and a verdict. */
+:root {
+  --bg: #f2f4f7; --surface: #ffffff; --fg: #16202b; --muted: #5a6775; --line: #d3dae2;
+  --lane: #e2e7ee; --bay: #f7f9fb;
+  --bad: #c22f3a; --bad-soft: #fbdfe1; --ok: #197a50; --ok-soft: #d5f0e3; --warn: #8a6400; --warn-soft: #f6e9bf;
+  --in: #2a66d8; --in-soft: #cfdefa;
+  --accent: #0b6f79; --veh-text: #ffffff;
+  /* One colour per actor, from a set that stays apart for red-green colour blindness. */
+  --vA: #b35c00; --vA-soft: #f9e0c2; --vB: #0068a8; --vB-soft: #cfe5f5;
+  --vF: #a8407c; --vF-soft: #f6d9e9; --vD: #00785a; --vD-soft: #cdebe0;
+  --vG: #6b7683; --vG-soft: #e1e5ea;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1319; --surface: #161d25; --fg: #e5eaf0; --muted: #98a5b3; --line: #2a3440;
+  --lane: #212b36; --bay: #1b232c;
+  --bad: #ff7079; --bad-soft: #4a1c21; --ok: #50cd96; --ok-soft: #143a2a; --warn: #e8c45a; --warn-soft: #3d3210;
+  --in: #74a6ff; --in-soft: #1d3157;
+  --vA: #f2a43c; --vA-soft: #4a3312; --vB: #63b4ee; --vB-soft: #14344d;
+  --vF: #ee9ac8; --vF-soft: #4a2139; --vD: #45cfa6; --vD-soft: #113d30; --vG: #8d98a5; --vG-soft: #2a333d;
+  --accent: #56c5ce; --veh-text: #0e1319; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1319; --surface: #161d25; --fg: #e5eaf0; --muted: #98a5b3; --line: #2a3440;
+  --lane: #212b36; --bay: #1b232c;
+  --bad: #ff7079; --bad-soft: #4a1c21; --ok: #50cd96; --ok-soft: #143a2a; --warn: #e8c45a; --warn-soft: #3d3210;
+  --in: #74a6ff; --in-soft: #1d3157;
+  --vA: #f2a43c; --vA-soft: #4a3312; --vB: #63b4ee; --vB-soft: #14344d;
+  --vF: #ee9ac8; --vF-soft: #4a2139; --vD: #45cfa6; --vD-soft: #113d30; --vG: #8d98a5; --vG-soft: #2a333d;
+  --accent: #56c5ce; --veh-text: #0e1319; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 1.9rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.2rem; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 1rem; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lede { color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 8px; }
+.note { font-size: .86rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .84rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.sw.v { width: auto; height: auto; padding: 0 7px; font-style: normal; font-weight: 600; font-family: var(--display); color: var(--veh-text); }
+.sw.free { background: var(--lane); border: 1px solid var(--line); }
+.legend b { font-family: var(--mono); font-weight: 500; color: var(--fg); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button { font: inherit; font-size: .88rem; font-weight: 500; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; text-align: left; }
+.tabs button small { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
+.tabs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tabs button[aria-pressed="true"] small { color: var(--accent); }
+.tabs button.open { border-style: dashed; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.view-head { display: flex; flex-direction: column; gap: 6px; }
+.rules { display: flex; flex-wrap: wrap; gap: 6px; }
+.rules span { font-family: var(--mono); font-size: .74rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 4px; padding: 2px 6px; color: var(--muted); overflow-wrap: anywhere; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+.controls button { font: inherit; font-weight: 600; font-size: .86rem; border: 1px solid var(--line); background: var(--bg);
+  color: var(--fg); border-radius: 6px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
+.controls button.primary { background: var(--accent); border-color: var(--accent); color: var(--veh-text); min-width: 76px; }
+.controls input[type=range] { flex: 1 1 180px; min-width: 0; accent-color: var(--accent); }
+.clock { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; min-width: 92px; }
+.speed { display: inline-flex; gap: 4px; }
+.speed button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.stages { display: flex; flex-direction: column; gap: 16px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stage-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 4px; padding: 2px 7px; }
+.tag.main { background: var(--lane); color: var(--muted); }
+.tag.pick { background: var(--ok-soft); color: var(--ok); }
+.tag.alt { background: var(--warn-soft); color: var(--warn); }
+.tag.open { background: var(--in-soft); color: var(--in); }
+.svgbox { overflow-x: auto; }
+.svgbox svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.stage-bottom { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 720px) { .stage-bottom { grid-template-columns: minmax(0, 1fr); } }
+.log { font-family: var(--mono); font-size: .76rem; line-height: 1.55; background: var(--bg); border-radius: 6px;
+  padding: 8px 10px; min-height: 96px; min-width: 0; margin: 0; list-style: none; }
+.log li { display: grid; grid-template-columns: 52px 38px minmax(0, 1fr); gap: 6px; }
+.log li .mk { font-style: normal; font-weight: 600; color: var(--fg); text-align: center; }
+.log li b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log li.bad .tx, .log li.wait .tx { font-weight: 500; }
+.log li.pending { opacity: .28; }
+.verdict { border-radius: 6px; padding: 8px 10px; font-size: .86rem; min-width: 0; align-self: start; }
+.verdict b { display: block; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+.verdict.ok { background: var(--ok-soft); } .verdict.ok b { color: var(--ok); }
+.verdict.bad { background: var(--bad-soft); } .verdict.bad b { color: var(--bad); }
+.verdict.warn { background: var(--warn-soft); } .verdict.warn b { color: var(--warn); }
+.verdict.info { background: var(--lane); } .verdict.info b { color: var(--muted); }
+
+/* SVG parts */
+.s-track { fill: none; stroke: var(--line); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.s-stub { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 7 6; }
+.s-zone { fill: var(--lane); stroke: var(--line); }
+.s-zone.held { fill: var(--vs); stroke: var(--vc); stroke-width: 2; }
+.s-name { font: 600 13px var(--display); fill: var(--fg); }
+.s-hold { font: 500 11.5px var(--mono); fill: var(--muted); }
+.s-hold.held { fill: var(--vc); font-weight: 600; }
+.s-small { font: 400 11.5px var(--body); fill: var(--muted); }
+.s-stn { fill: var(--surface); stroke: var(--fg); stroke-width: 3; }
+.s-stn.big { stroke-width: 4; }
+.s-dec { fill: var(--surface); stroke: var(--fg); stroke-width: 3; }
+.s-mark { stroke: var(--muted); stroke-width: 1.5; }
+.s-veh rect { stroke: none; fill: var(--vc); }
+.s-veh text { font: 600 13px var(--display); fill: var(--veh-text); }
+.s-badge rect { fill: var(--surface); stroke: var(--fg); }
+.s-badge text { font: 600 11px var(--body); fill: var(--fg); }
+.s-badge.bad rect { stroke: var(--bad); stroke-width: 2.5; }
+.s-badge.ok rect { stroke: var(--ok); stroke-width: 2; }
+.s-haz { font: 600 12px var(--body); fill: var(--bad); }
+.s-hazbox { fill: var(--bad-soft); stroke: var(--bad); }
+
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: .86rem; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { font-family: var(--mono); font-size: .78rem; overflow-wrap: anywhere; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Scheduler queue study · mutex fairness example · visual walkthrough</span>
+    <h1>Shared pool: who acquires the free worker slot</h1>
+    <p class="lede">When a priority worker finishes a stage, it requests an open slot in the shared worker pool. Today it claims a slot directly and can overtake batch workers queued at gate Q. Under the guarded queue rule, every worker joins Q in arrival order. Pick a case, then compare the diagrams on one clock.</p>
+    <p class="note">This page is a drawing, not a live trace. Speeds and timings are synthetic to show the order of events. The 4.5 s retry period models a polling loop in the example scheduler.</p>
+  </header>
+
+  <div class="tabs" id="tabs" role="group" aria-label="Cases"></div>
+
+  <section class="view-head">
+    <h2 id="v-title"></h2>
+    <p id="v-text"></p>
+    <div class="rules" id="v-rules"></div>
+  </section>
+
+  <div class="controls">
+    <button class="primary" id="play" type="button">Play</button>
+    <button id="restart" type="button">Restart</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time">
+    <span class="clock" id="clock">t+0.0 s</span>
+    <span class="speed" id="speed" role="group" aria-label="Speed">
+      <button type="button" data-s="1">1x</button><button type="button" data-s="2" aria-pressed="true">2x</button><button type="button" data-s="4">4x</button>
+    </span>
+  </div>
+
+  <div class="legend" aria-label="Legend">
+    <span>Workers:
+      <i class="sw v" style="background:var(--vF)">F</i> priority worker
+      <i class="sw v" style="background:var(--vA)">A</i><i class="sw v" style="background:var(--vB)">B</i> batch workers queued at Q
+      <i class="sw v" style="background:var(--vG)">G</i> worker holding a slot
+      <i class="sw v" style="background:var(--vD)">D</i> local drain worker
+    </span>
+    <span>A slot takes the colour and the letter of the worker that holds it</span>
+    <span><i class="sw free"></i>Slot free</span>
+    <span>Log marks: <b>PASS</b> granted, <b>WAIT</b> queued, <b>FAIL</b> blocked</span>
+  </div>
+
+  <div class="stages" id="stages"></div>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>Where each path lives in the example scheduler</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Path</th><th>When it runs</th><th>Module reference</th><th>Claims a pool slot?</th></tr></thead>
+        <tbody>
+          <tr><td>Direct claim</td><td>A priority job finishes at ingress</td><td><code>acquire_pool_slot</code>, dispatch.py:142</td><td>Yes, directly via <code>try_claim_slot</code></td></tr>
+          <tr><td>Retry loop</td><td>All pool slots are occupied</td><td><code>poll_free_slot</code>, retry_loop.py:88</td><td>Yes, every 4.5 seconds until granted</td></tr>
+          <tr><td>Guarded queue</td><td>All callers wait behind mutex gate Q</td><td><code>enqueue_fifo_waiter</code>, queue_gate.py:54</td><td>Only when at the head of Q</td></tr>
+          <tr><td>Local drain</td><td>A drain job exits to local storage</td><td><code>handle_local_drain</code>, drain.py:210</td><td>No. Pulls next item or parks idle</td></tr>
+          <tr><td>Fallback path</td><td>Route target lookup fails</td><td><code>resolve_exit_target</code>, fallback.py:67</td><td>Only if the worker carries a stale pool tag</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* === DATA START: scenes, timing helpers and views. Replace this block for a new page. === */
+  var END = 9999, V = 90;
+  // A route holds at its first point until t0, then runs the points at speed v.
+  function route(pts, t0, v) {
+    var k = [[0, pts[0][0], pts[0][1]], [t0, pts[0][0], pts[0][1]]], t = t0;
+    for (var i = 1; i < pts.length; i++) { var dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1]; t += Math.sqrt(dx * dx + dy * dy) / (v || V); k.push([t, pts[i][0], pts[i][1]]); }
+    return k;
+  }
+  // Append a hold until t0 and a second run to a route.
+  function then(k, pts, t0, v) { var r = route([[k[k.length - 1][1], k[k.length - 1][2]]].concat(pts), t0, v); return k.concat(r.slice(1)); }
+  function stay(p) { return [[0, p[0], p[1]]]; }
+
+  // Shared pool scene. One unit is one SVG pixel.
+  var INGRESS = [70, 60], BATCH = [70, 240], GATE = [300, 150], Q1 = [262, 193], Q2 = [160, 240];
+  var S = { s1: [645, 60], s2: [645, 150], s3: [645, 240] };
+  var POOL = { w: 1000, h: 300,
+    tracks: ["M70 60 H220 L300 150", "M70 240 H220 L300 150", "M300 150 L390 60 H560", "M300 150 H560", "M300 150 L390 240 H560"],
+    stubs: ["M730 60 H990", "M730 150 H990", "M730 240 H990"],
+    zones: [{ id: "s1", x: 560, y: 35, w: 170, h: 50, label: "Slot 1" }, { id: "s2", x: 560, y: 125, w: 170, h: 50, label: "Slot 2" }, { id: "s3", x: 560, y: 215, w: 170, h: 50, label: "Slot 3" }],
+    stations: [{ p: INGRESS, label: "Ingress: priority job ready", lx: -8, ly: -20 }, { p: BATCH, label: "Batch jobs from upstream", lx: -8, ly: 36 },
+      { p: GATE, big: true, label: "Q", lx: 0, ly: -24, anchor: "middle", sub: "mutex gate", sy: 38 }],
+    notes: [{ x: 860, y: 290, text: "to output sink", anchor: "middle" }] };
+  var FPATH = [INGRESS, [220, 60], GATE, [390, 240], S.s3], APATH = [Q1, GATE, [390, 240], S.s3];
+  function gLeaves(t0) { return route([S.s3, [990, 240]], t0); }
+  function busySlots() { return [{ id: "G", k: stay(S.s1) }, { id: "G", k: stay(S.s2) }]; }
+  function busyHolds() { return [["s1", "G", 0, END], ["s2", "G", 0, END]]; }
+
+  // Local drain scene.
+  var EXIT = [80, 130], DEC = [380, 130], NEXT = [820, 50], PARK = [820, 210];
+  var DRAIN = { w: 1000, h: 260,
+    tracks: ["M80 130 H380", "M380 130 L460 50 H820", "M380 130 L460 210 H820"], stubs: [],
+    zones: [], decision: { p: DEC, label: "Work left in batch?" },
+    stations: [{ p: EXIT, label: "Local exit", lx: -10, ly: 36 }, { p: NEXT, label: "Work queue: fetch next item", lx: 0, ly: -20, anchor: "middle" },
+      { p: PARK, label: "Idle pool with fewest workers", lx: 0, ly: 34, anchor: "middle" }],
+    notes: [{ x: 230, y: 112, text: "no pool slot requested", anchor: "middle" }] };
+
+  function poolToday() {
+    var go = 6.4, k = route(FPATH, go);
+    return { tag: ["main", "Today"],
+      title: "F calls the slot allocator directly and overtakes gate Q", scene: POOL,
+      actors: busySlots().concat([{ id: "G", k: gLeaves(5.1) }, { id: "A", k: stay(Q1) }, { id: "B", k: stay(Q2) }, { id: "F", k: k }]),
+      holds: busyHolds().concat([["s3", "G", 0, 6], ["s3", "F", go, END]]),
+      badges: [["A", 9, END, "Waits: Slot 3 went to F", "bad"], ["F", go, go + 2.5, "Direct claim granted", "ok"]],
+      hazards: [[6.4, 11, "Queue starvation: F bypassed gate Q while A waited"]],
+      log: [[0, "A and B wait at Q in arrival order", "wait"], [4, "A polls Q. No slot free", "wait"], [6, "G leaves Slot 3. Slot 3 opens"],
+        [6.2, "F finishes ingress step"], [6.4, "F claims Slot 3 directly", "ok"], [9, "A polls Q. Slot 3 is held by F", "bad"]],
+      verdict: ["warn", "Today", "F skips gate Q and takes Slot 3 ahead of A and B. Queue fairness covers Q waiters only."] };
+  }
+  function poolGuarded() {
+    var go = 6.4;
+    return { tag: ["pick", "Guarded"], title: "F enters gate Q in arrival order behind A and B", scene: POOL,
+      actors: busySlots().concat([{ id: "G", k: gLeaves(5.1) }, { id: "A", k: route(APATH, go) }, { id: "B", k: stay(Q2) }, { id: "F", k: stay(INGRESS) }]),
+      holds: busyHolds().concat([["s3", "G", 0, 6], ["s3", "A", go, END]]),
+      badges: [["F", 6.3, END, "Queued: 3rd in line", "wait"], ["B", 7.5, END, "Queued: 2nd in line", "wait"], ["A", go, go + 2.5, "Head of Q granted", "ok"]],
+      log: [[0, "A and B wait at Q in arrival order", "wait"], [4, "A polls Q. No slot free", "wait"], [6, "G leaves Slot 3. Slot 3 opens"],
+        [6.2, "F finishes ingress and requests a slot"], [6.3, "F joins gate Q behind A and B", "wait"], [6.4, "Slot 3 goes to A, first in line", "ok"]],
+      verdict: ["ok", "Guarded", "Every worker enters gate Q. A takes Slot 3 on time while B advances and F waits in order."] };
+  }
+  function poolRetry() {
+    var go = 12.4;
+    return { tag: ["main", "Today"], title: "All slots busy: F yields and polls in a retry loop", scene: POOL,
+      actors: busySlots().concat([{ id: "G", k: gLeaves(11.1) }, { id: "A", k: stay(Q1) }, { id: "B", k: stay(Q2) }, { id: "F", k: route(FPATH, go) }]),
+      holds: busyHolds().concat([["s3", "G", 0, 12], ["s3", "F", go, END]]),
+      badges: [["F", 1, go, "Polling retry loop", "wait"], ["A", 14, END, "Waits: Slot 3 went to F", "bad"]],
+      hazards: [[12.4, 16.5, "Polling race: F retry beat the Q waiter"]],
+      log: [[0, "A and B wait at Q in arrival order", "wait"], [1, "F finishes ingress and asks for a slot"],
+        [1, "No slot free. F yields and starts retry timer", "wait"], [5.5, "Retry poll: all slots busy", "wait"], [10, "Retry poll: all slots busy", "wait"],
+        [12, "G leaves Slot 3. Slot 3 opens"], [12.4, "Retry poll wins Slot 3 for F", "ok"], [14, "A polls Q. Slot 3 is held by F", "bad"]],
+      verdict: ["warn", "Race", "The retry loop and gate Q both poll after Slot 3 frees. Whichever request lands first wins."] };
+  }
+  function drainCase(left) {
+    var k = then(route([EXIT, DEC], 1), left ? [[460, 50], NEXT] : [[460, 210], PARK], 4.5);
+    return { tag: ["pick", left ? "Local · work left" : "Local · queue empty"],
+      title: left ? "A work item remains so D fetches the next task" : "No items remain so D parks in the idle pool", scene: DRAIN,
+      actors: [{ id: "D", k: k }], holds: [],
+      badges: [["D", 3.5, 4.5, left ? "Work remains" : "Queue empty", "ok"]],
+      log: [[1, "D finishes at the local exit"], [3.5, "Scheduler checks local queue. " + (left ? "Item available" : "Empty"), "ok"],
+        [4.5, left ? "D pulls the next task from work queue" : "D parks in the idle pool", "ok"]],
+      verdict: ["ok", "No shared slot", "This path never requests a pool slot, so it never races gate Q."] };
+  }
+
+  // Fallback scene: two decision diamonds show route lookup and tag check.
+  var DONE = [70, 150], D1 = [270, 150], D2 = [540, 150], OKP = [600, 60], FREE = [860, 150], POOLF = [860, 240];
+  var FB = { w: 1000, h: 300,
+    tracks: ["M70 150 H540", "M270 150 L360 60 H600", "M540 150 H860", "M540 150 L630 240 H860"], stubs: [],
+    zones: [],
+    decisions: [{ p: D1, label: "Route ends at local exit?", ly: 56 }, { p: D2, label: "Worker holds a pool tag?", ly: -38 }],
+    stations: [{ p: DONE, label: "Task step done", lx: -10, ly: 40 }, { p: OKP, label: "Local path: pull or park", lx: 18, ly: 5 },
+      { p: FREE, label: "Released at exit. No claim", lx: 0, ly: -20, anchor: "middle" }, { p: POOLF, label: "Direct claim into Q race", lx: 0, ly: 38, anchor: "middle" }],
+    notes: [{ x: 310, y: 40, text: "found", anchor: "middle" }, { x: 405, y: 140, text: "lookup failed", anchor: "middle" },
+      { x: 700, y: 140, text: "no", anchor: "middle" }, { x: 700, y: 230, text: "yes", anchor: "middle" }] };
+  function fbCase(kind) {
+    var k = route([DONE, D1], 1), log = [[1, "D completes its step at the local exit"]];
+    if (kind === "ok") {
+      k = then(k, [[360, 60], OKP], 3.5);
+      log = log.concat([[3, "Lookup returns LOCAL_EXIT", "ok"], [3.5, "is_local is true. Scheduler runs local drain", "ok"]]);
+    } else {
+      k = then(then(k, [D2], 3.5), kind === "free" ? [FREE] : [[630, 240], POOLF], 6);
+      log = log.concat([[3, "Route lookup returns empty or raises", "bad"], [3.3, "is_local stays false. Scheduler logs warning", "wait"]]);
+      log = log.concat(kind === "free"
+        ? [[5.5, "D holds an exit tag with no pool prefix", "ok"], [6, "Scheduler releases D at the exit. No claim", "ok"]]
+        : [[5.5, "D still holds a stale pool tag from an earlier run", "bad"], [6, "Scheduler runs direct pool claim and races Q", "bad"]]);
+    }
+    var tags = { ok: ["pick", "Normal local"], free: ["alt", "Fallback · exit tag"], pool: ["open", "Fallback · stale tag"] };
+    var titles = { ok: "Lookup finds the local exit and runs the drain path", free: "Lookup fails, and the scheduler frees D at the exit", pool: "Lookup fails while D carries a stale pool tag" };
+    var verdicts = { ok: ["ok", "Normal", "Normal local tasks resolve cleanly and never touch the shared slot pool."],
+      free: ["warn", "Fallback", "Without a pool tag on the worker, the fallback safely releases D without entering the race."],
+      pool: ["info", "Two faults at once", "Only a failed lookup plus a stale pool tag sends a local worker into the Q race."] };
+    return { tag: tags[kind], title: titles[kind], scene: FB, actors: [{ id: "D", k: k }], holds: [],
+      badges: kind === "ok" ? [] : [["D", 3, 5.5, "Route end unknown", "bad"]],
+      hazards: kind === "pool" ? [[6, 9, "Stale tag triggered direct pool claim"]] : [],
+      log: log, verdict: verdicts[kind] };
+  }
+
+  var VIEWS = [
+    { key: "Free slot", sub: "Today vs Guarded", title: "A slot opens while batch workers wait at Q",
+      text: "Two batch workers, A and B, wait at gate Q. G leaves Slot 3 just as priority worker F finishes. Top: today. Bottom: guarded FIFO queue.",
+      rules: ["fifo_queue_order", "try_claim_slot", "dispatch.py:142"], dur: 18, stages: [poolToday, poolGuarded] },
+    { key: "Retry loop", sub: "Polling when full", title: "F finds all slots busy and waits in a retry loop",
+      text: "All three slots are occupied when F finishes. F yields and starts a polling retry loop. When Slot 3 opens, the retry races gate Q.",
+      rules: ["RETRY_POLL_SEC", "retry_loop.py:88"], dur: 24, stages: [poolRetry] },
+    { key: "Local drain", sub: "Pull or park", title: "Local drain tasks never claim a shared pool slot",
+      text: "When a local worker exits, the scheduler checks whether batch items remain. Top: one item left. Bottom: queue empty.",
+      rules: ["drain.py:210", "idle_pool.py:45"], dur: 14, stages: [function () { return drainCase(true); }, function () { return drainCase(false); }] },
+    { key: "Fallback path", sub: "When route state is missing", open: true, title: "Fallback: lookup fails to read where the worker ended",
+      text: "On completion, the scheduler reads the route exit tag. A local exit runs the drain path. If lookup fails, it checks the worker tag before claiming a pool slot.",
+      rules: ["fallback.py:67", "drain.py:195", "worker_state.py:34"], dur: 12,
+      stages: [function () { return fbCase("ok"); }, function () { return fbCase("free"); }, function () { return fbCase("pool"); }] }
+  ];
+  /* === DATA END === */
+
+  // ── Engine: rendering ─────────────────────────────────────────────────
+  var NS = "http://www.w3.org/2000/svg", MARK = { ok: "PASS", wait: "WAIT", bad: "FAIL" };
+  function el(name, attrs, text) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function h(name, cls, text) { var e = document.createElement(name); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function paintV(e, id) { e.setAttribute("style", "--vc:var(--v" + id + ");--vs:var(--v" + id + "-soft)"); }
+  function pos(k, t) {
+    if (t <= k[0][0]) return [k[0][1], k[0][2]];
+    for (var i = 1; i < k.length; i++) if (t <= k[i][0]) {
+      var a = k[i - 1], b = k[i], f = (b[0] - a[0]) ? (t - a[0]) / (b[0] - a[0]) : 1;
+      return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    }
+    var l = k[k.length - 1]; return [l[1], l[2]];
+  }
+
+  function buildStage(sc) {
+    var scene = sc.scene, box = h("article", "stage"), top = h("div", "stage-top");
+    top.appendChild(h("span", "tag " + sc.tag[0], sc.tag[1])); top.appendChild(h("h3", "", sc.title)); box.appendChild(top);
+    var svg = el("svg", { viewBox: "0 0 " + scene.w + " " + scene.h, role: "img", "aria-label": sc.tag[1] + ": " + sc.title });
+    scene.tracks.forEach(function (d) { svg.appendChild(el("path", { d: d, class: "s-track" })); });
+    scene.stubs.forEach(function (d) { svg.appendChild(el("path", { d: d, class: "s-stub" })); });
+    var zr = {}, zt = {};
+    scene.zones.forEach(function (z) {
+      zr[z.id] = svg.appendChild(el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 6, class: "s-zone" }));
+      svg.appendChild(el("text", { x: z.x + z.w + 10, y: z.y + 20, class: "s-name" }, z.label));
+      zt[z.id] = svg.appendChild(el("text", { x: z.x + z.w + 10, y: z.y + 38, class: "s-hold" }, "free"));
+    });
+    (scene.decisions || (scene.decision ? [scene.decision] : [])).forEach(function (dd) {
+      var d = dd.p;
+      svg.appendChild(el("rect", { x: d[0] - 20, y: d[1] - 20, width: 40, height: 40, rx: 4, transform: "rotate(45 " + d[0] + " " + d[1] + ")", class: "s-dec" }));
+      svg.appendChild(el("text", { x: d[0], y: d[1] + (dd.ly != null ? dd.ly : 52), "text-anchor": "middle", class: "s-name" }, dd.label));
+    });
+    scene.stations.forEach(function (s) {
+      svg.appendChild(el("circle", { cx: s.p[0], cy: s.p[1], r: s.big ? 15 : 10, class: "s-stn" + (s.big ? " big" : "") }));
+      svg.appendChild(el("text", { x: s.p[0] + (s.lx || 0), y: s.p[1] + (s.ly || 0), "text-anchor": s.anchor || "start", class: "s-name" }, s.label));
+      if (s.sub) svg.appendChild(el("text", { x: s.p[0], y: s.p[1] + s.sy, "text-anchor": "middle", class: "s-small" }, s.sub));
+    });
+    (scene.notes || []).forEach(function (n) { svg.appendChild(el("text", { x: n.x, y: n.y, "text-anchor": n.anchor || "start", class: "s-small" }, n.text)); });
+    var haz = svg.appendChild(el("g", { visibility: "hidden" }));
+    haz.appendChild(el("rect", { x: scene.w / 2 - 250, y: scene.h - 24, width: 500, height: 22, rx: 4, class: "s-hazbox" }));
+    var hazT = haz.appendChild(el("text", { x: scene.w / 2, y: scene.h - 9, "text-anchor": "middle", class: "s-haz" }, ""));
+    var vg = sc.actors.map(function (v) {
+      var g = el("g", { class: "s-veh" }); paintV(g, v.id);
+      g.appendChild(el("rect", { x: -22, y: -13, width: 44, height: 26, rx: 6 }));
+      g.appendChild(el("text", { x: 0, y: 5, "text-anchor": "middle" }, v.id));
+      return svg.appendChild(g);
+    });
+    var bg = {};
+    sc.actors.forEach(function (v) {
+      if (bg[v.id]) return;
+      var b = el("g", { class: "s-badge", visibility: "hidden" });
+      b.appendChild(el("rect", { x: -110, y: -11, width: 220, height: 20, rx: 10 }));
+      b.appendChild(el("text", { x: 0, y: 3, "text-anchor": "middle" }, ""));
+      bg[v.id] = svg.appendChild(b);
+    });
+    var sb = h("div", "svgbox"); sb.appendChild(svg); box.appendChild(sb);
+    var bottom = h("div", "stage-bottom"), log = h("ol", "log");
+    var items = sc.log.map(function (l) {
+      var li = h("li", (l[2] || "") + " pending"), m = /^([A-Z])\b/.exec(l[1]), tx = h("span", "tx", l[1]);
+      if (m && sc.actors.some(function (a) { return a.id === m[1]; })) tx.setAttribute("style", "color:var(--v" + m[1] + ")");
+      li.appendChild(h("b", "", "t+" + l[0].toFixed(0) + " s")); li.appendChild(h("i", "mk", MARK[l[2]] || "")); li.appendChild(tx); log.appendChild(li); return li;
+    });
+    var vd = h("div", "verdict " + sc.verdict[0]); vd.appendChild(h("b", "", sc.verdict[1])); vd.appendChild(document.createTextNode(sc.verdict[2]));
+    bottom.appendChild(log); bottom.appendChild(vd); box.appendChild(bottom);
+
+    function draw(t) {
+      var at = {};
+      sc.actors.forEach(function (v, i) { var p = pos(v.k, t); vg[i].setAttribute("transform", "translate(" + p[0].toFixed(1) + "," + p[1].toFixed(1) + ")"); at[v.id] = p; });
+      scene.zones.forEach(function (z) {
+        var c = null; sc.holds.forEach(function (q) { if (q[0] === z.id && t >= q[2] && t < q[3]) c = q; });
+        zr[z.id].setAttribute("class", "s-zone" + (c ? " held" : "")); zt[z.id].setAttribute("class", "s-hold" + (c ? " held" : ""));
+        if (c) { paintV(zr[z.id], c[1]); paintV(zt[z.id], c[1]); }
+        zt[z.id].textContent = c ? "held by " + c[1] : "free";
+      });
+      Object.keys(bg).forEach(function (id) {
+        var b = null; sc.badges.forEach(function (q) { if (q[0] === id && t >= q[1] && t < q[2]) b = q; });
+        var g = bg[id];
+        if (!b) { g.setAttribute("visibility", "hidden"); return; }
+        g.setAttribute("visibility", "visible"); g.setAttribute("class", "s-badge" + (b[4] === "bad" ? " bad" : b[4] === "ok" ? " ok" : ""));
+        g.lastChild.textContent = (MARK[b[4]] ? MARK[b[4]] + " " : "") + b[3];
+        var p = at[id], x = Math.max(115, Math.min(scene.w - 115, p[0])), y = p[1] < 40 ? p[1] + 30 : p[1] - 28;
+        g.setAttribute("transform", "translate(" + x.toFixed(1) + "," + y.toFixed(1) + ")");
+      });
+      var hz = null; (sc.hazards || []).forEach(function (q) { if (t >= q[0] && t < q[1]) hz = q; });
+      haz.setAttribute("visibility", hz ? "visible" : "hidden"); if (hz) hazT.textContent = hz[2];
+      sc.log.forEach(function (l, i) { items[i].classList.toggle("pending", t < l[0]); });
+    }
+    return { node: box, draw: draw };
+  }
+
+  // ── Engine: player ─────────────────────────────────────────────────────
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { view: 0, t: 0, playing: false, speed: 2, stages: [], last: 0 };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function slug(v) { return v.key.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+
+  function paint() {
+    var v = VIEWS[state.view];
+    state.stages.forEach(function (s) { s.draw(state.t); });
+    $("scrub").value = Math.round(state.t / v.dur * 1000);
+    $("clock").textContent = "t+" + state.t.toFixed(1) + " s";
+    $("play").textContent = state.playing ? "Pause" : (state.t >= v.dur ? "Replay" : "Play");
+  }
+  function frame(now) {
+    if (!state.playing) return;
+    var v = VIEWS[state.view];
+    state.t = Math.min(v.dur, state.t + (now - state.last) / 1000 * state.speed); state.last = now;
+    if (state.t >= v.dur) state.playing = false;
+    paint(); if (state.playing) requestAnimationFrame(frame);
+  }
+  function play() { var v = VIEWS[state.view]; if (state.t >= v.dur) state.t = 0; state.playing = true; state.last = performance.now(); requestAnimationFrame(frame); paint(); }
+  function pause() { state.playing = false; paint(); }
+
+  function show(i, auto) {
+    state.view = i; state.t = 0; state.playing = false;
+    var v = VIEWS[i];
+    Array.prototype.forEach.call($("tabs").children, function (b, n) { b.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+    $("v-title").textContent = v.title; $("v-text").textContent = v.text;
+    var r = $("v-rules"); r.textContent = ""; v.rules.forEach(function (x) { r.appendChild(h("span", "", x)); });
+    var host = $("stages"); host.textContent = "";
+    state.stages = v.stages.map(function (f) { var s = buildStage(f()); host.appendChild(s.node); return s; });
+    if (reduce) state.t = v.dur;
+    paint(); if (auto && !reduce) play();
+  }
+
+  VIEWS.forEach(function (v, i) {
+    var b = h("button", v.open ? "open" : ""); b.type = "button"; b.appendChild(document.createTextNode(v.key)); b.appendChild(h("small", "", v.sub));
+    b.addEventListener("click", function () { show(i, true); try { history.replaceState(null, "", "#" + slug(v)); } catch (e) {} });
+    $("tabs").appendChild(b);
+  });
+  $("play").addEventListener("click", function () { state.playing ? pause() : play(); });
+  $("restart").addEventListener("click", function () { state.t = 0; play(); });
+  $("scrub").addEventListener("input", function (e) { state.playing = false; state.t = e.target.value / 1000 * VIEWS[state.view].dur; paint(); });
+  Array.prototype.forEach.call($("speed").children, function (b) {
+    b.addEventListener("click", function () {
+      state.speed = +b.dataset.s;
+      Array.prototype.forEach.call($("speed").children, function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+    });
+  });
+  var start = 0, hash = (location.hash || "").slice(1);
+  VIEWS.forEach(function (v, i) { if (slug(v) === hash) start = i; });
+  show(start, true);
+})();
+</script>
