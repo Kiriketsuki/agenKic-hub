@@ -168,28 +168,19 @@ jobs:
 
                         core.setOutput('parent_exists', 'true');
                         core.setOutput('parent_number', parent.number);
-                        core.setOutput('parent_title', parent.title);
                         core.setOutput('parent_prefix', parentPrefix);
                       } else {
                         console.log('No parent issue found.');
                         core.setOutput('parent_exists', 'false');
                       }
 
-            - name: Sanitize parent branch name
-              if: github.event.action == 'labeled' && github.event.issue.state == 'open' && steps.config.outputs.parent_exists == 'true'
-              id: sanitize-parent
-              uses: ./.github/actions/sanitize-branch-name
-              with:
-                  issue-number: ${{ steps.config.outputs.parent_number }}
-                  issue-title: ${{ steps.config.outputs.parent_title }}
-                  prefix: ${{ steps.config.outputs.parent_prefix }}
-
             - name: Calculate base branch
               if: github.event.action == 'labeled' && github.event.issue.state == 'open'
               id: base-branch
               env:
                   PARENT_EXISTS: ${{ steps.config.outputs.parent_exists }}
-                  PARENT_BRANCH_NAME: ${{ steps.sanitize-parent.outputs.branch-name }}
+                  PARENT_NUMBER: ${{ steps.config.outputs.parent_number }}
+                  PARENT_PREFIX: ${{ steps.config.outputs.parent_prefix }}
                   CURRENT_PREFIX: ${{ steps.config.outputs.prefix }}
                   BRANCH_OFF_OVERRIDE: ${{ steps.config.outputs.branch_off_override }}
                   BRANCH_BASE: ${{ vars.BRANCH_BASE }}
@@ -199,7 +190,8 @@ jobs:
                   #    Falls back to hierarchy/main if the named branch does not exist on origin.
                   # 2. The BRANCH_BASE repo variable. When it is main, every branch
                   #    starts from main. A repo that merges each PR into main sets it.
-                  # 3. Hierarchy via tracked-in (sub-issue) parent:
+                  # 3. Hierarchy via tracked-in (sub-issue) parent resolved by surrogate key
+                  #    "*/<parent-number>-*" so parent retitles stay resolvable:
                   #    epic / hotfix / bug -> main
                   #    feature / task -> parent branch if parent issue exists, else main
                   # 4. Default: main
@@ -241,15 +233,29 @@ jobs:
                     echo "BASE_SOURCE=hierarchy" >> "$GITHUB_ENV"
                     echo "Bug branches target main."
                   elif [ "$PARENT_EXISTS" == "true" ]; then
-                    PARENT_BRANCH="$PARENT_BRANCH_NAME"
-                    echo "Calculated parent branch: $PARENT_BRANCH"
+                    MATCHES=$(git ls-remote --heads origin "*/${PARENT_NUMBER}-*" \
+                      | sed 's#.*refs/heads/##' | grep -v '^$' || true)
+                    MATCH_COUNT=$(printf '%s\n' "$MATCHES" | grep -c . || true)
 
-                    if remote_has "$PARENT_BRANCH"; then
-                      echo "Parent branch exists."
+                    if [ "$MATCH_COUNT" -eq 0 ]; then
+                      PARENT_BRANCH=""
+                    elif [ "$MATCH_COUNT" -eq 1 ]; then
+                      PARENT_BRANCH="$MATCHES"
+                    else
+                      PARENT_BRANCH=$(printf '%s\n' "$MATCHES" \
+                        | grep -E "^${PARENT_PREFIX}/${PARENT_NUMBER}-" | head -n1 || true)
+                      if [ -z "$PARENT_BRANCH" ]; then
+                        PARENT_BRANCH=$(printf '%s\n' "$MATCHES" | head -n1)
+                      fi
+                      echo "::warning::Multiple remote branches match issue #${PARENT_NUMBER}. Using '$PARENT_BRANCH'."
+                    fi
+
+                    if [ -n "$PARENT_BRANCH" ]; then
+                      echo "Resolved parent branch for #${PARENT_NUMBER}: $PARENT_BRANCH"
                       echo "BASE_BRANCH=$PARENT_BRANCH" >> "$GITHUB_ENV"
                       echo "BASE_SOURCE=parent" >> "$GITHUB_ENV"
                     else
-                      echo "Parent branch $PARENT_BRANCH does not exist. Falling back to main."
+                      echo "::warning::No remote branch matching '*/${PARENT_NUMBER}-*' exists. Falling back to main."
                       echo "BASE_BRANCH=main" >> "$GITHUB_ENV"
                       echo "BASE_SOURCE=fallback" >> "$GITHUB_ENV"
                     fi
@@ -266,6 +272,7 @@ jobs:
               with:
                   issue-number: ${{ github.event.issue.number }}
                   issue-title: ${{ github.event.issue.title }}
+                  issue-body: ${{ github.event.issue.body }}
                   prefix: ${{ steps.config.outputs.prefix }}
 
             - name: Create branch
@@ -321,6 +328,8 @@ jobs:
               uses: actions/github-script@v8
               env:
                   ISSUE_PREFIX: ${{ steps.config.outputs.prefix }}
+                  ISSUE_SLUG: ${{ steps.sanitize.outputs.slug }}
+                  ISSUE_SUMMARY: ${{ steps.sanitize.outputs.summary }}
               with:
                   script: |
                       const branchName = process.env.BRANCH_NAME;
@@ -340,13 +349,13 @@ jobs:
                           return existingPRs[0].number;
                         }
 
-                        // Derive PR title from issue label
-                        const issueTitle = context.payload.issue.title;
+                        // Derive scoped Conventional Commits PR title from canonical slug
                         const prefix = process.env.ISSUE_PREFIX;
                         const prefixMap = { epic: 'feat', feature: 'feat', task: 'chore', bug: 'fix', hotfix: 'hotfix' };
                         const commitPrefix = prefixMap[prefix] || 'feat';
-                        const strippedTitle = issueTitle.replace(/^\[(Epic|Feature|Task|Bug|Hotfix)\][:\s]*/i, '');
-                        const prTitle = `${commitPrefix}: ${strippedTitle}`;
+                        const slug = (process.env.ISSUE_SLUG || '').trim();
+                        const summary = (process.env.ISSUE_SUMMARY || context.payload.issue.title.replace(/^\[(Epic|Feature|Task|Bug|Hotfix)\][:\s]*/i, '')).trim();
+                        const prTitle = slug ? `${commitPrefix}(${slug}): ${summary}` : `${commitPrefix}: ${summary}`;
 
                         const pr = await github.rest.pulls.create({
                           owner: context.repo.owner,
@@ -399,6 +408,7 @@ jobs:
                   BASE_BRANCH: ${{ env.BASE_BRANCH }}
                   BASE_SOURCE: ${{ env.BASE_SOURCE }}
                   BASE_OVERRIDE_MISSING: ${{ env.BASE_OVERRIDE_MISSING }}
+                  ISSUE_SLUG: ${{ steps.sanitize.outputs.slug }}
                   PR_NUMBER: ${{ steps.create-pr.outputs.pr_number }}
               with:
                   script: |
@@ -406,6 +416,7 @@ jobs:
                       const baseBranch = process.env.BASE_BRANCH;
                       const baseSource = process.env.BASE_SOURCE || 'default';
                       const overrideMissing = process.env.BASE_OVERRIDE_MISSING || '';
+                      const slug = (process.env.ISSUE_SLUG || '').trim();
                       const prNumber = process.env.PR_NUMBER;
 
                       if (!prNumber || prNumber === 'null') return;
@@ -425,11 +436,14 @@ jobs:
                         warning = `\n\n> :warning: The \`Branch off: ${overrideMissing}\` override was ignored because that branch does not exist on origin. Falling back to \`${baseBranch}\`.`;
                       }
 
+                      const slugLine = slug ? `\n- **Slug**: \`${slug}\`` : '';
+                      const slugMarker = slug ? `\n<!-- slug: ${slug} -->` : '';
+
                       await github.rest.issues.createComment({
                         issue_number: context.issue.number,
                         owner: context.repo.owner,
                         repo: context.repo.repo,
-                        body: `Branch \`${branchName}\` and PR #${prNumber} created.\n\n- **Branch**: \`${branchName}\`\n- **Base**: \`${baseBranch}\` _(via ${sourceLabel})_\n- **PR**: #${prNumber}${warning}\n\n\`\`\`bash\ngit fetch origin\ngit checkout ${branchName}\n\`\`\`\n\n<!-- branch-name: ${branchName} -->`
+                        body: `Branch \`${branchName}\` and PR #${prNumber} created.${slugLine}\n\n- **Branch**: \`${branchName}\`\n- **Base**: \`${baseBranch}\` _(via ${sourceLabel})_\n- **PR**: #${prNumber}${warning}\n\n\`\`\`bash\ngit fetch origin\ngit checkout ${branchName}\n\`\`\`\n\n<!-- branch-name: ${branchName} -->${slugMarker}`
                       });
 
             - name: Assign issue

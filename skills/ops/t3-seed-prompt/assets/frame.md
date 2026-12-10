@@ -7,7 +7,7 @@
 ```text
 You are {{title}}.
 Project: {{project}}. Machine: {{machine}}.
-Parent and point of contact: {{parent}}.
+Parent and point of contact: {{parent}}.{{slug_line}}
 
 TASK
 {{task}}

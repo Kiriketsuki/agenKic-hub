@@ -10,6 +10,15 @@ body:
 
               Features and tasks tracked inside an Epic will automatically branch from the epic branch.
 
+    - type: input
+      id: slug
+      attributes:
+          label: Slug
+          description: Optional 2 to 3 word lowercase kebab slug used across the branch, PR title, and status lines.
+          placeholder: "sync-rewrite"
+      validations:
+          required: false
+
     - type: textarea
       id: description
       attributes:

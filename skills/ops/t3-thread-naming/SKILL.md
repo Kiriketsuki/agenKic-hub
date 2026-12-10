@@ -19,7 +19,7 @@ Jovian
   Bossi                       boss of all owners, Jovian's T3 chief of staff bot
     Owner: <project>          project owner (cardinal), one per project, living in that project
       Owner: <area>           area owner (cardinal), optional
-        Orch: <area>          bishop
+        Orch: <area> · <slug> #123   bishop (omit #123 when no issue exists)
         role threads
 ```
 
@@ -151,10 +151,11 @@ A coordinator is an `Owner:` or an `Orch:` thread. A coordinator does not block 
 
 1. Do not block on long waits. Children and area owners report back to their parent when they finish. That message wakes the parent with a new turn.
 2. End each turn with a status line:
-   - `WAITING ON: <child titles>` while anything under the coordinator is still active. This covers children, area owners and their children.
-   - `DONE` only when everything under the coordinator is settled or dropped.
+   - For an `Owner:`, use `WAITING ON: <workstream slugs>` with pure workstream names and zero ticket numbers, PR numbers, `Item X`, or `Wave N` tags. Keep child PR and issue numbers inside `Orch` threads.
+   - For an `Orch:`, use `WAITING ON: <child slugs or titles>` while any child stays active.
+   - `DONE` only when everything under the coordinator stops or settles.
    - Put anything that needs Jovian on its own line that starts with `NEEDS YOU:`.
-3. Never claim done or end with `DONE` while any descendant is running, starting, queued or waiting. Before you write `DONE`, check your children with `t3_thread_list` or `t3_thread_read`.
+3. Never claim done or end with `DONE` while any descendant runs, starts, waits, or stays queued. Before you write `DONE`, check your children with `t3_thread_list` or `t3_thread_read`.
 4. An area owner reports up to its project owner when its lane finishes or changes state. The project owner's status then stays accurate.
 5. Use a short wait only when a result is seconds away, for example CI about to finish. Make one `t3_thread_wait` call with `timeoutMs` at most about 120000. Never chain waits.
 6. When a child reports back, review its result. Steer it with a follow-up, or settle it if it is finished.
@@ -184,6 +185,16 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 - The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
 - Before a merge, the owner checks that CI passes and that a review ran. A reviewer thread can do the review. The worker's checks plus the owner's own read of the diff also count.
 
+## Canonical slugs
+
+Carry one two to three word lowercase kebab-case slug from the issue to the Owner status report. Keep machine surrogate keys (`repo#123`) separate from human workstream slugs.
+
+- **Issue source**: read the explicit `Slug:` form field or body trailer first. Otherwise parse `[Type] <kebab-slug>: <summary>`, or fall back on legacy titles to the first three content words (strip possessives and stop words), capped at 40 characters.
+- **Branch and PR**: emit `<type>/<n>-<slug>` without repeating the type tag. Title the PR `<type>(<slug>): <summary>` so changelog scopes format cleanly.
+- **Threads and baggage**: carry `--slug <slug>` into `Orch: <area> · <slug> #123` and every child brief. All layers keep the same workstream name.
+- **External PRs with no issue**: derive a two to three word kebab slug from the PR branch suffix (drop `<prefix>/` and any leading `<n>-`). Or mint one short slug when the Owner takes the PR in.
+- **Owner boundary**: report pure workstream slugs in `Owner` `WAITING ON:` lines. Keep child PR and issue numbers inside `Orch` and child threads.
+
 ## Role prefixes
 
 Format: `<Role>: <rest>`. Use exactly one prefix.
@@ -195,7 +206,7 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 | Prefix | Format | Meaning |
 |:---|:---|:---|
 | Owner | `Owner: <project or area> · <task>` or `Owner: <project or area>` | Reserved for project and area owners. Include the task for a tasked Owner. Use the shorter form for a standing Owner. |
-| Orch | `Orch: <area>` | Short-lived coordinator for one push, under an owner. Same rank as an owner. Never a second owner for the same scope. |
+| Orch | `Orch: <area> · <slug> #123` | Short-lived coordinator for one push, under an owner. Same rank as an owner. Never a second owner for the same scope. |
 | Build | `Build: <area> · <feature>` | Writes code. |
 | Fix | `Fix: <area> · <bug>` | Fixes a bug. |
 | Test | `Test: <area> · <scope>` | Writes or runs tests. |
@@ -217,7 +228,7 @@ Put an issue or PR number at the end of the title as `#123`. Omit it when there 
 A coordinator follows these steps, in order, before it launches a worktree thread for repo work. A worktree thread is a thread that T3 starts with a `workspaceStrategy` of type `worktree`.
 
 1. File the issue first, or pick an existing one. If the repo has an issue-branch handler, wait for its branch. Follow the global branch rule: wait about 30 s. Run `git ls-remote origin '<type>/<n>-*'`. If no branch appears, check `gh run list -R <owner>/<repo> -w issue-branch-handler.yml -L 3` before you act.
-2. Compute the branch name. In a kTemplate repo, run `node scripts/ktemplate.mjs branch <n> --dry-run`. In any other repo, use the handler's branch or the repo's own `<type>/<n>-<slug>` rule.
+2. Compute the branch name. Wait for the repo handler, or compute `<type>/<n>-<slug>` from the canonical slug (strip any `[Type]` tag from the title so the branch never repeats the prefix). In a kTemplate repo, run `node scripts/ktemplate.mjs branch <n> --dry-run`.
 3. Launch the thread with this `workspaceStrategy`. If the handler already pushed the branch, set `baseRef` to `origin/<name>`.
 
    ```json
@@ -265,8 +276,9 @@ Examples:
 - `Owner: <project>`
 - `Owner: <area>`
 - `Owner: agenKic-hub · Owner brief & Circle rule #123`
-- `Orch: <area>`
-- `Build: auth · login form #42`
+- `Orch: <area> · <slug> #40`
+- `Orch: notes-app · sync-rewrite #40`
+- `Build: auth · login-form #42`
 - `Fix: api · timeout on upload #108`
 - `Plan: billing rollout`
 - `Research: oauth providers`
@@ -294,7 +306,9 @@ Examples:
 | Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
 | An owner leaves its finished children for Bossi to settle | The owner settles its own children |
 | Launch a worktree thread and let T3 or the provider name the branch | Compute the issue branch name and pass it as `workspaceStrategy.branch` |
-| An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON: <child titles>` |
+| Title an `Orch:` thread without a two to three word canonical slug | Name it `Orch: <area> · <slug> #123` and pass the slug to every child brief |
+| Put bare `#123`, `Item X`, or `Wave N` in an Owner `WAITING ON:` report | Report pure workstream slugs at the Owner boundary and keep numbers inside Orch threads |
+| An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON:` |
 | An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
 | Bossi messages a thread on its own to steer it | Bossi messages a thread only when Jovian tells it to |
 | An owner or Orch spawns a child as an in-run subagent or a `delegate_task` child | Launch the child as a full T3 thread with `t3_thread_launch` |
