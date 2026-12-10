@@ -5,6 +5,8 @@ name: CI hub
 # workflow script. The skills job checks the SKILL.md frontmatter. The harness
 # job runs the hook adapter tests and the setup tests. The setup-ps1 job runs
 # the Pester tests of setup.ps1 on Windows PowerShell 5.1 and PowerShell 7.
+# The sim-tests job runs the sim tests, with jsonschema for the schema check,
+# and the concurrency stress test.
 
 on:
   pull_request:
@@ -72,6 +74,20 @@ jobs:
           $c.Run.Exit = $true
           $c.Output.Verbosity = 'Detailed'
           Invoke-Pester -Configuration $c
+
+  sim-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the sim tests
+        run: |
+          pip install pytest jsonschema
+          python -m pytest -q tools/sim/tests
+      - name: Run the sim concurrency stress test
+        run: python tools/sim/tests/stress_concurrency.py 8 500 20
 
   kilint-tests:
     runs-on: ubuntu-latest

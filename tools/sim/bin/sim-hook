@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# KIMemory session hook. It prints the open problem index for this scope.
+# The hook fails open. A slow or broken store must never block a session, so
+# every error path exits 0 and the Python step has a hard timeout.
+real="$(readlink -f "${BASH_SOURCE[0]}")"
+lib="$(dirname "$real")/../lib"
+payload="$(timeout 2 cat 2>/dev/null || true)"
+capture="${SIM_HOOK_CAPTURE_DIR:-$HOME/.local/state/kimemory/capture}"
+if [ -f "$capture/enabled" ]; then
+    printf '%s' "$payload" > "$capture/${SIM_HOOK_HARNESS:-unknown}-$(date +%s%N).json" 2>/dev/null || true
+fi
+printf '%s' "$payload" | timeout "${SIM_HOOK_TIMEOUT:-8}" python3 -I -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+from kimemory.hook import main
+sys.exit(main())
+' "$lib" 2>/dev/null || true
+exit 0

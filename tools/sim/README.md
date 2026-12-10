@@ -1,0 +1,119 @@
+# sim: KIMemory CLI, hook and migration
+
+`sim` reads and writes KIMemory, one memory store shared by several agent harnesses.
+The design follows Self-Improvement Memory (SIM), arXiv 2611.18856, App. D.1 to D.3.
+This directory holds code only. The data lives in a separate private repo. Set its
+path with `KIMEMORY_DIR`. The default is `~/dev/Personal/KIMemory`.
+
+The runtime needs Python 3.11 or later and the standard library only. SQLite must
+have FTS5.
+
+## Store layout
+
+| Path in the data repo | Role |
+|:---|:---|
+| `events.jsonl`, `events-0002.jsonl`, ... | Git truth. Append-only JSONL segments |
+| `.gitattributes` | `events*.jsonl merge=union` |
+| `kimemory.db` | Gitignored SQLite index, FTS5 with bm25. Its `st_*` tables hold the fold state |
+| `kimemory.db-lock` | Gitignored flock file for the index writer |
+| `.kimemory.lock` | Gitignored flock file. Every event writer takes it |
+| `eval/failure-queries.json` | Optional. Retrieval queries that the user writes |
+
+Rules for the event log:
+
+- Each event is one line that ends in `\n`. A writer appends all its lines with one
+  `write()` call under the flock.
+- Each event must match `schemas/<op>.schema.json` before the write.
+- IDs carry the machine prefix: `<host>.<letter>-<16 Crockford chars>`, for example
+  `kiwork-arch.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
+- A writer never renames a segment. At 50 MB (`SIM_ROTATE_BYTES`) it starts the next
+  segment. Two clones that start the same new segment still merge with the union driver.
+- The index drops duplicate `eid` values and applies events in `(ts, eid)` order. An
+  event that names a record that does not exist yet waits, and shows as an anomaly,
+  until the record appears. So any line order from a union merge, and clock skew
+  between machines, give the same content hash.
+- The index keeps the fold state as SQLite rows, one per record. An update reads only
+  new bytes and writes only the rows it touched, in one transaction. One new event
+  costs about the same at 50k and at 200k events.
+- The index folds the whole log again in two cases. A pull or a union merge writes a
+  new segment file. Or a new event sorts before the newest applied event. So the
+  incremental result always equals `sim rebuild`.
+- The hook reads at most 4 MB of new log (`SIM_HOOK_BUDGET_BYTES`). For more, it shows
+  the old index with an "index stale" warning and updates the index in the background.
+
+## Event ops
+
+| Op | Effect |
+|:---|:---|
+| `fact.put` | Create or replace a fact (`user`, `project`, `reference`) |
+| `fact.retire` | Mark a fact as wrong or stale |
+| `problem.open` | Open a problem: a root-cause hypothesis |
+| `problem.cite` | Count a citation of a problem before an edit |
+| `problem.close` | Close a problem |
+| `problem.merge` | Alias one problem to another. Both attempt lists stay |
+| `attempt.add` | Add an attempt with its prediction. It stays pending |
+| `attempt.observe` | Record the outcome. The judge must differ from the author |
+
+Every event carries `account` (`personal` or `aurrigo`) and `repo` (git toplevel
+name, or `*`).
+
+## Mapping from SIM App. D.3
+
+| SIM field | KIMemory field |
+|:---|:---|
+| `id`, `name`, `opened_round`, `attempts[]` | Same names on the problem |
+| `aliases` | `problem.merge` events, shown by `sim show` |
+| attempt `what`, `files`, `predicted`, `domain` | Same names on `attempt.add` |
+| attempt `fixed`, `missed`, `passed`, `total` | On `attempt.observe` |
+| attempt `round` | The date or session label of the attempt. There are no RSI rounds |
+| attempt `sample` | Optional label of the candidate, empty by default |
+| attempt `accepted` | True when the agent applied the edit |
+| attempt `backfilled` | True for an attempt rebuilt from an old feedback memory |
+| `next_id`, `carried_from` | Not used. IDs are machine-prefixed and need no counter |
+
+KIMemory adds `author`, `judge` and `evidence`. An attempt with no observation is
+pending. The CLI and the fold apply one gate (`lib/kimemory/gate.py`). They drop
+format characters and default ignorable code points, NFKC-normalize, lowercase,
+and compare the part before `@`. Confusable letters from other scripts pass the
+gate. `sim show` prints the judge and the author, so that gaming stays visible. The
+fold refuses an observation with a blank judge or blank evidence. It also refuses a
+judge who is the author. It reports each refusal as an anomaly. `sim rebuild --check` lists anomalies and
+broken lines.
+
+## Commands
+
+`sim read | search | show | cite | predict | observe | pending | fact | merge | rebuild`.
+Run `sim <command> --help` for flags. See `skills/core/sim/SKILL.md` for the workflow.
+
+Other entry points:
+
+| Script | Role |
+|:---|:---|
+| `bin/sim-hook` | SessionStart hook. Plain-text index, under 10,000 characters. Fails open |
+| `bin/sim-migrate` | Migrate Claude auto-memory files. Dry run by default |
+| `bin/sim-recall` | recall@k of `sim search` on the user's failure queries |
+
+## Install
+
+1. Clone the data repo to `~/dev/Personal/KIMemory`, or set `KIMEMORY_DIR`.
+2. Link the entry points:
+   `ln -s <hub>/tools/sim/bin/{sim,sim-hook,sim-migrate,sim-recall} ~/.local/bin/`
+3. Link the agy adapter:
+   `ln -s <hub>/harnesses/antigravity/hooks/agy-hook-adapter.py ~/.local/bin/agy-hook-adapter`
+4. Register the hook:
+   - Claude Code: `bash "$HOME/.local/bin/sim-hook"` under `hooks.SessionStart` in
+     each `settings.json`.
+   - Codex: `bash "$HOME/.codex/hooks/normalize-lifecycle-hook.sh" SessionStart
+     "$HOME/.local/bin/sim-hook"` in `~/.codex/hooks.json`. Then trust it with
+     `/hooks` in the Codex TUI. Codex skips a hook with no trusted hash.
+   - Antigravity: see `harnesses/antigravity/README.md`.
+
+## Tests
+
+```
+python -m pytest tools/sim/tests          # needs pytest, and jsonschema for the schema check
+python tools/sim/tests/stress_concurrency.py 8 500 20
+```
+
+`tests/fixtures/` holds one scrubbed SessionStart payload per harness, captured
+from a live session.
