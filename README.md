@@ -165,6 +165,7 @@ Feel none of these? Install nothing.
 | [cover-letter](skills/writing/cover-letter/) | Cover letter from a job posting, rendered as a LaTeX-quality PDF |
 | [critique-loop](skills/core/critique-loop/) | Build a rubric, run independent critique rounds, or do both |
 | [croc-send](skills/ops/croc-send/) | Send files between machines with croc over tailscale |
+| [decision-models](skills/core/decision-models/) | Route, classify, score, and gate with calibrated decision models (Gemini Decision 1, TypeSafe Jev, and kidecide) |
 | [feature-spec](skills/core/feature-spec/) | Interview-driven feature spec with Gherkin acceptance scenarios |
 | [goal-writer](skills/core/goal-writer/) | Draft verifiable goals, grill them with your team on a session page, then finalize |
 | [harness-audit](skills/ops/harness-audit/) | Audits agent harness code, hooks, compaction, and settings across T3 Code, Antigravity, Codex, and Claude Code |
