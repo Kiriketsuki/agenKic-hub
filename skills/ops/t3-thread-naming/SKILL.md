@@ -57,16 +57,6 @@ Bossi is Jovian's T3 chief of staff bot. It sits between Jovian and the owners.
 - Bossi reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners keep those status lines even when Bossi asks them to check in.
 - Bossi assembles the opening brief for every new `Owner:` thread. See "Assemble an opening brief".
 
-### Model routing
-
-This rule dates from 2 December 2026. It applies to every owner, whatever its provider.
-
-- The owner keeps its own model for intake and orchestration.
-- The owner gives menial and straightforward implementation children to provider `codex`, model `gpt-6.2-sol`.
-- The owner uses `astra` instead only when it judges `astra` a better fallback for that child.
-- Work that is not menial or straightforward stays on a model that the owner picks for it.
-- The owner sets the provider and model on the child thread that it launches. See "Spawn children as T3 threads".
-
 ### Spawn children as T3 threads
 
 This rule dates from 2 December 2026. It applies to every owner and every Orch, whatever its provider.
@@ -312,4 +302,3 @@ Examples:
 | An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
 | Bossi messages a thread on its own to steer it | Bossi messages a thread only when Jovian tells it to |
 | An owner or Orch spawns a child as an in-run subagent or a `delegate_task` child | Launch the child as a full T3 thread with `t3_thread_launch` |
-| An owner gives a menial implementation child its own top-tier model | Give it to provider `codex`, model `gpt-6.2-sol`, or `astra` as the fallback |
