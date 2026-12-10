@@ -100,7 +100,7 @@ navigate. Print to PDF gives one page per slide.
 | 08 | Project memory | `CLAUDE.md` loads every session. `AGENTS.md` is the cross-tool file. Import one from the other, never keep two copies. A few dozen lines: commands and hard rules. A long memory file competes with the task for attention. |
 | 09 | Context budget | Quality degrades before the window is full. Work freely below about 50 percent of the window, watch it from 50 to 80 percent, and hand off at 80 percent. `/compact <instructions>` lets you steer what the summarizer keeps. `/rewind` then summarize from a chosen message trims a detour. `/btw` asks a side question that stays out of the history. With [context-handoff](skills/core/context-handoff/) → [context-resume](skills/core/context-resume/), you decide what survives. |
 | 10 | Hooks | A prompt asks the model to behave. A hook is a shell command the harness runs regardless. Exit 0 proceeds, exit 2 blocks and hands stderr back. If you stated a rule twice and the model still forgot it, that rule becomes a hook. |
-| 11 | Skills | 41 directories, each with a `SKILL.md` that says when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full table below. |
+| 11 | Skills | 43 directories, each with a `SKILL.md` that says when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full table below. |
 | 12 | Adversarial council | Real spawned agents, not prose sections in one reply. One model writing both sides agrees with itself. Advocates argue cited, critics never soften without a reason, a questioner fires "why?" at uncited claims, an arbiter returns FOR, AGAINST, or CONDITIONAL. Concessions are permanent. |
 | 13 | spec-loop + model tiering | A spec decomposes into a dependency DAG. Unblocked leaves build in parallel worktree waves. Every PR faces a council and merges on unconditional FOR. The script only coordinates, only agents touch the world. Tiering: top model for design and hard root-causing, mid tier for the fan-out. One 33-agent run that inherited the top model everywhere burned 2M tokens. Escalate only after the mid tier failed. |
 | 14 | Prose as a build artifact | Agents write commits, PR bodies, and docs at volume, and left alone they drift into filler. [ste-writing](skills/writing/ste-writing/) sets the house style, [kilint](skills/writing/kilint/) measures it in a PostToolUse hook and in CI. Under 1.5 violations per 100 words is clean. Do not chase zero, and form linting cannot fix a wrong claim. |
@@ -135,7 +135,7 @@ Feel none of these? Install nothing.
 
 | Directory | Contents |
 |:---|:---|
-| [`skills/`](skills/) | 41 Claude Code skills, install into `~/.claude/skills/` |
+| [`skills/`](skills/) | 43 Claude Code skills, install into `~/.claude/skills/` |
 | [`workflows/`](workflows/) | Multi-agent Workflow scripts for the Claude Code Workflow tool |
 | [`tools/stream-launcher/`](tools/stream-launcher/) | WIP standalone launcher with examples and a tuning guide. Manual use only |
 | [`harnesses/`](harnesses/) | Per-harness setup: Claude Code, Codex, OpenCode, Pi, Hermes |
@@ -151,6 +151,8 @@ Feel none of these? Install nothing.
 |:---|:---|
 | [adversarial-council](skills/council/adversarial-council/) | Adversarial debate over a decision or plan: advocates, critics, questioner, arbiter |
 | [agent-route](skills/core/agent-route/) | Recommend the right subagent type for a task |
+| [animated-artifacts](skills/writing/animated-artifacts/) | Builds an animated scenario player artifact: tabs of cases, shared clock, moving actors, zone holders, event log, and verdict per stage |
+| [animation-video](skills/writing/animation-video/) | Renders an HTML or SVG animation to mp4 frame by frame via Playwright and ffmpeg, with no screen recording |
 | [artifact-prune](skills/ops/artifact-prune/) | Triage stale and duplicate claude.ai artifacts, then delete or merge them with a saved copy |
 | [brainstorm](skills/core/brainstorm/) | Collaborative design exploration before implementation, one question at a time |
 | [brainstorm-grill](skills/core/brainstorm-grill/) | The relentless variant: interrogates a plan along the decision-tree frontier |

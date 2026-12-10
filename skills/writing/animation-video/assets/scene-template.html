@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scene template</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f2f4f7; overflow: hidden; }
+  svg { display: block; width: 1280px; height: 720px; }
+  text { font-family: "Inter", "Liberation Sans", sans-serif; }
+  .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+</style></head>
+<body>
+<svg id="stage" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <text id="title" x="48" y="64" font-size="30" font-weight="700" fill="#16202b"></text>
+  <text id="caption" x="48" y="680" font-size="20" fill="#5a6775"></text>
+  <line x1="160" y1="360" x2="1120" y2="360" stroke="#d3dae2" stroke-width="10" stroke-linecap="round"/>
+  <circle id="actor" r="18" cy="360" fill="#0068a8"/>
+</svg>
+<script>
+(function () {
+  "use strict";
+  // DATA: every event comes from code, a run, or a ruling. Note the source of each one.
+  var SECTIONS = [
+    { from: 0, to: 4, title: "Title card", caption: "One plain sentence per section." },
+    { from: 4, to: 12, title: "The actor moves", caption: "The actor moves from A to B." },
+  ];
+  var TOTAL = SECTIONS[SECTIONS.length - 1].to;
+
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  function sectionAt(t) {
+    for (var i = 0; i < SECTIONS.length; i++) if (t < SECTIONS[i].to) return SECTIONS[i];
+    return SECTIONS[SECTIONS.length - 1];
+  }
+
+  // Draw the exact state at time t. Read only t: no Date.now, no timers, no
+  // requestAnimationFrame, no CSS transition or animation.
+  window.setTime = function (t) {
+    var s = sectionAt(t);
+    document.getElementById("title").textContent = s.title;
+    document.getElementById("caption").textContent = s.caption;
+    var p = ease(clamp01((t - 4) / 8));
+    document.getElementById("actor").setAttribute("cx", String(160 + p * 960));
+  };
+  window.TOTAL = TOTAL;
+  window.setTime(0);
+})();
+</script>
+</body></html>
