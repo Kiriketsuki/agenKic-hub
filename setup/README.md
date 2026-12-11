@@ -53,7 +53,7 @@ The format needs no YAML parser, so keep it flat. Never put secrets in a
 profile. Reference env vars from the rendered files instead.
 
 ```yaml
-components: skills, config-tmux, config-zsh
+components: skills-core, config-tmux, config-zsh
 user_name: Jane Dev
 accent_color: "#7aa2f7"
 ```
@@ -63,16 +63,16 @@ accent_color: "#7aa2f7"
 ## Components
 
 One manifest per component in `setup/components/*.conf`. Each manifest is a
-flat `key=value` file with `name`, `desc`, `type`, `source`, and `target`.
-To add a component, add one manifest file. Two types exist:
+flat `key=value` file with `name`, `desc`, and `type` (plus `source` and `target`, or `repo`, `clone_to`, `method`, and `run` for external components).
+To add a component, add one manifest file. Three types exist:
 
 - `link_children`: symlink each child of `source` into `target`.
 - `install`: copy every file from `source` into `target`. The installer
   substitutes `{{variable}}` placeholders in files ending in `.tmpl` first,
   then drops the `.tmpl` suffix. It skips `README.md` files. A component
   whose source holds only a README prints "nothing installable yet" and
-  does nothing. The harness and statusline components stay in that state
-  until their real files move over.
+  does nothing (`config-statusline` and scaffolded harnesses stay in this state).
+- `external`: clone a companion repository (`ext-statusline`, `ext-tmux-theme`, `ext-dots`) and run its installer or `stow` on Linux and macOS (`setup.ps1` skips `type=external` components on Windows).
 
 The `skills-*` components link into `~/.claude/skills`. Two more link the ops
 skills for other providers. `skills-ops-codex` links them into `~/.agents/skills`
@@ -121,9 +121,7 @@ port `--force`, the outside-the-repo link check or the other failure counts.
 
 ## Repairing links after the rename
 
-`relink.sh` repairs the vault skill links after the skills regroup. Run
-`relink.sh --sweep --dry-run` to list stale links under `~/.claude`,
-`~/.claude-aurrigo`, `~/.codex` and `~/.config/opencode` (depth 3). A link is
+`relink.sh` repairs vault skill links after the skills regroup. Run `relink.sh --sweep --dry-run` to list stale links under `~/.claude`, any secondary Claude config directory, `~/.codex`, and `~/.config/opencode` (depth 3). A link is
 stale when its target holds `agenKic-sKills`. A link is also stale when it dangles
 and points into `agenKic-hub`. The sweep repoints a stale link only when the new target
 exists in this repo. Run it without `--dry-run` to apply the change.
@@ -159,7 +157,4 @@ fails cleanly into the fallback path.
 
 ## Templates
 
-The installer renders any `.tmpl` file under `setup/templates/` or a
-component source directory with the answers. Placeholders use
-`{{variable}}`. Templates hold no secrets. The rendered file references
-any secret as an env var instead.
+The installer renders any `.tmpl` file under a component source directory with the answers. Placeholders use `{{variable}}`. Templates hold no secrets. The rendered file references any secret as an env var instead.

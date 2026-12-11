@@ -1,59 +1,63 @@
 # Harnesses
 
-The `harnesses/` directory holds shareable configuration for six agent runtimes. Each subdirectory carries the settings, hooks, and wiring notes for one harness. The setup scripts symlink or copy these into place.
+The `harnesses/` directory holds shareable configuration for six agent runtimes. Each subdirectory carries the hooks, adapters, or wiring notes for one harness. The setup scripts install these or document the manual symlink steps.
 
-| Harness | Directory | Config target |
-|:---|:---|:---|
-| Claude Code | `harnesses/claude-code/` | `~/.claude/` (all platforms) |
-| Codex CLI | `harnesses/codex/` | `~/.codex/` (all platforms) |
-| OpenCode | `harnesses/opencode/` | `~/.config/opencode/` (Linux/macOS), `%APPDATA%\opencode\` (Windows) |
-| Antigravity | `harnesses/antigravity/` | `~/.gemini/config/` (global hooks) and `~/.local/bin/` (adapter) |
-| Pi | `harnesses/pi/` | Documented in its README when the config lands |
-| Hermes | `harnesses/hermes/` | Documented in its README when the config lands |
+| Harness | Directory | Config target | Status |
+|:---|:---|:---|:---|
+| Claude Code | `harnesses/claude-code/` | `~/.claude/` (all platforms) | Ported hooks and `settings.hooks.example.json` |
+| Codex CLI | `harnesses/codex/` | `~/.codex/` (all platforms) | Ported hook wrappers for shared hooks |
+| Antigravity (`agy`) | `harnesses/antigravity/` | `~/.gemini/config/` and `~/.local/bin/` | Ported `agy-hook-adapter.py` and `hooks.example.json` |
+| OpenCode | `harnesses/opencode/` | `~/.config/opencode/` (Linux/macOS), `%APPDATA%\opencode\` (Windows) | Scaffold (`harness-opencode`) |
+| Pi | `harnesses/pi/` | `~/.config/pi/` (provisional `harness-pi` target) | Scaffold (`harness-pi`) |
+| Hermes | `harnesses/hermes/` | `~/.config/hermes/` (provisional `harness-hermes` target) | Scaffold (`harness-hermes`) |
+| Shared adapters | `harnesses/shared/` | Invoked by Claude Code and Codex wrappers | Ported shared hooks |
 
 ## Claude Code
 
-The primary harness. Expected contents:
+The primary harness. Landed and planned contents:
 
-| File / dir | Purpose |
-|:---|:---|
-| `settings.json.tmpl` | Shared settings: hooks wiring, statusline command, model defaults |
-| `hooks/` | PreToolUse, PostToolUse, SessionStart, and Stop hook scripts |
-| `agents/` | Custom subagent definitions |
-| `rules/` | Shareable rules files loaded via CLAUDE.md includes |
+| File / dir | Status | Purpose |
+|:---|:---|:---|
+| `hooks/` | Landed | Guard-rail, auth-safety, lint, syntax-check, stop-gate, and preflight hook scripts |
+| `settings.hooks.example.json` | Landed | Settings fragment that wires the ported hooks into `~/.claude/settings.json` |
+| `settings.json.tmpl` | Planned | Shared settings: statusline command and model defaults |
+| `agents/` | Planned | Custom subagent definitions |
+| `rules/` | Planned | Shareable rules files loaded via `CLAUDE.md` includes |
 
-The skills live at the repo root under `skills/` and install separately. The statusline scripts live under `config/statusline/`, and this harness wires them.
+The skills live at the repo root under `skills/` and install via `skills-*` components. Statusline scripts live in the companion `chrysaki-claude` repo via `ext-statusline`.
 
 ## Codex CLI
 
-Expected contents:
+| File / dir | Status | Purpose |
+|:---|:---|:---|
+| `hooks/` | Landed | Wrappers that run the shared Claude Code hooks under Codex (`~/.codex/hooks/`) |
+| `config.toml.tmpl` | Planned | Model, approval policy, and sandbox settings |
+| `AGENTS.md` | Planned | Shared agent instructions |
 
-| File | Purpose |
-|:---|:---|
-| `config.toml.tmpl` | Model, approval policy, sandbox settings |
-| `AGENTS.md` | Shared agent instructions |
+Install Codex ops skills into `~/.agents/skills/` using the `skills-ops-codex` component.
 
-## OpenCode
+## Antigravity (`agy`)
 
-Expected contents:
+Config root is `~/.gemini/config/`:
 
-| File | Purpose |
-|:---|:---|
-| `opencode.json.tmpl` | Provider, model, and keybind settings |
-| `AGENTS.md` | Shared agent instructions |
+| File | Status | Purpose |
+|:---|:---|:---|
+| `hooks/agy-hook-adapter.py` | Landed | Runs a plain-text hook script and wraps its stdout as `injectSteps` |
+| `hooks.example.json` | Landed | Global `hooks.json` example that adds the KIMemory index at session start |
 
-## Antigravity
+Install Antigravity ops skills into `~/.gemini/config/skills/` using `skills-ops-agy`. Wire `harnesses/antigravity/` hooks manually (`agy-hook-adapter.py` has no `setup/components/` manifest yet). `hooks.example.json` invokes `~/.local/bin/sim-hook`, so follow [Shared memory with sim (KIMemory)](../tools/sim.md) before enabling it.
 
-Config root is `~/.gemini/config/`. Expected contents:
+## OpenCode, Pi, and Hermes
 
-| File | Purpose |
-|:---|:---|
-| `hooks/agy-hook-adapter.py` | Runs a plain-text hook script and wraps its stdout as `injectSteps` |
-| `hooks.example.json` | Global `hooks.json` example that adds the KIMemory index at session start |
+Scaffolds only for now. Each README gains a file table when its first real config lands.
 
-## Pi and Hermes
+## Grok Build compatibility
 
-Scaffolds only for now. Each README gains a file table when the first config lands.
+Grok Build (`grok`) uses `~/.grok/` natively and auto-discovers `~/.claude/skills/`, `AGENTS.md`, and `CLAUDE.md`. See [Connecting Grok Build](../tips/connecting-grok.md) for standalone CLI setup, T3 Code wiring, and avoiding duplicate hooks.
+
+## T3 Code (control plane)
+
+T3 Code (`https://t3.codes`) hosts Claude Code, Codex CLI, Antigravity, Grok Build, OpenCode, and Pi behind one UI across desktop, web, and mobile. See [Setting up T3 Code](../tips/t3-code-setup.md) for host service setup, Tailscale routing, and multi-account provider wiring.
 
 ## Adding a harness
 

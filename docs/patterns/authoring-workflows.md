@@ -22,12 +22,12 @@ This split keeps the orchestrator deterministic and resumable. The agents do the
 ```js
 export const meta = {
   name: 'ultracode-fix',
-  description: 'Fix a task: sonnet explores, plan, implement, review loop',
+  description: 'Fix a task: sonnet explores, opus plans (medium), each task runs on sonnet or opus by planner-tagged complexity, opus reviews and loops fixes until approved',
   phases: [
-    { title: 'Explore', detail: 'scout the codebase when the plan needs context' },
-    { title: 'Plan', detail: 'produce a task-list fix plan' },
-    { title: 'Implement', detail: 'apply each plan task' },
-    { title: 'Review', detail: 'review, request fixes, loop until approved' },
+    { title: 'Explore', detail: 'sonnet scouts the codebase when the plan needs context', model: 'sonnet' },
+    { title: 'Plan', detail: 'opus at medium effort produces a task-list fix plan', model: 'opus' },
+    { title: 'Implement', detail: 'one task at a time: sonnet for routine tasks, opus for hard ones', model: 'sonnet' },
+    { title: 'Review', detail: 'opus at medium effort reviews, requests fixes, loops until approved', model: 'opus' },
   ],
 }
 ```
@@ -80,11 +80,14 @@ Other useful `opts`: `label` (log identity), `phase`, `model`, `effort`, and `is
 
 ## Parallel versus sequential
 
-Use `parallel()` for independent work, plain `await` for dependent steps. `ultracode-fix.mjs` runs plan tasks in dependency waves: sequential across waves, parallel within a wave.
+Use `parallel()` for independent work in isolated worktrees. Use plain `await` for dependent steps. For example, `spec-loop.mjs` runs plan waves in parallel worktrees, while `ultracode-fix.mjs` runs tasks sequentially on one shared tree:
 
 ```js
-const results = await parallel(wave.map(t => () =>
-  agent(implPrompt(t), { label: `impl:${t.id}`, model: 'opus', effort: 'low' })))
+const thunks = chunk.map((leaf) => () => tryAgent(buildPrompt(leaf), {
+  label: `build:${leaf.key}`, phase: 'Build', model: leaf.model,
+  agentType: leaf.agentType, isolation: 'worktree', schema: IMPL_SCHEMA,
+}))
+const results = await parallel(thunks)
 ```
 
 `council-loop.mjs` runs its advocate and critic in parallel, then feeds both transcripts to a single arbiter. Fan out the lenses, then converge through one synthesis agent.

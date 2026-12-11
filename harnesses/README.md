@@ -1,28 +1,26 @@
 # Harnesses
 
-Per-harness setup for the agent runtimes this hub supports. Each directory holds the
-shareable configuration for one harness: settings, hooks, custom agents, and wiring
-notes. The setup scripts symlink or copy these into place.
+Per-harness setup for the six agent runtimes this hub supports, plus guides for Grok Build and the T3 Code control plane.
 
-| Harness | Directory | Config target |
-|:---|:---|:---|
-| Claude Code | `claude-code/` | `~/.claude/` |
-| Codex CLI | `codex/` | `~/.codex/` |
-| Antigravity (agy) | `antigravity/` | `~/.gemini/config/` |
-| OpenCode | `opencode/` | `~/.config/opencode/` |
-| Pi | `pi/` | see its README |
-| Hermes | `hermes/` | see its README |
+| Harness | Directory | Config target | Status |
+|:---|:---|:---|:---|
+| Claude Code | `claude-code/` | `~/.claude/` | Ported hooks and `settings.hooks.example.json` |
+| Codex CLI | `codex/` | `~/.codex/` | Ported hook wrappers in `codex/hooks/` |
+| Antigravity (`agy`) | `antigravity/` | `~/.gemini/config/` | Ported `agy-hook-adapter.py` and `hooks.example.json` |
+| OpenCode | `opencode/` | `~/.config/opencode/` | Scaffold |
+| Pi | `pi/` | Documented when config lands | Scaffold |
+| Hermes | `hermes/` | Documented when config lands | Scaffold |
 
-## Status
+## Grok Build compatibility
 
-`claude-code/` is the primary harness. `codex/hooks/` and `antigravity/hooks/` hold
-ported hook adapters. The other directories are scaffolds: each README
-documents which files belong there and where they install. Real configs land when
-maintainers port and sanitize them.
+Grok Build (`grok` CLI and TUI) uses `~/.grok/` natively and auto-discovers `~/.claude/skills/`, `AGENTS.md`, and `CLAUDE.md`. Read [docs/tips/connecting-grok.md](../docs/tips/connecting-grok.md) for setup inside T3 Code or standalone, OAuth vs API keys, and hook deduplication.
+
+## T3 Code control plane
+
+T3 Code connects Claude Code, Codex CLI, Antigravity, Grok Build, OpenCode, and Pi in one desktop, web, and mobile UI. Read [docs/tips/t3-code-setup.md](../docs/tips/t3-code-setup.md) for canonical host setup, Tailscale routing, and multi-account Claude wiring.
 
 ## Adding a harness
 
 1. Create `harnesses/<name>/` with a README that states the config target path per OS.
-2. Add templates for any file that carries user-specific values. Use `{{variable}}`
-   placeholders and document each variable in `setup/answers.example.yml`.
+2. Add templates for any file that carries user-specific values. Use `{{variable}}` placeholders and document each variable in `setup/answers.example.yml`.
 3. Register the component in `setup/components/`.

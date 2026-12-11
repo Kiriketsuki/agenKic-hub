@@ -39,6 +39,9 @@ extra:
 plugins:
   - search
 
+exclude_docs: |
+  specs/
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -58,6 +61,7 @@ nav:
   - Skills: skills/index.md
   - Workflows: workflows/index.md
   - Tools:
+      - SIM / KIMemory: tools/sim.md
       - Stream launcher (WIP): tools/stream-launcher.md
   - Patterns:
       - Overview: patterns/index.md
@@ -70,6 +74,10 @@ nav:
       - Clip-path borders: patterns/clip-path-borders.md
   - Walkthrough: WALKTHROUGH.md
   - Tips:
+      - Replicating this setup: tips/replicate-setup.md
+      - T3 Code setup: tips/t3-code-setup.md
+      - Connecting Grok Build: tips/connecting-grok.md
+      - Grok Bot Chief of Staff: tips/grok-bot-setup.md
       - CLAUDE.md curation: tips/claude-md-curation.md
       - Hooks: tips/hooks.md
       - Linters: tips/linters.md

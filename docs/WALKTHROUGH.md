@@ -116,21 +116,24 @@ covers Linux and macOS only.
 
 ### The skill groups
 
-Skills sit under `skills/` in five groups. Each group has its own manifest
-under `setup/components/`, so the picker offers them one at a time, and
-each selection symlinks that group's skills individually into
-`~/.claude/skills/`.
+Skills sit under `skills/` in five groups. Each group has its own manifest under `setup/components/`, so the picker offers them one at a time and symlinks each skill individually into `~/.claude/skills/`. Use `skills-ops-codex` and `skills-ops-agy` to link ops skills into Codex (`~/.agents/skills/`) and Antigravity (`~/.gemini/config/skills/`). Grok Build discovers `~/.claude/skills/` automatically.
 
 | Group | Manifest | Skills | Buys you |
 |:---|:---|:---|:---|
-| `skills/core/` | `skills-core.conf` | brainstorm, brainstorm-grill, grill-me, feature-spec, implement-spec, merge-next, context-handoff, context-resume, agent-route | The spec-first loop this tier's capstone runs |
+| `skills/core/` | `skills-core.conf` | agent-route, brainstorm, brainstorm-grill, context-handoff, context-resume, critique-loop, decision-models, feature-spec, goal-writer, grill-me, implement-spec, merge-next, reframe, rubric-builder, sharpen, sim | The spec-first loop, rubric critique, decision routing, and shared SIM memory |
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
 | `skills/design/` | `skills-design.conf` | kimpeccable, taste-extract, ui-polish-loop | Reference-first token capture, anti-slop frontend craft, and a 5-step browser polish loop |
-| `skills/writing/` | `skills-writing.conf` | ste-writing, natural-voice, kilint, visual-explainer, cover-letter, animated-artifacts, animation-video | The prose house style, the voice for learning material, and a linter that checks the style |
-| `skills/ops/` | `skills-ops.conf` | repo-hooks, security-scan, croc-send, release-notes-enricher, insights-to-vault, orchestration-tracker | Guard rails and repo maintenance |
+| `skills/writing/` | `skills-writing.conf` | animated-artifacts, animation-video, cover-letter, kiconmaker, kilint, natural-voice, ste-writing, visual-explainer | The prose house style, natural voice for guides, custom icons, visuals, and `kilint` |
+| `skills/ops/` | `skills-ops.conf` | artifact-prune, circle-rule, croc-send, harness-audit, insights-to-vault, kifune, orchestration-tracker, prompt-audit, release-notes-enricher, repo-hooks, security-scan, t3-seed-prompt, t3-thread-naming | Guard rails, T3 Code orchestration prompts, harness audits, and repo maintenance |
 
-Basics needs only `skills-core`. Install the rest as Intermediate and
-Advanced call for them.
+Basics needs only `skills-core`. Install the rest as Intermediate and Advanced call for them.
+
+> **Using T3 Code, Grok Build, or multiple harnesses?**
+>
+> - [Replicating This Setup](tips/replicate-setup.md): staged profiles from one terminal to a remote control plane.
+> - [Setting up T3 Code](tips/t3-code-setup.md): multi-provider T3 Code host and client wiring.
+> - [Connecting Grok Build](tips/connecting-grok.md): standalone `grok` CLI and T3 provider setup.
+> - [Setting up a Grok Bot Chief of Staff](tips/grok-bot-setup.md): automated T3 orchestration over Remote MCP.
 
 ### tmux for agents
 
@@ -169,7 +172,7 @@ default `Ctrl+b`.
 ```
 Ctrl+a Space
 ```
-Expected outcome: a floating command palette opens, an fzf picker over 51
+Expected outcome: a floating command palette opens, an fzf picker over 52
 tmux actions from `config/tmux/scripts/palette.sh`. Type to filter, Enter
 to run, Esc to cancel. Requires `fzf` on your PATH. When fzf is absent,
 the palette prints an install hint instead of opening.
@@ -219,8 +222,7 @@ transition deliberate instead of automatic.
 ```
 Expected outcome: Claude Code writes a handoff file that orients a fresh
 session. It states the active task, the decisions made and why, the
-approaches that failed, and the concrete next steps. Run this before
-`/clear` or before compaction, not after.
+approaches that failed, and the concrete next steps. Write the handoff file before `/clear` or compaction, and track recurring cross-harness issues in [sim](tools/sim.md).
 
 ```
 /context-resume active
@@ -328,7 +330,7 @@ Study an existing skill under `skills/core/` before you write your own.
 Each `SKILL.md` carries YAML frontmatter with a `name`, a `description`
 that states its trigger phrases, and a body that walks the process step
 by step. Place a new skill under the group it serves (`skills/core/`,
-`skills/council/`, `skills/writing/`, or `skills/ops/`), then add it to
+`skills/council/`, `skills/design/`, `skills/writing/`, or `skills/ops/`), then add it to
 that group's manifest under `setup/components/` so the installer offers
 it.
 
@@ -379,7 +381,3 @@ Expected outcome: select `ext-dots` in the picker. The installer clones
 `Kiriketsuki/dots` to `~/dots` and applies it with `stow`, symlinking the
 rest of the dotfiles into your home directory. Follow the dots repo's own
 README for anything the stow pass does not cover.
-
----
-
-*Authored by: Clault KiperS 4.6*
