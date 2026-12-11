@@ -30,7 +30,7 @@ def parse_payload(raw: str) -> dict:
 def payload_account(data: dict) -> str | None:
     """Claude Code names its config dir in transcript_path. Use it as a hint."""
     path = data.get("transcript_path") or data.get("transcriptPath") or ""
-    return "aurrigo" if isinstance(path, str) and "/.claude-aurrigo/" in path else None
+    return scope.account_from_path(path) if isinstance(path, str) and path else None
 
 
 def payload_cwd(data: dict) -> str:
@@ -89,7 +89,7 @@ def main() -> int:
         os.environ["SIM_ACCOUNT"] = hint
     root = store.store_dir()
     if not root.exists():
-        print(f"{report.MARKER} store missing at {root}. Clone Kiriketsuki/KIMemory there.")
+        print(f"{report.MARKER} store missing at {root}. Initialize or clone your private KIMemory repo there.")
         return 0
     account, repo = scope.account(cwd), scope.repo(cwd)
     mode = refresh(root)

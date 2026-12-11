@@ -40,10 +40,8 @@
       "minLength": 1
     },
     "account": {
-      "enum": [
-        "personal",
-        "aurrigo"
-      ]
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,31}\\Z"
     },
     "repo": {
       "type": "string",

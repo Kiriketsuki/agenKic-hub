@@ -204,15 +204,64 @@ expand_manifest_target() {
     esac
 }
 
+# Read the default Basics component list from answers.example.yml.
+default_components() {
+    [ -f "$EXAMPLE_ANSWERS" ] || return
+    sed -n 's/^[[:space:]]*components[[:space:]]*:[[:space:]]*\(.*\)$/\1/p' "$EXAMPLE_ANSWERS" \
+        | head -n 1 \
+        | tr ',' '\n' \
+        | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/^"//; s/"$//' \
+        | grep -v '^$'
+}
+
 # Run setup.sh for one or more components. setup.sh takes a profile file, not
-# a component flag, so this writes a throwaway profile that keeps the example
-# variable values and overrides only the components line.
+# a component flag, so this writes a throwaway profile using live user defaults
+# rather than example placeholder paths.
 run_setup_for() {
-    local list="$1" tmp
+    local list="$1" tmp login user_name git_email vault_path node_bin node_path claude_dir
+    local tmux_theme accent_color accent_secondary
     tmp="$(mktemp)" || { warn "mktemp failed, run setup/setup.sh yourself."; return 1; }
+
+    login="${USER:-$(id -un 2>/dev/null || printf 'user')}"
+    user_name="$(git config user.name 2>/dev/null || true)"
+    [ -n "$user_name" ] || user_name="$login"
+    git_email="$(git config user.email 2>/dev/null || true)"
+    [ -n "$git_email" ] || git_email="$login@localhost"
+    vault_path="$HOME/dev/vault"
+    node_bin="$(command -v node 2>/dev/null || true)"
+    if [ -n "$node_bin" ]; then
+        node_path="$(dirname "$node_bin")"
+    else
+        node_path="$HOME/.local/bin"
+    fi
+    claude_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+
+    tmux_theme=""
+    accent_color=""
+    accent_secondary=""
+    if [ -f "$EXAMPLE_ANSWERS" ]; then
+        tmux_theme="$(sed -n 's/^[[:space:]]*tmux_theme_conf[[:space:]]*:[[:space:]]*//p' "$EXAMPLE_ANSWERS" | head -n 1 | sed 's/[[:space:]]*$//')"
+        accent_color="$(sed -n 's/^[[:space:]]*accent_color[[:space:]]*:[[:space:]]*//p' "$EXAMPLE_ANSWERS" | head -n 1 | sed 's/[[:space:]]*$//')"
+        accent_secondary="$(sed -n 's/^[[:space:]]*accent_color_secondary[[:space:]]*:[[:space:]]*//p' "$EXAMPLE_ANSWERS" | head -n 1 | sed 's/[[:space:]]*$//')"
+    fi
+    # shellcheck disable=SC2088  # The tilde is a case pattern, not a path.
+    case "$tmux_theme" in
+        "~/"*) tmux_theme="$(expand_manifest_target "$tmux_theme")" ;;
+        *) tmux_theme="$HOME/.config/tmux/chrysaki/tmux/chrysaki.conf" ;;
+    esac
+    [ -n "$accent_color" ] || accent_color='"#7aa2f7"'
+    [ -n "$accent_secondary" ] || accent_secondary='"#9ece6a"'
+
     {
         printf 'components: %s\n' "$list"
-        grep -v '^[[:space:]]*components[[:space:]]*:' "$EXAMPLE_ANSWERS"
+        printf 'user_name: %s\n' "$user_name"
+        printf 'git_email: %s\n' "$git_email"
+        printf 'vault_path: %s\n' "$vault_path"
+        printf 'node_path: %s\n' "$node_path"
+        printf 'claude_config_dir: %s\n' "$claude_dir"
+        printf 'tmux_theme_conf: %s\n' "$tmux_theme"
+        printf 'accent_color: %s\n' "$accent_color"
+        printf 'accent_color_secondary: %s\n' "$accent_secondary"
     } > "$tmp"
     info "Running setup.sh for: $list"
     bash "$SCRIPT_DIR/setup.sh" --profile "$tmp"
@@ -247,10 +296,13 @@ component_expected_paths() {
     while IFS= read -r f; do
         [ -n "$f" ] || continue
         rel="${f#"$src_dir"/}"
+        case "/$rel" in
+            */README.md|*/.gitkeep|*/tests/*|*/__pycache__/*|*.pyc) continue ;;
+        esac
         case "$rel" in *.tmpl) rel="${rel%.tmpl}" ;; esac
         printf 'file\t%s\t%s\n' "$tgt_dir/$rel" "$f"
     done <<EOF
-$(find "$src_dir" -type f ! -name README.md ! -name .gitkeep 2>/dev/null | sort)
+$(find "$src_dir" -type f 2>/dev/null | sort)
 EOF
 }
 
@@ -329,12 +381,18 @@ component_is_checkable() {
 
 step1_symlinks() {
     step_header 1 "Verify the setup.sh install"
-    info "setup.sh links or renders each component under setup/components/"
-    info "into your config directories. This checks every component that"
-    info "carries files today. Empty harness scaffolds stay out of the check."
+    info "setup.sh links or renders components under setup/components/"
+    info "into your config directories. This checks the default Basics"
+    info "components from answers.example.yml and notes any optional extras."
 
-    local name type missing="" checked=""
-    for name in $(component_names); do
+    local basics name type missing="" checked="" optional_out="" opt_header=0
+    basics="$(default_components)"
+    if [ -z "$basics" ]; then
+        warn "No default components found in $EXAMPLE_ANSWERS."
+        return 1
+    fi
+
+    for name in $basics; do
         type="$(component_field "$name" type)"
         [ "$type" = "external" ] && continue
         component_is_checkable "$name" || continue
@@ -349,18 +407,41 @@ step1_symlinks() {
     done
 
     if [ -z "$checked" ]; then
-        warn "No component declares any artifact. Check setup/components/."
+        warn "No Basics component declares any artifact. Check setup/components/."
         return 1
     fi
 
+    for name in $(component_names); do
+        printf '%s\n' "$basics" | grep -Fxq "$name" && continue
+        type="$(component_field "$name" type)"
+        [ "$type" = "external" ] && continue
+        component_is_checkable "$name" || continue
+        if component_report "$name" >/dev/null 2>&1; then
+            if [ "$opt_header" = 0 ]; then
+                printf '\n  %sOptional components:%s\n' "$C_BOLD" "$C_RESET"
+                opt_header=1
+            fi
+            ok "optional installed: $name -> $(component_field "$name" target)"
+        else
+            optional_out="$(component_report "$name" 2>&1 || true)"
+            if printf '%s\n' "$optional_out" | grep -qE 'found:|wrong target:'; then
+                if [ "$opt_header" = 0 ]; then
+                    printf '\n  %sOptional components:%s\n' "$C_BOLD" "$C_RESET"
+                    opt_header=1
+                fi
+                info "optional partial: $name -> $(component_field "$name" target)"
+            fi
+        fi
+    done
+
     if [ -z "$missing" ]; then
-        ok "All installable components are in place."
+        ok "All Basics components are in place."
         mark_step_done step1
         return 0
     fi
 
-    warn "These components are incomplete:$missing"
-    info "Install everything, or install only the missing components."
+    warn "These Basics components are incomplete:$missing"
+    info "Install the missing Basics components, or run the full picker."
     local answer
     answer="$(choose_prompt "What do you want to run?" \
         "Install the missing components" \
@@ -382,7 +463,7 @@ step1_symlinks() {
         component_report "$name" >/dev/null || missing="$missing $name"
     done
     if [ -z "$missing" ]; then
-        ok "All installable components are in place."
+        ok "All Basics components are in place."
         mark_step_done step1
         return 0
     fi

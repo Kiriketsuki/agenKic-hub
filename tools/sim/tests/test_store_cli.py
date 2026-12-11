@@ -5,7 +5,7 @@ import json
 import pytest
 
 from helpers import attempt, ev, fact, problem
-from kimemory import cli, index, schema, store
+from kimemory import cli, index, report, schema, scope, store
 
 
 def test_append_and_read_round_trip(root):
@@ -111,3 +111,59 @@ def test_search_ranks_matching_record_first(root, capsys):
     assert run("search", "agent claimed done without verification") == 0
     first = capsys.readouterr().out.splitlines()[0]
     assert "premature completion" in first
+
+
+@pytest.mark.parametrize("slug", ["work", "client-a", "team_1", "legacy-acct", "a", "a" * 32])
+def test_arbitrary_valid_account_slugs(root, capsys, slug):
+    assert scope.valid_account(slug)
+    assert cli.main(["--account", slug, "--repo", "demo", "cite", "--new", f"issue for {slug}"]) == 0
+    pid = capsys.readouterr().out.strip()
+    assert pid
+    assert cli.main(["--account", slug, "--repo", "demo", "read"]) == 0
+    out = capsys.readouterr().out
+    assert f"account={slug} repo=demo: 1 open problems" in out
+
+
+@pytest.mark.parametrize("bad", ["", "-lead", "_lead", "Upper", "has space", "a" * 33, "work\n"])
+def test_invalid_account_slug_rejected(root, capsys, bad):
+    assert not scope.valid_account(bad)
+    event = fact()
+    event["account"] = bad
+    with pytest.raises(schema.SchemaError):
+        schema.validate(event)
+    assert cli.main([f"--account={bad}", "--repo", "demo", "read"]) == cli.USAGE_EXIT
+    assert "invalid account" in capsys.readouterr().err
+
+
+def test_cli_all_scopes_read_and_full_flag(root, capsys):
+    p_personal = problem("personal issue")
+    p_work = problem("client issue")
+    p_work["account"] = "client-a"
+    p_work["repo"] = "other-repo"
+    a_work = attempt(p_work["id"])
+    a_work["account"] = "client-a"
+    a_work["repo"] = "other-repo"
+    store.append([p_personal, p_work, a_work], root)
+
+    assert cli.main(["--account", "personal", "--repo", "demo", "read"]) == 0
+    scoped = capsys.readouterr().out
+    assert "personal issue" in scoped and "client issue" not in scoped
+
+    assert cli.main(["--all-scopes", "read"]) == 0
+    all_out = capsys.readouterr().out
+    assert all_out.splitlines()[0].startswith(f"{report.MARKER} scope=all: 2 open problems, 1 pending attempts")
+    assert "personal issue" in all_out and "client issue" in all_out
+
+
+def test_cli_read_full_vs_truncated_hint(root, capsys):
+    store.append([problem(f"long problem {i} " + "x" * 60) for i in range(250)], root)
+    assert run("read") == 0
+    truncated = capsys.readouterr().out
+    assert len(truncated) <= report.MAX_CHARS
+    assert truncated.splitlines()[-1].endswith("more open problems. Run `sim read --full` to list all.")
+
+    assert run("read", "--full") == 0
+    full_out = capsys.readouterr().out
+    assert len(full_out) > report.MAX_CHARS
+    assert "Run `sim read --full` to list all." not in full_out
+    assert "long problem 249" in full_out

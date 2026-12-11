@@ -1,0 +1,20 @@
+# Extended regular expressions scanned against tracked files only (not history).
+# A match in a tracked file fails tools/check-internal-text.sh.
+# A bracket around one letter keeps a pattern from matching this file.
+#
+automations/webhook/[0-9a-f]{8}-[0-9a-f]{4}-
+\b[A]urrigo\b
+\b[a]urrigo\b
+\b[A]utoConnect\b
+\b[a]utoconnect\b
+\.claude-[a]urrigo
+C0[C]P8Q5FX7D
+C0[C]HV835YPM
+\b[k]iraext\b
+\b[K]iwork-Arch\b
+\b[k]iwork-arch\b
+3cb5136[f]-f851-483c-9ec2-146e4cef9a1e
+5ce5805[b]-f7c2-4bea-8f4b-dd141f7b9543
+\b[J]oachim\b
+Clault [K]iper
+/home/[k]iriketsuki

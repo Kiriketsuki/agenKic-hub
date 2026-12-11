@@ -76,12 +76,13 @@ def git_warning(label: str, path: Path, local_changes: bool) -> str | None:
 
 
 def build(con, account: str, repo: str, store_root: Path, hub_root: Path | None,
-          max_chars: int = MAX_CHARS, stale: bool = False) -> str:
-    problems = open_problems(con, account, repo)
-    waiting = pending(con, account, repo)
+          max_chars: int = MAX_CHARS, stale: bool = False, all_scopes: bool = False) -> str:
+    problems = open_problems(con, account, repo, all_scopes)
+    waiting = pending(con, account, repo, all_scopes)
     oldest = _age(waiting[0]["created"]) if waiting else "-"
+    scope_label = "scope=all" if all_scopes else f"account={account} repo={repo}"
     head = [
-        f"{MARKER} account={account} repo={repo}: {len(problems)} open problems, "
+        f"{MARKER} {scope_label}: {len(problems)} open problems, "
         f"{len(waiting)} pending attempts (oldest {oldest}).",
         "Before a skill, hook or rule edit: `sim cite <id>` or `sim cite --new`, then "
         "`sim predict`. On a failure: `sim search <words>`. Detail: `sim show <id>`.",
@@ -111,7 +112,7 @@ def _problem_line(p) -> str:
 def _fit(head: list[str], lines: list[str], max_chars: int) -> str:
     out, used = list(head), sum(len(x) + 1 for x in head)
     for i, line in enumerate(lines):
-        tail = f"... {len(lines) - i} more open problems. Run `sim read` to list all."
+        tail = f"... {len(lines) - i} more open problems. Run `sim read --full` to list all."
         if used + len(line) + 1 + len(tail) + 1 > max_chars:
             out.append(tail)
             break

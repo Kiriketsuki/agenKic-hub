@@ -13,9 +13,11 @@ parses non-empty hook stdout as JSON, so the wrappers convert plain-text output.
 `~/.codex/hooks.json` names a wrapper and a target script, for example:
 `bash "$HOME/.codex/hooks/normalize-lifecycle-hook.sh" SessionStart "$HOME/.local/bin/sim-hook"`.
 
-The adapter sets `CODEX_VAULT_ROOT` from the environment, or from the first parent
-directory that holds `000-System`. Codex skips a new hook until you trust it with
-`/hooks` in the Codex TUI.
+The adapter sets `CODEX_VAULT_ROOT` from the environment, or walks up to the
+first parent directory that holds `CODEX_VAULT_MARKER` (default `.obsidian`).
+Set `CODEX_VAULT_ROOT` to override discovery, or set `CODEX_VAULT_MARKER` to
+match a different workspace marker. Codex skips a new hook until you trust it
+with `/hooks` in the Codex TUI.
 
 `setup.sh` installs these files into `~/.codex/hooks/`, without `tests/`. It skips the
 component when `~/.codex` or `~/.codex/hooks` is a link, so it never writes into the

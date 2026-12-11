@@ -118,7 +118,7 @@ Never set `ANTHROPIC_AUTH_TOKEN`. That variable overrides your `claude.ai` login
 
 ### Per-account MCP servers
 
-Claude Code stores user MCP servers in `~/.claude.json` per config directory. Register MCP servers explicitly for each secondary account so T3 threads can see them:
+Claude Code stores user MCP servers in `$HOME/.claude.json` for the default profile. When `CLAUDE_CONFIG_DIR` is set, it stores them in `$CLAUDE_CONFIG_DIR/.claude.json` instead. Register MCP servers explicitly for each secondary account so T3 threads can see them:
 
 ```bash
 CLAUDE_CONFIG_DIR=~/.claude-work claude mcp add-json --scope user <server-name> '<json>'

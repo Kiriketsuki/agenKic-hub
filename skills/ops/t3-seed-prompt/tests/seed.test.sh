@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks seed.mjs: the examples are current, no prompt without --autoconnect
-# names the AutoConnect group, and bad input fails.
+# Checks seed.mjs: the examples are current, no prompt without --addon
+# includes team add-on text, and bad input fails.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 seed="$here/seed.mjs"
@@ -14,9 +14,12 @@ for f in "$tmp"/*.txt; do
   name="$(basename "$f")"
   cmp -s "$f" "$here/examples/$name" || bad "examples/$name is stale. Run examples/make.sh"
   case "$name" in
-    autoconnect-*) grep -q 'AUTOCONNECT ADD-ON' "$f" || bad "$name lacks the add-on" ;;
-    *) if grep -qiE 'autoconnect|aurrigo|kifune|boat|rigo' "$f"; then bad "$name leaks AutoConnect text"; fi ;;
+    team-*) grep -q 'TEAM ADD-ON' "$f" || bad "$name lacks the add-on" ;;
+    *) if grep -q 'TEAM ADD-ON' "$f"; then bad "$name leaks TEAM ADD-ON text"; fi ;;
   esac
+  if grep -qiE '[a]utoconnect|[a]urrigo|[k]iraext|[k]iwork|[j]oachim|kifune|rigo|jovian|bossi' "$f"; then
+    bad "$name leaks private or employer text"
+  fi
   grep -q 'CIRCLE RULE' "$f" || bad "$name lacks the Circle rule"
   grep -q 'NEEDS YOU: nothing' "$f" || bad "$name lacks the NEEDS YOU rule"
 done
@@ -34,6 +37,9 @@ node "$seed" --role orch --title "Orch: notes-app · Bad_Slug" "${base[@]}" >/de
 node "$seed" --role build --title "Build: sync" "${base[@]}" --slug "bad_slug" >/dev/null 2>&1 && bad "invalid --slug passed"
 node "$seed" --role orch --title "Orch: notes-app · sync-rewrite #40" "${base[@]}" --slug "other-slug" >/dev/null 2>&1 && bad "mismatched orch --slug passed"
 node "$seed" --role orch --title "Orch: notes-app · sync-rewrite #40" "${base[@]}" --slug "sync-rewrite" | grep -q "Canonical slug: sync-rewrite." || bad "valid orch --slug did not propagate"
+node "$seed" --role orch --title "Orch: notes-app · sync-rewrite #40" "${base[@]}" --addon "$tmp/missing-addon.md" >/dev/null 2>&1 && bad "missing --addon path passed"
+printf '# Empty\nNo fence here.\n' > "$tmp/bad-addon.md"
+node "$seed" --role orch --title "Orch: notes-app · sync-rewrite #40" "${base[@]}" --addon "$tmp/bad-addon.md" >/dev/null 2>&1 && bad "invalid --addon without text block passed"
 [ "$(node "$seed" --list | wc -l)" -eq 11 ] || bad "--list does not show 11 roles"
 
 if [ "$fails" -ne 0 ]; then echo "$fails failure(s)"; exit 1; fi

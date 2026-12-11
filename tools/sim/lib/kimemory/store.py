@@ -36,7 +36,7 @@ def store_dir() -> Path:
 
 
 def host() -> str:
-    """Return the machine prefix for IDs, for example kiwork-arch."""
+    """Return the machine prefix for IDs, for example dev-laptop."""
     name = os.environ.get("SIM_HOST") or socket.gethostname().split(".")[0]
     clean = re.sub(r"[^a-z0-9-]+", "-", name.lower()).strip("-")
     return clean or "unknown-host"

@@ -1,6 +1,6 @@
 {
   "session_id": "00000000-0000-0000-0000-000000000000",
-  "transcript_path": "/home/user/.claude-aurrigo/projects/-home-user-work-neutral/00000000-0000-0000-0000-000000000000.jsonl",
+  "transcript_path": "/home/user/.claude-work/projects/-home-user-work-neutral/00000000-0000-0000-0000-000000000000.jsonl",
   "cwd": "/home/user/work/neutral",
   "scratchpad_dir": "/home/user/work/neutral/00000000-0000-0000-0000-000000000000/scratchpad",
   "hook_event_name": "SessionStart",

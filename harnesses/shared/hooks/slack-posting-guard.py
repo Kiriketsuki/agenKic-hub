@@ -1,11 +1,11 @@
-"""Block Slack message writes to the AutoConnect requirements channel."""
+"""Block Slack message writes to restricted channels."""
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-CHANNEL = "C0CP8Q5FX7D"
 FILE_UPLOAD_TOOL = "slack_complete_file_upload"
 WRITE_TOOLS = frozenset(
     {
@@ -18,7 +18,19 @@ WRITE_TOOLS = frozenset(
     }
 )
 DESTINATION_FIELDS = ("channel_id", "channel", "conversation_id")
-REASON = f"Slack posting to {CHANNEL} is reserved for Rigo. Use the team channel."
+DEFAULT_REASON = "Slack posting to {channel} is restricted. Use the team working channel."
+
+
+def blocked_channels() -> frozenset[str]:
+    """Return configured restricted channel IDs from SLACK_BLOCKED_CHANNELS."""
+    raw = os.environ.get("SLACK_BLOCKED_CHANNELS", "")
+    return frozenset(part.strip() for part in raw.split(",") if part.strip())
+
+
+def block_reason(channel: str) -> str:
+    """Format the denial message for a restricted channel."""
+    template = os.environ.get("SLACK_BLOCK_REASON") or DEFAULT_REASON
+    return template.replace("{channel}", channel)
 
 
 def registration() -> dict:
@@ -47,6 +59,10 @@ def main() -> int:
         sys.stdout.write(json.dumps(registration(), indent=2) + "\n")
         return 0
 
+    blocked = blocked_channels()
+    if not blocked:
+        return 0
+
     try:
         event = json.load(sys.stdin)
     except (ValueError, UnicodeError):
@@ -67,8 +83,16 @@ def main() -> int:
     if not isinstance(arguments, dict):
         return block("Slack guard could not read the message destination.")
     destinations = [arguments.get(field) for field in DESTINATION_FIELDS]
-    if CHANNEL in destinations:
-        return block(REASON)
+    matched = next(
+        (
+            value.strip()
+            for value in destinations
+            if isinstance(value, str) and value.strip() in blocked
+        ),
+        None,
+    )
+    if matched is not None:
+        return block(block_reason(matched))
     if method == FILE_UPLOAD_TOOL and all(value is None for value in destinations):
         return 0
     if not any(isinstance(value, str) and value.strip() for value in destinations):

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from helpers import attempt, ev, problem
-from kimemory import index, report, store
+from kimemory import index, migrate, report, scope, store
 
 HOOK = Path(__file__).resolve().parents[1] / "bin" / "sim-hook"
 
@@ -19,14 +19,14 @@ def test_cap_with_700_problems(root):
     text = report.build(con, "personal", "demo", root, None)
     assert text.startswith(report.MARKER)
     assert len(text) <= report.MAX_CHARS
-    assert "more open problems" in text.splitlines()[-1]
+    assert "more open problems. Run `sim read --full` to list all." in text.splitlines()[-1]
 
 
 def test_scope_filter(root):
     other = problem("other repo problem")
     other["repo"] = "elsewhere"
     work = problem("work account problem")
-    work["account"] = "aurrigo"
+    work["account"] = "work"
     store.append([problem("mine"), other, work], root)
     con = index.open_index(root)
     text = report.build(con, "personal", "demo", root, None)
@@ -53,14 +53,50 @@ AGY_ADAPTER = Path(__file__).resolve().parents[3] / "harnesses/antigravity/hooks
 needs_agy = pytest.mark.skipif(not AGY_ADAPTER.is_file(), reason="agy adapter not in this tree")
 
 
-def test_golden_payloads_parse():
+def test_golden_payloads_parse(root):
     from kimemory import hook
-    expected = {"claude-personal": None, "claude-aurrigo": "aurrigo", "agy": None, "codex": None}
+    (root / "config").mkdir()
+    (root / "config" / "accounts.json").write_text(
+        json.dumps({"work": {"config_dirs": [".claude-work"]}})
+    )
+    expected = {"claude-personal": None, "claude-work": "work", "agy": None, "codex": None}
     for name, account in expected.items():
         data = hook.parse_payload((FIXTURES / f"{name}-session-start.json").read_text())
         assert hook.payload_account(data) == account
         assert hook.payload_cwd(data) == os.getcwd()  # fixture cwd does not exist here
     assert hook.parse_payload("not json") == {} and hook.parse_payload("[1]") == {}
+
+
+def test_account_from_path_and_migrate_dirs(root, tmp_path):
+    custom_cfg = tmp_path / "custom-cfg"
+    custom_cfg.mkdir()
+    home = tmp_path / "home"
+    assert migrate._account_dirs(home) == (("personal", home / ".claude"),)
+    (root / "config").mkdir()
+    (root / "config" / "accounts.json").write_text(
+        json.dumps({
+            "work": {"config_dirs": [".claude-work"]},
+            "client-a": {"config_dirs": [str(custom_cfg)]},
+        })
+    )
+    assert scope.account_from_path("/home/alice/.claude-work/projects/x.jsonl") == "work"
+    assert scope.account_from_path("/home/alice/.claude/projects/x.jsonl") is None
+    assert scope.account_from_path(str(custom_cfg / "projects/x.jsonl")) == "client-a"
+    assert migrate._account_dirs(home) == (
+        ("personal", home / ".claude"),
+        ("work", home / ".claude-work"),
+        ("client-a", custom_cfg),
+    )
+
+    for cfg in (".claude", ".claude-work"):
+        mem = home / cfg / "projects" / "-tmp-proj" / "memory"
+        mem.mkdir(parents=True)
+        (mem / "note.md").write_text("---\nname: note\ndescription: d\ntype: project\n---\nbody\n")
+    migrate_bin = Path(__file__).resolve().parents[1] / "bin" / "sim-migrate"
+    done = subprocess.run(["python3", str(migrate_bin), "--home", str(home)],
+                          capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0
+    assert "RESULT: PASS" in done.stdout and "2/2 pass" in done.stdout
 
 
 @needs_agy

@@ -12,8 +12,8 @@ origin: SIM, arXiv 2611.18856, App. D.1 to D.3 (adapted)
 
 # sim: shared problem and fact memory
 
-KIMemory is one store for Claude Code (both accounts), Codex, Antigravity and T3 Code.
-The data lives in the private repo `Kiriketsuki/KIMemory`. The `sim` CLI reads and
+KIMemory is one store for Claude Code (across accounts), Codex, Antigravity, and T3 Code.
+The data lives in your private KIMemory git repository. The `sim` CLI reads and
 writes it. A SessionStart hook prints the index of open problems in scope, with the
 marker `[KIMemory index]`.
 
@@ -73,12 +73,18 @@ with `sim show <id>`.
 | `sim merge --identical` | List open problems with the same name |
 | `sim rebuild --check` | Rebuild the index. List broken lines and anomalies |
 
-Scope: each record has `account` (personal or aurrigo) and `repo` (the git toplevel
-name, or `*` outside git). Override with `--account`, `--repo` or `--all-scopes`.
+Scope: each record has `account` (a lowercase slug such as `personal` or `work`) and
+`repo` (the git toplevel name, or `*` outside git). Place global flags (`--account`,
+`--repo`, `--actor`, `--all-scopes`) before the subcommand, for example
+`sim --all-scopes read`.
+
+Optional `$KIMEMORY_DIR/config/accounts.json` maps `paths` and `config_dirs` to account
+slugs. `skills-core.conf` links this skill into `~/.claude/skills/sim`. Other harnesses
+need a symlink to `skills/core/sim`.
 
 ## Rules
 
-- Never copy KIMemory data or Aurrigo text into agenKic-hub. The hub is public.
+- Never copy KIMemory data or private text into agenKic-hub. The hub is public.
 - Commit and push `events*.jsonl` in KIMemory after a write session. The hook warns
   when the event log has uncommitted lines or the clone is behind origin.
 - On a git conflict in `events*.jsonl`, keep both sides. The union driver does this.

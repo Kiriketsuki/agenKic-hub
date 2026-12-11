@@ -35,7 +35,8 @@ def _fail(text: str) -> int:
 
 def cmd_read(args, con) -> int:
     text = report.build(con, args.account, args.repo, store.store_dir(), report.hub_root(),
-                        max_chars=10**9 if args.full else report.MAX_CHARS)
+                        max_chars=10**9 if args.full else report.MAX_CHARS,
+                        all_scopes=args.all_scopes)
     print(text)
     return 0
 
@@ -209,7 +210,7 @@ def cmd_rebuild(args, con) -> int:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sim", description="KIMemory: SIM problems and facts.")
-    p.add_argument("--account", choices=scope.ACCOUNTS)
+    p.add_argument("--account", help="account scope, default: from accounts.json or 'personal'")
     p.add_argument("--repo", help="repo scope, default: git toplevel name, '*' outside git")
     p.add_argument("--actor", help="who writes the event, default: harness@host")
     p.add_argument("--all-scopes", action="store_true", help="ignore account and repo")
@@ -281,7 +282,9 @@ def _check_args(args) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
-    args.account = args.account or scope.account()
+    if args.account is not None and not scope.valid_account(args.account):
+        return _fail(f"invalid account {args.account!r}")
+    args.account = args.account if args.account is not None else scope.account()
     args.repo = args.repo or scope.repo()
     problem = _check_args(args)
     if problem:

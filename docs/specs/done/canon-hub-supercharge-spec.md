@@ -9,11 +9,11 @@ entry point.
 
 **Problem**: The canon hub has a flat 23-skill tree with one all-or-nothing
 manifest. Its statusline is only a README pointer to chrysaki-claude. It has no
-link to the dots or chrysaki repos. It has no onboarding path. The Aurrigo hub
+link to the dots or chrysaki repos. It has no onboarding path. The private fork
 now carries a richer, proven onboarding stack that the canon hub lacks.
 
 **Out of Scope**: Any change to <private-fork> (frozen donor). Any sync
-mechanism between the hubs. A backport of the Aurrigo 816-line installer
+mechanism between the hubs. A backport of the private fork 816-line installer
 wizard. Absorbing statusline, theme, or dots content into canon (sibling
 repos stay sources of truth). A Chrysaki restyle of the onboarding deck.
 
@@ -48,7 +48,7 @@ repos stay sources of truth). A Chrysaki restyle of the onboarding deck.
   Acceptance: the installer picker lists the four groups, and the skills step
   re-creates per-skill symlinks from the new group paths.
 - `setup/relink.sh`: one-shot script that repairs the vault symlinks
-  (`000-System/Skills/<name>` targets) after the regroup. Acceptance: after a
+  (`<vault-skills-dir>/<name>` targets) after the regroup. Acceptance: after a
   run, every vault skill symlink resolves.
 - Grep sweep: every `skills/<name>` reference in docs, manifests, and mkdocs
   nav updates to the group path. Acceptance: no dangling reference remains.
@@ -66,9 +66,9 @@ repos stay sources of truth). A Chrysaki restyle of the onboarding deck.
     activates the `{{tmux_theme_conf}}` source line in the rendered conf.
   - `ext-dots`: clones Kiriketsuki/dots and applies it with stow.
 - Command palette: `config/tmux/scripts/palette.sh` plus the Section 8
-  binding, copied from the Aurrigo port. Acceptance: Prefix+Space opens the
+  binding, copied from the private fork port. Acceptance: Prefix+Space opens the
   palette, and the script prints an install hint when fzf is absent.
-- `setup/walkthrough.sh`: canon adaptation of the Aurrigo script. Same five
+- `setup/walkthrough.sh`: canon adaptation of the private fork script. Same five
   steps, checks driven by the new group and ext manifests. The statusline
   step is ext-aware: when `ext-statusline` is not installed, it offers the
   install instead of failing. Acceptance: completes on a machine without
@@ -76,7 +76,7 @@ repos stay sources of truth). A Chrysaki restyle of the onboarding deck.
 - `docs/WALKTHROUGH.md`: canon edition. Tiered path, command-first steps,
   the any-skill capstone, the 80 percent handoff trigger. The extras section
   documents the real `ext-*` components instead of prose pointers.
-  Aurrigo-specific content does not carry over.
+  Private fork content does not carry over.
 - README landing rework: Start Here table with deep links into WALKTHROUGH
   tiers plus a short quick start above the fold, catalogue below.
 - `docs/tips/`: claude-md-curation, hooks, linters, multi-account, ported
@@ -117,7 +117,7 @@ public.
 | Regroup breaks vault and ~/.claude skill symlinks | High | setup skills step re-links from group paths, relink.sh repairs the vault, both run in the same change |
 | Ext delegate scripts change interface upstream | Medium | manifests pin the run entry point, install summary prints the repo sha |
 | Walkthrough drifts from installer components | Medium | step checks derive from setup/components/ manifests, nothing hardcoded |
-| Donor content carries Aurrigo references | Low | grep sweep for aurrigo, <work-ssh-host>, org URLs before commit |
+| Donor content carries private fork references | Low | grep sweep for org names, <work-ssh-host>, org URLs before commit |
 
 ## Acceptance Scenarios
 
@@ -212,6 +212,3 @@ Feature: Canon Hub Upgrade
 - Sibling repos: Kiriketsuki/dots, Kiriketsuki/chrysaki,
   Kiriketsuki/chrysaki-claude
 - Donor spec: <private-fork> docs/specs/todo/lower-barrier-onboarding-spec.md
-
----
-*Authored by: Clault KiperF 5.0*

@@ -45,7 +45,18 @@ git remote add origin <your-private-repo-url>
 git push -u origin main
 ```
 
-Optional: create `config/accounts.json` inside your private repository to map local workspace roots or `CLAUDE_CONFIG_DIR` folder names to account scopes without publishing local paths. By default, `sim` tags events under the `personal` account unless `SIM_ACCOUNT` or `--account` overrides it.
+Optional: create `$KIMEMORY_DIR/config/accounts.json` in your private repository to map workspaces without publishing local paths. Each account key maps `paths` (workspace root prefixes) and `config_dirs` (harness config directory names or paths):
+
+```json
+{
+  "work": {
+    "paths": ["~/work"],
+    "config_dirs": [".claude-work"]
+  }
+}
+```
+
+Account slugs use 1 to 32 characters matching `^[a-z0-9][a-z0-9_-]{0,31}\Z`. By default, `sim` tags events under `personal` unless `SIM_ACCOUNT` or `--account` overrides it.
 
 ## Set KIMEMORY_DIR and install binaries
 
@@ -150,7 +161,7 @@ Grok Build can invoke `sim` from the terminal or read compatible Claude Code hoo
 
 ## Daily usage
 
-Install the `sim` skill via `skills-core` so agents follow this loop before edits to skills, hooks, rules, or agent instructions, and on any failure. See [the sim skill](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/sim/SKILL.md) and [tools/sim/README.md](https://github.com/Kiriketsuki/agenKic-hub/blob/main/tools/sim/README.md) for full details.
+`setup/components/skills-core.conf` links `skills/core/sim` into `~/.claude/skills/sim` when you install `skills-core`. For Codex CLI (`~/.agents/skills/sim`), Antigravity (`~/.gemini/config/skills/sim`), or other harnesses, symlink `skills/core/sim` into the harness skills directory. See [Manual symlinks](../setup/symlinks.md), [the sim skill](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/sim/SKILL.md), and [tools/sim/README.md](https://github.com/Kiriketsuki/agenKic-hub/blob/main/tools/sim/README.md) for full details.
 
 | Command | Purpose |
 | :--- | :--- |
@@ -170,7 +181,7 @@ Helper scripts shipped alongside `sim`:
 - `sim-migrate`: dry-run migration from legacy auto-memory markdown files into a temporary store. Pass `--apply` after inspecting the dry-run report.
 - `sim-recall`: measures retrieval `recall@k` against optional `eval/failure-queries.json` queries.
 
-Scope defaults to the current account and git repository basename (`*` outside a repository). Override with `--account`, `--repo`, or `--all-scopes`. After write sessions, commit and push `events*.jsonl` inside `KIMEMORY_DIR` so other machines pull the new events.
+Scope defaults to the current account and git repository basename (`*` outside a repository). Pass global flags (`--account`, `--repo`, `--actor`, `--all-scopes`) before the subcommand, for example `sim --all-scopes read` or `sim --account work pending`. After write sessions, commit and push `events*.jsonl` inside `KIMEMORY_DIR` so other machines pull the new events.
 
 ## Public vs private boundary
 

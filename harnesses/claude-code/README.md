@@ -41,8 +41,6 @@ submodules. `explore-suggest.sh` promoted a code-graph tool that the user can di
 
 See `docs/patterns/hooks.md` for the design walkthrough and installation steps.
 
-The skills themselves live at the repo root under `skills/` and install separately.
-The statusline scripts live under `config/statusline/` and this harness wires them.
+The skills live at the repo root under `skills/` and install separately via `skills-*` components. Statusline scripts live in the companion `chrysaki-claude` repo and install via `ext-statusline`, while `config/statusline/README.md` holds a pointer only.
 
-Source of truth today: the author's Linux machine (`~/.claude/`). Files land here
-after sanitization. See `docs/setup/` for install instructions.
+Install status: `./setup/setup.sh` (`harness-claude-code`) installs `hooks/` and `settings.hooks.example.json` into `~/.claude/`. Merge `settings.hooks.example.json` into `~/.claude/settings.json` to enable the hooks. Source of truth today: the author's Linux machine (`~/.claude/`). See `docs/setup/harnesses.md` and `docs/setup/install.md` for details.

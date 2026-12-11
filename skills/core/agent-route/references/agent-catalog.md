@@ -30,7 +30,7 @@ These come from `~/.claude/agents/*.md`.
 | subagent_type | Domain |
 |:---|:---|
 | `Agents Orchestrator` | Pipeline management across a development workflow |
-| `Aurrigo Visual Explainer` | Branded Visual Explainer HTML for Aurrigo projects |
+| `Visual Explainer` | Visual Explainer HTML for technical diagrams and architectures |
 | `Backend Architect` | Backend design, databases, APIs, cloud infrastructure |
 | `Code Reviewer` | Review for correctness, maintainability, security, performance |
 | `diagnosis` | Read-only root-cause analysis with a structured report |
