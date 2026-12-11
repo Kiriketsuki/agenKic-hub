@@ -102,11 +102,12 @@ Expected outcome: prints every action the picker's selection would take,
 with no change on disk. Run this first if you want to preview before you
 commit.
 
-For a non-interactive run, copy `setup/answers.example.yml`, edit the
-`components:` line and the template variables, then pass it back in:
+For a non-interactive run, copy `setup/answers.example.yml` to
+`~/my-answers.yml` outside the git repository, edit the `components:`
+line and the template variables, then pass it back in:
 
 ```bash
-./setup/setup.sh --profile setup/answers.yml
+./setup/setup.sh --profile ~/my-answers.yml
 ```
 Expected outcome: the same install runs with no prompts.
 

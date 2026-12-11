@@ -2,7 +2,7 @@
 # One-shot repair for vault skill symlinks after the skills/ regroup.
 #
 # The Obsidian vault stores each skill as a symlink at
-# 000-System/Skills/<name>, pointing (relative path) at
+# Skills/<name>, pointing (relative path) at
 # agenKic-hub/skills/<name>. The regroup moves every skill under
 # agenKic-hub/skills/<group>/<name>, so each old symlink now points at a
 # path that no longer exists. This script finds every symlink under the
@@ -13,10 +13,10 @@
 # directory, so repairing the vault symlinks repairs both sides at once.
 #
 # Pass --sweep to run a second repair instead. The sweep looks for links
-# under the harness config directories ($HOME/.claude, $HOME/.claude-aurrigo,
-# $HOME/.codex and $HOME/.config/opencode). It repoints a link when its
-# target holds the old repo name agenKic-sKills, or when the link is dangling
-# and points into agenKic-hub. The new target must exist.
+# under the harness config directories ($HOME/.claude, $HOME/.claude-*,
+# $HOME/.codex, $HOME/.agents, $HOME/.gemini/config and $HOME/.config/opencode).
+# It repoints a link when its target holds the old repo name agenKic-sKills,
+# or when the link is dangling and points into agenKic-hub. The new target must exist.
 set -u
 
 DRY_RUN=0
@@ -53,9 +53,9 @@ locate_in_repo() {
 
 # Repoint stale links under the harness config directories.
 sweep_links() {
-    local root link cur new base fixed=0 skipped=0 check
-    for root in "$HOME/.claude" "$HOME/.claude-aurrigo" "$HOME/.codex" "$HOME/.config/opencode"; do
-        [ -e "$root" ] || continue
+    local root link cur new base fixed=0 skipped=0 check link_dir
+    for root in "$HOME/.claude" "$HOME"/.claude-* "$HOME/.codex" "$HOME/.agents" "$HOME/.gemini/config" "$HOME/.config/opencode"; do
+        [ -d "$root" ] || continue
         # -H follows a symlinked root, such as ~/.claude. Depth 3 keeps the walk small.
         while IFS= read -r link; do
             [ -n "$link" ] || continue
@@ -72,12 +72,14 @@ sweep_links() {
                     ;;
             esac
             new="${cur//agenKic-sKills/agenKic-hub}"
-            case "$new" in /*) check="$new" ;; *) check="$(dirname "$link")/$new" ;; esac
+            link_dir="$(cd -P "$(dirname "$link")" 2>/dev/null && pwd -P)" || link_dir="$(dirname "$link")"
+            case "$new" in /*) check="$new" ;; *) check="$link_dir/$new" ;; esac
             if [ ! -e "$check" ]; then
                 base="$(basename "$cur")"
                 new="$(locate_in_repo "$base")" || new=""
+                check="$new"
             fi
-            if [ -z "$new" ] || [ ! -e "$new" ]; then
+            if [ -z "$new" ] || [ ! -e "$check" ]; then
                 log "skip: no target found in $REPO_DIR for $link -> $cur"
                 skipped=$((skipped + 1))
                 continue
@@ -120,7 +122,7 @@ if [ -z "${VAULT_SKILLS:-}" ]; then
       Skills|skills) VAULT_SKILLS="$parent" ;;
       *)
         log "cannot locate the vault Skills directory from $REPO_DIR"
-        log "set VAULT_SKILLS=/path/to/vault/000-System/Skills and rerun"
+        log "set VAULT_SKILLS=/path/to/vault/Skills and rerun"
         exit 1
         ;;
     esac

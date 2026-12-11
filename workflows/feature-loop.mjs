@@ -134,7 +134,7 @@ const ROUTE = Object.freeze({
   'performance': { agentType: 'general-purpose', model: 'sonnet' },
   'rapid prototype': { agentType: 'Senior Developer', model: 'sonnet' },
   'teaching': { agentType: 'Lecturer Assistant', model: 'sonnet' },
-  'visual explainer': { agentType: 'Aurrigo Visual Explainer', model: 'sonnet' },
+  'visual explainer': { agentType: 'Visual Explainer', model: 'sonnet' },
   'claude code': { agentType: 'claude-code-guide', model: 'sonnet' },
 })
 /**

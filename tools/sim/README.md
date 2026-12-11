@@ -17,6 +17,7 @@ have FTS5.
 | `kimemory.db` | Gitignored SQLite index, FTS5 with bm25. Its `st_*` tables hold the fold state |
 | `kimemory.db-lock` | Gitignored flock file for the index writer |
 | `.kimemory.lock` | Gitignored flock file. Every event writer takes it |
+| `config/accounts.json` | Optional. Maps `paths` and `config_dirs` to account slugs |
 | `eval/failure-queries.json` | Optional. Retrieval queries that the user writes |
 
 Rules for the event log:
@@ -25,7 +26,7 @@ Rules for the event log:
   `write()` call under the flock.
 - Each event must match `schemas/<op>.schema.json` before the write.
 - IDs carry the machine prefix: `<host>.<letter>-<16 Crockford chars>`, for example
-  `kiwork-arch.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
+  `dev-laptop.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
 - A writer never renames a segment. At 50 MB (`SIM_ROTATE_BYTES`) it starts the next
   segment. Two clones that start the same new segment still merge with the union driver.
 - The index drops duplicate `eid` values and applies events in `(ts, eid)` order. An
@@ -54,8 +55,19 @@ Rules for the event log:
 | `attempt.add` | Add an attempt with its prediction. It stays pending |
 | `attempt.observe` | Record the outcome. The judge must differ from the author |
 
-Every event carries `account` (`personal` or `aurrigo`) and `repo` (git toplevel
-name, or `*`).
+Every event carries `account` (a lowercase slug, default `personal`) and `repo` (git
+toplevel name, or `*`). Account slugs use 1 to 32 characters matching
+`^[a-z0-9][a-z0-9_-]{0,31}\Z`. Optional `$KIMEMORY_DIR/config/accounts.json` maps
+`paths` and `config_dirs` to account names:
+
+```json
+{
+  "work": {
+    "paths": ["~/work"],
+    "config_dirs": [".claude-work"]
+  }
+}
+```
 
 ## Mapping from SIM App. D.3
 
@@ -83,6 +95,8 @@ broken lines.
 ## Commands
 
 `sim read | search | show | cite | predict | observe | pending | fact | merge | rebuild`.
+Place global flags (`--account`, `--repo`, `--actor`, `--all-scopes`) before the
+subcommand, for example `sim --all-scopes read` or `sim --account work pending`.
 Run `sim <command> --help` for flags. See `skills/core/sim/SKILL.md` for the workflow.
 
 Other entry points:
@@ -107,6 +121,10 @@ Other entry points:
      "$HOME/.local/bin/sim-hook"` in `~/.codex/hooks.json`. Then trust it with
      `/hooks` in the Codex TUI. Codex skips a hook with no trusted hash.
    - Antigravity: see `harnesses/antigravity/README.md`.
+5. Link the `sim` skill: `setup/components/skills-core.conf` links `skills/core/sim` into
+   `~/.claude/skills/sim`. For Codex (`~/.agents/skills/sim`) or Antigravity
+   (`~/.gemini/config/skills/sim`), symlink `skills/core/sim` into the harness skills
+   directory.
 
 ## Tests
 

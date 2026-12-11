@@ -35,6 +35,8 @@ jobs:
             bash "$f"
             echo "::endgroup::"
           done
+      - name: Lint shell scripts with shellcheck
+        run: shellcheck -S warning setup/setup.sh setup/walkthrough.sh setup/relink.sh config/tmux/scripts/palette.sh tools/check-internal-text.sh harnesses/claude-code/hooks/*.sh skills/ops/t3-seed-prompt/tests/seed.test.sh setup/tests/setup-regression.test.sh
 
   setup-ps1:
     name: setup.ps1 Pester (${{ matrix.shell }})
@@ -252,3 +254,15 @@ jobs:
           fetch-depth: 0
       - name: Scan the tree and the history for internal text
         run: tools/check-internal-text.sh --history
+
+  skill-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the skill and tool tests
+        run: |
+          pip install pytest
+          python -m pytest -q skills/core/critique-loop/scripts/test_evaluate.py skills/writing/cover-letter/tests skills/writing/kiconmaker/scripts/tests tools/stream-launcher/tests

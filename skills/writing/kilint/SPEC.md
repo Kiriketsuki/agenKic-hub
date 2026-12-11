@@ -23,7 +23,7 @@ regexes verbatim, or its output format.
 ## Layout
 
 ```
-000-System/Scripts/kilint/
+skills/writing/kilint/
   kilint/
     __init__.py        # __version__, public lint() API
     __main__.py        # python -m kilint
@@ -274,7 +274,7 @@ Table format, one block per file. Colour only when stdout is a TTY and `NO_COLOR
 unset. No emoji anywhere. Example shape:
 
 ```
-000-System/Scripts/kilint/README.md            flavored   score 1.18  (169 words, 2 violations)
+skills/writing/kilint/README.md            flavored   score 1.18  (169 words, 2 violations)
   14:8   error  PUN002  em-dash: "cache — fluxcache"      -> split the sentence or use a comma
   22:1   warn   VRB001  passive voice: "is read by"       -> name the actor: "the parser reads"
 

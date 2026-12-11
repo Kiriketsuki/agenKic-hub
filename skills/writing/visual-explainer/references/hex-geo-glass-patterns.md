@@ -1,9 +1,9 @@
-# AutoConnect HEX-GEO Glass Patterns
+# HEX-GEO Glass Patterns
 
-AutoConnect-specific VE design patterns. These extend (not replace) the base `css-patterns.md`.
-Used when generating VEs for the AutoConnect DOC-Hadi documentation site.
+HEX-GEO visual explainer design patterns. These extend (not replace) the base `css-patterns.md`.
+Use them when generating visual explainers for technical documentation sites.
 
-**Palette:** Coral `#e87956` + Teal `#5eadb0` (AutoConnect brand)
+**Palette:** Coral `#e87956` + Teal `#5eadb0` (example warm/cool accent pair)
 **Aesthetic:** Geometric chamfers + glassmorphism + layered textures
 
 ## Geometric Chamfers + Glassmorphism (v2)

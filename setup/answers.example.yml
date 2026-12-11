@@ -22,15 +22,15 @@ user_name: Jane Dev
 # Git commit email. Only used in commented examples, never applied for you.
 git_email: jane@example.com
 
-# Absolute path to your notes vault. Used by the "vault" alias in the zsh fragment.
-vault_path: /home/jane/dev/vault
+# Path to your notes vault. Used by the "vault" alias in the zsh fragment.
+vault_path: ~/dev/vault
 
-# Absolute path to the bin directory of your node install.
+# Path to the bin directory of your node install.
 # Needed because lazy-loaded NVM keeps node off PATH in scripts.
-node_path: /home/jane/.nvm/versions/node/v24.14.0/bin
+node_path: ~/.nvm/versions/node/v24.14.0/bin
 
 # Claude Code config directory. Default is ~/.claude.
-claude_config_dir: /home/jane/.claude
+claude_config_dir: ~/.claude
 
 # Path to the chrysaki tmux theme file. The ext-tmux-theme component clones the
 # theme into ~/.config/tmux/chrysaki. tmux sources this file only when it exists.

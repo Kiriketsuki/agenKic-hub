@@ -488,6 +488,3 @@ Feature: Single Council Engine
 - Subagents: https://code.claude.com/docs/en/sub-agents.md (Claude Code removes the `Workflow` tool from subagents)
 - Best practices: https://code.claude.com/docs/en/best-practices.md (adversarial review step: flag only correctness and requirement gaps)
 - Related spec: `workflows/spec-loop-spec.md`
-
----
-*Authored by: Clault KiperO 5.5*

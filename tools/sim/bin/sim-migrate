@@ -30,7 +30,9 @@ def db_counts(con) -> Counter:
 
 
 def round_trip(con, home: Path) -> tuple[int, list[str]]:
-    dirs = {account: home / name for account, name in migrate.ACCOUNT_DIRS}
+    dirs: dict[str, list[Path]] = {}
+    for account, config in migrate._account_dirs(home):
+        dirs.setdefault(account, []).append(config)
     checked, failures = 0, []
     for r in con.execute("SELECT id, account, body, extra FROM records"):
         source = json.loads(r["extra"]).get("source")
@@ -38,7 +40,15 @@ def round_trip(con, home: Path) -> tuple[int, list[str]]:
             continue
         checked += 1
         rebuilt = (source["frontmatter"] + r["body"]).encode("utf-8")
-        on_disk = (dirs[r["account"]] / source["path"]).read_bytes()
+        candidates = dirs.get(r["account"], [])
+        on_disk_path = next(
+            (d / source["path"] for d in candidates if (d / source["path"]).is_file()),
+            None,
+        )
+        if on_disk_path is None:
+            failures.append(f"{r['id']}: source file missing on disk")
+            continue
+        on_disk = on_disk_path.read_bytes()
         if hashlib.sha256(rebuilt).hexdigest() != source["sha256"]:
             failures.append(f"{r['id']}: rebuilt bytes differ from the recorded hash")
         elif hashlib.sha256(on_disk).hexdigest() != source["sha256"]:
@@ -134,7 +144,11 @@ def main() -> int:
         result = migrate.run(home, store.store_dir())
         print(f"added {dict(result['added'])}, already present {result['already']}")
         return 0
+    real_accounts = store.store_dir() / "config" / "accounts.json"
     root = Path(tempfile.mkdtemp(prefix="kimemory-dryrun-"))
+    if real_accounts.is_file():
+        (root / "config").mkdir()
+        (root / "config" / "accounts.json").write_bytes(real_accounts.read_bytes())
     os.environ["KIMEMORY_DIR"] = str(root)
     try:
         return report(home, root)

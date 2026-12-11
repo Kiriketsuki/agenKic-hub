@@ -115,9 +115,10 @@ When `<path>.bak` already exists, it uses `<path>.bak.<YYYYmmddHHMMSS>`, so an
 older backup is never deleted. When the existing file is byte-identical to the
 new one, it skips both the backup and the write.
 
-`setup.ps1` follows the dangling-link, backup-name, relative-link and UTF-8 (no BOM) rules. It
-counts a failed relative link and exits non-zero at the end. It does not yet
-port `--force`, the outside-the-repo link check or the other failure counts.
+`setup.ps1` follows the dangling-link, backup-name, byte-identical skip, relative-link, and UTF-8 (no BOM) rules.
+It skips `type=external` components and supports `-Force` on linked install targets.
+It counts failed relative links and exits non-zero on failure.
+It does not yet port the outside-the-repo link check or non-link failure counts.
 
 ## Repairing links after the rename
 

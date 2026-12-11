@@ -17,9 +17,9 @@ const CANONICAL_SLUG_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+){1,2}$/;
 const ORCH_TITLE_RE = /^Orch:\s+[^·\n]+ · ([a-z][a-z0-9]*(?:-[a-z0-9]+){1,2})(?: #\d+)?$/;
 const USAGE = `Usage: node seed.mjs --role <${ROLES.join('|')}>
   --title <text> --project <text> --machine <text> --parent <text>
-  --task <text> --done <text> [--slug <kebab-slug>] [--compare <thread title>] [--autoconnect]
+  --task <text> --done <text> [--slug <kebab-slug>] [--compare <thread title>] [--addon <path>]
   node seed.mjs --list
-Role audit needs --compare. --slug carries the 2 to 3 word kebab slug. --autoconnect adds the AutoConnect add-on.`;
+Role audit needs --compare. --slug carries the 2 to 3 word kebab slug. --addon appends the first text block from <path>.`;
 
 function fail(message) {
   console.error(`seed: ${message}`);
@@ -29,7 +29,13 @@ function fail(message) {
 // Returns the body of the first ```text fence in an asset file.
 function block(path) {
   if (!existsSync(path)) fail(`missing file ${path}`);
-  const match = readFileSync(path, 'utf8').match(/```text\n([\s\S]*?)\n```/);
+  let raw;
+  try {
+    raw = readFileSync(path, 'utf8');
+  } catch (err) {
+    fail(`cannot read ${path}: ${err.message}`);
+  }
+  const match = raw.match(/```text\n([\s\S]*?)\n```/);
   if (!match) fail(`no text block in ${path}`);
   return match[1];
 }
@@ -47,7 +53,7 @@ function parse(argv) {
     const arg = argv[i];
     if (!arg.startsWith('--')) fail(`unexpected argument ${arg}\n${USAGE}`);
     const key = arg.slice(2);
-    if (key === 'autoconnect' || key === 'list' || key === 'help') {
+    if (key === 'list' || key === 'help') {
       opts[key] = true;
       continue;
     }
@@ -90,12 +96,16 @@ function build(opts) {
     }
   }
 
+  if (opts.addon !== undefined && !opts.addon.trim()) {
+    fail('--addon is empty');
+  }
+
   const values = { ...opts };
   values.slug_line = opts.slug ? `\nCanonical slug: ${opts.slug}.` : '';
   values.circle = block(circleSkill);
   values.core = fill(block(join(assets, 'core.md')), values);
   values.role = fill(block(join(assets, 'roles', `${role}.md`)), values);
-  values.addon = opts.autoconnect ? `\n${block(join(assets, 'autoconnect-add-on.md'))}` : '';
+  values.addon = opts.addon ? `\n${block(opts.addon)}` : '';
 
   const text = fill(block(join(assets, 'frame.md')), values).trimEnd();
   const left = text.match(/\{\{\w+\}\}/);

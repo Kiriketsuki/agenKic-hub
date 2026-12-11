@@ -83,23 +83,23 @@ Put these rules into `<bot-name>`'s automation instructions:
 
 ## Step 3: Wire the thread-to-bot alert webhook helper
 
-This repository ships a reference Node.js 18+ webhook helper at `skills/ops/t3-thread-naming/bossi-hook.mjs`. Copy and adapt that script for `<bot-name>` so threads send concise alerts without polling.
+This repository ships a reference Node.js 18+ webhook helper at `skills/ops/t3-thread-naming/bossi-hook.mjs`. That script reads `BOT_HOOK_URL` and `BOT_HOOK_SECRET` (or `BOSSI_HOOK_URL` and `BOSSI_HOOK_SECRET`) from environment variables. Copy and adapt that script for `<bot-name>` so threads send concise alerts without polling.
 
 ### Helper script (`bot-hook.mjs`)
 
 ```javascript
 const webhookUrl =
-  process.env.BOT_HOOK_URL ??
-  'https://api2.cursor.sh/automations/webhook/<automation-id>';
+  process.env.BOT_HOOK_URL ||
+  process.env.BOSSI_HOOK_URL;
 const timeoutMs = 3000;
 const kinds = ['done', 'question', 'requested_ping'];
 
 async function main(args) {
   const dryRun = args.at(-1) === '--dry-run';
   const fields = dryRun ? args.slice(0, -1) : args;
-  const secret = process.env.BOT_HOOK_SECRET;
-  if (!dryRun && !secret) {
-    console.log('BOT_HOOK_SECRET not set');
+  const secret = process.env.BOT_HOOK_SECRET || process.env.BOSSI_HOOK_SECRET;
+  if (!dryRun && (!webhookUrl || !secret)) {
+    console.log('BOT_HOOK_URL or BOT_HOOK_SECRET not set');
     return;
   }
 
@@ -171,7 +171,7 @@ Key design guarantees in this helper:
 - **Portable Node.js 18+ runtime**: Uses native `fetch` and `AbortSignal.timeout` with zero external packages.
 - **3-second timeout and 1 transient retry**: Retries once on `TimeoutError`, socket errors, `HTTP 408`, `HTTP 429`, or `5xx` responses, and fails fast on other `4xx` status codes.
 - **Manual redirects (`redirect: 'manual'`)**: Blocks HTTP redirects so another server never receives your `Authorization: Bearer` header.
-- **Fail-open when unset**: Exits cleanly when `BOT_HOOK_SECRET` is missing, so threads without webhook access keep running.
+- **Fail-open when unset**: Exits cleanly when `BOT_HOOK_URL` or `BOT_HOOK_SECRET` (or `BOSSI_HOOK_URL` / `BOSSI_HOOK_SECRET`) is missing, so threads without webhook access keep running.
 - **5-field JSON payload and `--dry-run`**: Validates `{ kind, title, threadId, environmentId, summary }` and prints the payload offline with `--dry-run`.
 
 ### Test offline and enforce anti-spam rules
@@ -217,7 +217,7 @@ All providers share one source for `t3-thread-naming`, `t3-seed-prompt`, and `ci
 
 ## Security hygiene checklist
 
-- Store `BOT_HOOK_SECRET`, optional `BOT_HOOK_URL`, and provider keys in `~/.t3/service.env` or host environment variables with `chmod 600 ~/.t3/service.env`, then run `t3 service restart`.
+- Store `BOT_HOOK_URL`, `BOT_HOOK_SECRET`, and provider keys in `~/.t3/service.env` or host environment variables with `chmod 600 ~/.t3/service.env`, then run `t3 service restart`.
 - Never print, log, or commit bearer secrets, pairing tokens, or `BOT_HOOK_SECRET` in repositories, transcripts, or `answers.yml`.
 - Start Remote MCP access in **Read Only** mode while testing `<bot-name>`, and grant **Full Access** only after verifying prompt discipline and alert rules.
 - Keep private webhook UUIDs (`<automation-id>`), `environmentId` values, tailnet FQDNs, machine hostnames, and internal workspace or channel names out of public repositories.

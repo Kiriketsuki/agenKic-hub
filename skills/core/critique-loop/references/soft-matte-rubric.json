@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "id": "autoconnect-soft-matte-prototype",
+  "id": "soft-matte-prototype",
   "version": "1",
-  "title": "AutoConnect soft-matte prototype",
-  "scope": "Site 517 styling and integration feasibility. Preserve earlier within-dimension weights. Dimension weights 34/33/33 support a diagnostic overall score only. Default acceptance checks each dimension. Operator scores are design judgments, not validation with workers aged 50 to 60. Performance scores assess measured prototype costs, not target-tablet FPS. Declare budgets and representative workload before review.",
+  "title": "Soft-matte prototype",
+  "scope": "3D scene styling and integration feasibility. Preserve earlier within-dimension weights. Dimension weights 34/33/33 support a diagnostic overall score only. Default acceptance checks each dimension. Operator scores are design judgments, not validation with workers aged 50 to 60. Performance scores assess measured prototype costs, not target-tablet FPS. Declare budgets and representative workload before review.",
   "dimensions": [
     {
       "id": "implementation",

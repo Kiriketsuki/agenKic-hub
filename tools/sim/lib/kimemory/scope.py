@@ -6,8 +6,13 @@ import re
 import subprocess
 from pathlib import Path
 
-ACCOUNTS = ("personal", "aurrigo")
+ACCOUNT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 GLOBAL_REPO = "*"
+
+
+def valid_account(name: str) -> bool:
+    """Return True when name is a valid lowercase account slug."""
+    return isinstance(name, str) and bool(ACCOUNT_RE.fullmatch(name))
 
 
 def _account_map() -> dict:
@@ -24,21 +29,62 @@ def _account_map() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def account_from_path(path: str) -> str | None:
+    """Return the account whose config_dirs rule matches path, or None."""
+    if not isinstance(path, str) or not path:
+        return None
+    posix = path.replace("\\", "/")
+    try:
+        resolved = str(Path(path).expanduser().resolve())
+    except (OSError, ValueError):
+        resolved = posix
+    for name, rule in _account_map().items():
+        if not valid_account(name) or not isinstance(rule, dict):
+            continue
+        for entry in rule.get("config_dirs", []):
+            if not isinstance(entry, str) or not entry:
+                continue
+            dir_name = Path(entry).name
+            if dir_name and (
+                f"/{dir_name}/" in posix
+                or posix.rstrip("/").endswith(f"/{dir_name}")
+            ):
+                return name
+            if "/" in entry or entry.startswith("~"):
+                try:
+                    prefix = str(Path(entry).expanduser().resolve())
+                except (OSError, ValueError):
+                    continue
+                if resolved == prefix or resolved.startswith(prefix + os.sep):
+                    return name
+    return None
+
+
 def account(cwd: str | None = None) -> str:
     env = os.environ.get("SIM_ACCOUNT")
-    if env in ACCOUNTS:
+    if env and valid_account(env):
         return env
     rules = _account_map()
     config_dir = os.environ.get("CLAUDE_CONFIG_DIR", "")
+    if config_dir and rules:
+        matched = account_from_path(config_dir)
+        if matched:
+            return matched
     paths = _candidate_paths(cwd) if rules else []
     for name, rule in rules.items():
-        if name not in ACCOUNTS or not isinstance(rule, dict):
+        if not valid_account(name) or not isinstance(rule, dict):
             continue
-        if config_dir and any(Path(config_dir).name == d for d in rule.get("config_dirs", [])):
+        if config_dir and any(
+            isinstance(d, str) and d and Path(config_dir).name == Path(d).name
+            for d in rule.get("config_dirs", [])
+        ):
             return name
         for prefix in rule.get("paths", []):
-            root = str(Path(prefix).expanduser())
-            if any(p == root or p.startswith(root + os.sep) for p in paths):
+            if not isinstance(prefix, str) or not prefix:
+                continue
+            expanded = Path(prefix).expanduser()
+            roots = {str(expanded), str(expanded.resolve())}
+            if any(p == root or p.startswith(root + os.sep) for root in roots for p in paths):
                 return name
     return "personal"
 
@@ -100,7 +146,7 @@ def repo(cwd: str | None = None) -> str:
 
 
 def agent() -> str:
-    """Return the default author name, for example claude@kiwork-arch."""
+    """Return the default author name, for example claude@dev-laptop."""
     from .store import host
     name = os.environ.get("SIM_AGENT")
     if not name:

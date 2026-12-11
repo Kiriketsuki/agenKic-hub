@@ -47,7 +47,7 @@ ENVELOPE = {
     "host": {"type": "string", "pattern": rf"^{HOST}\Z"},
     "op": None,
     "actor": TEXT,
-    "account": {"enum": ["personal", "aurrigo"]},
+    "account": {"type": "string", "pattern": r"^[a-z0-9][a-z0-9_-]{0,31}\Z"},
     "repo": TEXT,
 }
 

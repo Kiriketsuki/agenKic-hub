@@ -22,8 +22,31 @@ from . import scope, store
 FM_RE = re.compile(r"\A---\r?\n(.*?)(?:\r?\n)---(?:\r?\n|\Z)", re.S)
 FIELD_RE = re.compile(r"^\s*(name|description|type|modified):\s*(.*?)\s*$", re.M)
 FACT_TYPES = ("user", "project", "reference")
-ACCOUNT_DIRS = (("personal", ".claude"), ("aurrigo", ".claude-aurrigo"))
 BATCH = 200
+
+
+def _account_dirs(home: Path) -> tuple[tuple[str, Path], ...]:
+    """Return (account, config_dir) pairs from accounts.json, defaulting to personal/.claude."""
+    dirs: list[tuple[str, Path]] = []
+    seen_personal = False
+    for account, rule in scope._account_map().items():
+        if not scope.valid_account(account) or not isinstance(rule, dict):
+            continue
+        for entry in rule.get("config_dirs", []):
+            if not isinstance(entry, str) or not entry:
+                continue
+            if entry.startswith("~/"):
+                config = home / entry[2:]
+            elif entry.startswith("/"):
+                config = Path(entry)
+            else:
+                config = home / entry
+            dirs.append((account, config))
+            if account == "personal":
+                seen_personal = True
+    if not seen_personal:
+        dirs.insert(0, ("personal", home / ".claude"))
+    return tuple(dirs)
 
 
 @dataclass
@@ -53,8 +76,7 @@ class Plan:
 
 def discover(home: Path) -> Plan:
     plan, seen = Plan(), {}
-    for account, name in ACCOUNT_DIRS:
-        config = home / name
+    for account, config in _account_dirs(home):
         for memory in sorted((config / "projects").glob("*/memory")):
             for path in sorted(p for p in memory.rglob("*") if p.is_file()):
                 src = Source(account, config, path)

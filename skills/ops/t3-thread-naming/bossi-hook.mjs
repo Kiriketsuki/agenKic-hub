@@ -1,13 +1,16 @@
-const webhookUrl = 'https://api2.cursor.sh/automations/webhook/44ecb7ba-a180-5f1c-89a8-385f206bc119';
+const webhookUrl = process.env.BOT_HOOK_URL || process.env.BOSSI_HOOK_URL;
 const timeoutMs = 3000;
 const kinds = ['done', 'question', 'requested_ping'];
 
 async function main(args) {
   const dryRun = args.at(-1) === '--dry-run';
   const fields = dryRun ? args.slice(0, -1) : args;
-  const secret = process.env.BOSSI_HOOK_SECRET;
-  if (!dryRun && !secret) {
-    console.log('BOSSI_HOOK_SECRET not set');
+  const secret = process.env.BOT_HOOK_SECRET || process.env.BOSSI_HOOK_SECRET;
+  if (!dryRun && (!webhookUrl || !secret)) {
+    const missing = [];
+    if (!webhookUrl) missing.push('BOT_HOOK_URL (or BOSSI_HOOK_URL)');
+    if (!secret) missing.push('BOT_HOOK_SECRET (or BOSSI_HOOK_SECRET)');
+    console.log(`${missing.join(' and ')} not set`);
     return;
   }
 
@@ -55,7 +58,7 @@ async function main(args) {
     if (response.status !== 408 && response.status !== 429 && response.status < 500) break;
   }
 
-  throw new Error(`Bossi webhook delivery failed: ${failure}`);
+  throw new Error(`Bot webhook delivery failed: ${failure}`);
 }
 
 await main(process.argv.slice(2));

@@ -26,7 +26,7 @@ def valid_events():
 
 MUTATIONS = [
     lambda e: e.pop("account"),
-    lambda e: e.update(account="nobody"),
+    lambda e: e.update(account="Bad Account"),
     lambda e: e.update(extra_key=1),
     lambda e: e.update(v=2),
     lambda e: e.update(ts="2026-11-27 10:00:00"),

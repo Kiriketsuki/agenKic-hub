@@ -4,10 +4,10 @@ description: >-
   Build the seed prompt (the first brief) for a new T3 thread from its role:
   long-lived or one-shot Owner, Orch, Build, Fix, Test, Review, Diagnose,
   Plan, Auditor, or Test bed. Fills title, project, machine, parent, task and
-  done slots, and adds the universal rules and the Circle rule. Adds the
-  AutoConnect add-on only on request. Use before t3_thread_launch, or when
-  Jovian or Bossi asks for a seed prompt, brief or opening for a thread
-  (/t3-seed-prompt).
+  done slots, and adds the universal rules and the Circle rule. Adds a team
+  add-on only when --addon is passed. Use before t3_thread_launch, or when
+  the user or chief-of-staff bot asks for a seed prompt, brief or opening for
+  a thread (/t3-seed-prompt).
 ---
 
 # T3 seed prompt
@@ -20,9 +20,9 @@ Each seed prompt has five parts, in this order.
 
 1. The frame: title, project, machine, parent, task and done criteria. See [frame.md](assets/frame.md).
 2. The role block. See [assets/roles/](assets/roles/).
-3. The universal core: naming, ownership, children, lifecycle, reporting, asleep rule, Bossi hook and scope. See [core.md](assets/core.md).
+3. The universal core: naming, ownership, children, lifecycle, reporting, asleep rule, bot hook and scope. See [core.md](assets/core.md).
 4. The Circle rule, copied from the [circle-rule skill](../circle-rule/SKILL.md).
-5. The AutoConnect add-on, only with `--autoconnect`. See [autoconnect-add-on.md](assets/autoconnect-add-on.md).
+5. An optional team add-on, only with `--addon <path>`. See [team-add-on.example.md](assets/team-add-on.example.md).
 
 ## Roles
 
@@ -49,7 +49,7 @@ Run the script with Node.js 18 or later. Use the copy beside the installed skill
 ```sh
 node "<skill directory>/seed.mjs" --role build \
   --title "Build: sync · conflict-resolver #41" \
-  --project "notes-app" --machine "kiraext" \
+  --project "notes-app" --machine "workstation" \
   --parent "Orch: notes-app · sync-rewrite #40" \
   --slug "sync-rewrite" \
   --task "Add the three-way conflict resolver on branch feature/41-sync-rewrite." \
@@ -57,7 +57,7 @@ node "<skill directory>/seed.mjs" --role build \
 ```
 
 - Add `--slug <kebab-slug>` to carry a two to three word canonical slug into child briefs.
-- Add `--autoconnect` only for a confirmed AutoConnect-group thread. If group membership is unknown, leave it out.
+- Add `--addon <path>` only for a thread belonging to a team group with an add-on file. If group membership is unknown, leave it out.
 - Add `--compare "<thread title>"` for the `audit` role.
 - Run `node seed.mjs --list` to see the role keys.
 - Paste the output as the opening message of `t3_thread_launch`. Leave `delegatedFrom` unset.
@@ -73,13 +73,13 @@ If a session cannot run Node.js, build the prompt from the files.
 3. Replace `{{role}}` with the text block of the role file.
 4. Replace `{{core}}` with the text block of [core.md](assets/core.md).
 5. Replace `{{circle}}` with the text block of the circle-rule skill.
-6. For a confirmed AutoConnect-group thread, replace `{{addon}}` with the add-on text block. Otherwise delete `{{addon}}`.
+6. For a confirmed team-group thread, replace `{{addon}}` with the add-on text block. Otherwise delete `{{addon}}`.
 
 ## Worked examples
 
-The [examples](examples/) folder holds one generated prompt per role, plus `autoconnect-orch.txt` with the add-on. Read one to see the full output before you launch a thread.
+The [examples](examples/) folder holds one generated prompt per role, plus `team-orch.txt` with the example add-on. Read one to see the full output before you launch a thread.
 
-After you change a template, run `examples/make.sh` and commit the result. Then run `tests/seed.test.sh`. The test fails on a stale example. It also fails when a prompt without `--autoconnect` names the AutoConnect group.
+After you change a template, run `examples/make.sh` and commit the result. Then run `tests/seed.test.sh`. The test fails on a stale example. It also fails when a prompt without `--addon` includes team add-on text.
 
 ## Rules for the templates
 

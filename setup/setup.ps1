@@ -339,6 +339,20 @@ function Make-Link([string]$Src, [string]$Dst) {
     }
 }
 
+# True when $Dst is an existing regular non-link file with exact bytes $Bytes.
+function Test-SameBytes([string]$Dst, [byte[]]$Bytes) {
+    $item = Get-Item -LiteralPath $Dst -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.PSIsContainer -or $item.LinkType) { return $false }
+    $cur = [System.IO.File]::ReadAllBytes($item.FullName)
+    if ($null -eq $cur) { $cur = [byte[]]@() }
+    if ($null -eq $Bytes) { $Bytes = [byte[]]@() }
+    if ($cur.Length -ne $Bytes.Length) { return $false }
+    for ($i = 0; $i -lt $Bytes.Length; $i++) {
+        if ($cur[$i] -ne $Bytes[$i]) { return $false }
+    }
+    return $true
+}
+
 # Substitute {{key}} placeholders from the answers into the destination.
 function Render-Template([string]$Src, [string]$Dst, [hashtable]$Answers) {
     $text = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $Src).Path, $Utf8NoBom)
@@ -348,10 +362,13 @@ function Render-Template([string]$Src, [string]$Dst, [hashtable]$Answers) {
     }
     $left = @([regex]::Matches($text, '\{\{[^}]*\}\}') | ForEach-Object { $_.Value } | Sort-Object -Unique)
     if ($left.Count -gt 0) { throw "unresolved placeholder(s) in ${Src}: $($left -join ' ')" }
+    $bytes = $Utf8NoBom.GetBytes($text)
+    if (Test-SameBytes $Dst $bytes) { Write-Host "  unchanged $Dst"; return }
     Backup-IfReal $Dst
     if ($DryRun) { Write-Host "  [dry] render $Dst"; return }
     Ensure-ParentDir $Dst
-    [System.IO.File]::WriteAllText($Dst, $text, $Utf8NoBom)
+    $absDst = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Dst)
+    [System.IO.File]::WriteAllBytes($absDst, $bytes)
     Write-Host "  rendered $Dst"
 }
 
@@ -359,6 +376,9 @@ function Install-File([string]$Src, [string]$Dst, [hashtable]$Answers) {
     if ($Src.EndsWith(".tmpl")) {
         Render-Template $Src ($Dst -replace '\.tmpl$', '') $Answers
     } else {
+        $srcPath = (Resolve-Path -LiteralPath $Src).Path
+        $bytes = [System.IO.File]::ReadAllBytes($srcPath)
+        if (Test-SameBytes $Dst $bytes) { Write-Host "  unchanged $Dst"; return }
         Backup-IfReal $Dst
         if ($DryRun) { Write-Host "  [dry] copy $Dst"; return }
         Ensure-ParentDir $Dst
@@ -389,8 +409,6 @@ function Find-LinkUnder([string]$Base, [string]$SrcDir, $Files) {
 
 function Run-Component([string]$ConfPath, [hashtable]$Answers) {
     $m = Read-FlatFile $ConfPath "="
-    $srcDir = (Join-Path $RepoDir $m.source).TrimEnd('\', '/')
-    $tgtDir = Expand-Home $m.target
     Write-Host "== $($m.name)"
     if ($m.type -eq "external") {
         # TODO: port the type=external handler from setup.sh. It clones repo=
@@ -401,6 +419,8 @@ function Run-Component([string]$ConfPath, [hashtable]$Answers) {
         Write-Host "  install it by hand: git clone https://github.com/$($m.repo) $(Expand-Home $m.clone_to)"
         return
     }
+    $srcDir = (Join-Path $RepoDir $m.source).TrimEnd('\', '/')
+    $tgtDir = Expand-Home $m.target
     if (-not (Test-Path -LiteralPath $srcDir)) {
         Write-Host "  source missing, skipped: $($m.source)"; return
     }
@@ -441,13 +461,19 @@ function Run-Component([string]$ConfPath, [hashtable]$Answers) {
 }
 
 # Simple checkbox picker: toggle by number, a = all, empty line = confirm.
-function Pick-Components([string[]]$Names) {
+function Pick-Components([string[]]$Names, [hashtable]$Descriptions = @{}) {
     $sel = New-Object System.Collections.ArrayList
     while ($true) {
         Write-Host "`nComponents:"
         for ($i = 0; $i -lt $Names.Count; $i++) {
             $mark = if ($sel.Contains($i)) { "x" } else { " " }
-            Write-Host ("  [{0}] {1,2}) {2}" -f $mark, ($i + 1), $Names[$i])
+            $name = $Names[$i]
+            $desc = $Descriptions[$name]
+            if ($desc) {
+                Write-Host ("  [{0}] {1,2}) {2,-20}  {3}" -f $mark, ($i + 1), $name, $desc)
+            } else {
+                Write-Host ("  [{0}] {1,2}) {2}" -f $mark, ($i + 1), $name)
+            }
         }
         $line = Read-Host "Toggle number, a = all, enter = confirm"
         if ($line -eq "") { break }
@@ -482,15 +508,25 @@ function Prompt-Variables {
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 $confs = Get-ChildItem -LiteralPath $ComponentsDir -Filter *.conf | Sort-Object Name
-$allNames = @($confs | ForEach-Object { (Read-FlatFile $_.FullName "=").name })
+$allNames = @()
+$allDescs = @{}
+foreach ($conf in $confs) {
+    $meta = Read-FlatFile $conf.FullName "="
+    $allNames += $meta.name
+    if ($meta.desc) { $allDescs[$meta.name] = $meta.desc }
+}
 
 if ($AnswersFile -ne "") {
     if (-not (Test-Path -LiteralPath $AnswersFile)) { throw "profile not found: $AnswersFile" }
     $answers = Read-FlatFile $AnswersFile ":"
     if (-not $answers.ContainsKey("components")) { throw "profile has no components: line" }
     $selected = @($answers.components -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $unknown = @($selected | Where-Object { $allNames -notcontains $_ })
+    if ($unknown.Count -gt 0) {
+        throw "unknown component(s) in profile: $($unknown -join ', ')"
+    }
 } else {
-    $selected = Pick-Components $allNames
+    $selected = Pick-Components $allNames $allDescs
     if (-not $selected) { Write-Host "nothing selected, exiting"; exit 0 }
     $answers = Prompt-Variables
 }

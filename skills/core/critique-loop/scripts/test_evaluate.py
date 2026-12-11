@@ -17,7 +17,7 @@ from validation import fingerprint, load, validate_config, validate_rubric
 def inputs() -> tuple[dict, dict, dict]:
     root = Path(__file__).resolve().parents[1]
     config = load(root / "references/defaults.json")
-    rubric = load(root / "references/autoconnect-rubric.json")
+    rubric = load(root / "references/soft-matte-rubric.json")
     review = {
         "reviewer_id": "agent-a",
         "snapshot_id": "snapshot-a",

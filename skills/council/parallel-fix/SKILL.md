@@ -107,7 +107,7 @@ Agent:
     ## Instructions
     1. Read all files in scope to understand the current state
     2. Implement your fix using your assigned strategy
-    3. Run the test command through the governor: `HEAVY_MAX_LOAD=20 /home/kiriketsuki/.local/share/agent-governor/heavy.sh [TEST_COMMAND]`.
+    3. Run the test command through the governor: `HEAVY_MAX_LOAD=20 ${AGENT_GOVERNOR:-$HOME/.local/share/agent-governor/heavy.sh} [TEST_COMMAND]`.
        Cap parallelism inside the job (`go test -p 2`, `pytest -n 2`, `vitest --maxWorkers=2`). Use `-race` only on packages that need it.
     4. If tests pass: report SUCCESS with the list of files you changed
     5. If tests fail: iterate up to 3 times. After 3 failures, report FAILED
