@@ -1,0 +1,183 @@
+# Shared memory with sim (KIMemory)
+
+`sim` stores problem hypotheses, fix attempts, and durable facts in one append-only event log. Claude Code, Codex CLI, Antigravity (`agy`), Grok Build, and T3 Code read and write the same store across sessions and machines.
+
+The code lives in `tools/sim/` in this public hub. Your data lives in a separate private git repository pointed to by `KIMEMORY_DIR`.
+
+## Prerequisites
+
+- Python 3.11 or newer (standard library only, no third-party packages required).
+- SQLite compiled with FTS5 support.
+- Git on `PATH` across shells and headless services.
+
+## Create the private memory repository
+
+Keep memory events, personal facts, and internal repository scopes out of `agenKic-hub`. Initialize a dedicated private repository, for example at `~/dev/Personal/KIMemory`:
+
+```bash
+mkdir -p ~/dev/Personal/KIMemory
+cd ~/dev/Personal/KIMemory
+git init
+```
+
+Create `.gitattributes` so concurrent appends on multiple machines merge without manual conflict edits:
+
+```gitattributes
+events*.jsonl merge=union
+```
+
+Writers append one JSON object per line under an exclusive lock (`fcntl.flock`) and rotate to `events-0002.jsonl` at 50 MB (`SIM_ROTATE_BYTES`). During indexing, `sim` drops duplicate `eid` values and sorts events by `(ts, eid)`, so union-merged segments produce the same SQLite state on every clone.
+
+Create `.gitignore` so local SQLite indexes and lock files stay untracked:
+
+```gitignore
+kimemory.db
+kimemory.db-lock
+.kimemory.lock
+```
+
+Commit both files and push to your private remote repository:
+
+```bash
+git add .gitattributes .gitignore
+git commit -m "chore: initialize KIMemory store"
+git remote add origin <your-private-repo-url>
+git push -u origin main
+```
+
+Optional: create `config/accounts.json` inside your private repository to map local workspace roots or `CLAUDE_CONFIG_DIR` folder names to account scopes without publishing local paths. By default, `sim` tags events under the `personal` account unless `SIM_ACCOUNT` or `--account` overrides it.
+
+## Set KIMEMORY_DIR and install binaries
+
+Symlink the CLI, session hook, migration helper, and recall evaluator into `~/.local/bin/`:
+
+```bash
+mkdir -p ~/.local/bin
+ln -s /path/to/agenKic-hub/tools/sim/bin/{sim,sim-hook,sim-migrate,sim-recall} ~/.local/bin/
+ln -s /path/to/agenKic-hub/harnesses/antigravity/hooks/agy-hook-adapter.py ~/.local/bin/agy-hook-adapter
+```
+
+Add `~/.local/bin` to `PATH` in `~/.profile` (or `~/.zshrc`) and in `~/.t3/service.env` when running T3 Code.
+
+If your private repository sits outside the default `~/dev/Personal/KIMemory` path, set `KIMEMORY_DIR` in your shell profile and in `~/.t3/service.env`:
+
+```bash
+export KIMEMORY_DIR="$HOME/dev/kimemory"
+```
+
+Verify the setup from any directory:
+
+```bash
+sim rebuild --check
+sim read
+```
+
+## Wire SessionStart hooks
+
+At session start, `sim-hook` reads open problems in scope and prints a `[KIMemory index]` summary under 10,000 characters. It always exits `0` so a store error never blocks a session. When more than 4 MB of unread events exist (`SIM_HOOK_BUDGET_BYTES`), it prints the existing index with a stale warning and updates `kimemory.db` in the background. It also triggers a throttled background `git fetch` and warns when `events*.jsonl` has uncommitted lines or lags behind `origin`.
+
+### Claude Code
+
+Add `sim-hook` under `hooks.SessionStart` in `~/.claude/settings.json` (and any secondary config directory that does not symlink `settings.json`):
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.local/bin/sim-hook\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Codex CLI
+
+Install the Codex hook wrappers from `harnesses/codex/hooks/` into `~/.codex/hooks/` using `./setup/setup.sh` (select `harness-codex`) or by copying the directory. Then register `sim-hook` in `~/.codex/hooks.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.codex/hooks/normalize-lifecycle-hook.sh\" SessionStart \"$HOME/.local/bin/sim-hook\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Open Codex CLI and run `/hooks` in the TUI to trust the new hook entry. Codex skips hooks without a trusted hash. See [the Codex hooks README](https://github.com/Kiriketsuki/agenKic-hub/blob/main/harnesses/codex/hooks/README.md) for wrapper behavior.
+
+### Antigravity (`agy`)
+
+Copy or merge [`harnesses/antigravity/hooks.example.json`](https://github.com/Kiriketsuki/agenKic-hub/blob/main/harnesses/antigravity/hooks.example.json) into `~/.gemini/config/hooks.json`:
+
+```json
+{
+  "kimemory-index": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/bin/agy-hook-adapter SessionStart ~/.local/bin/sim-hook",
+        "timeout": 20
+      }
+    ]
+  }
+}
+```
+
+[`agy-hook-adapter.py`](https://github.com/Kiriketsuki/agenKic-hub/blob/main/harnesses/antigravity/hooks/agy-hook-adapter.py) runs `sim-hook` with a 15-second child timeout (`AGY_HOOK_TIMEOUT`) inside the 20-second hook limit and wraps plain stdout as `injectSteps`. If you run standalone `agy` alongside T3 Code, point both config directories at the same `hooks.json` as noted in [Setting up T3 Code](../tips/t3-code-setup.md).
+
+### Grok Build and T3 Code
+
+Grok Build can invoke `sim` from the terminal or read compatible Claude Code hooks. See [Connecting Grok Build](../tips/connecting-grok.md) to avoid duplicate hook firing across `~/.claude/settings.json` and `~/.grok/hooks/`. Under T3 Code, set `KIMEMORY_DIR` and `PATH` in `~/.t3/service.env` so background threads resolve both `sim` and `sim-hook`.
+
+## Daily usage
+
+Install the `sim` skill via `skills-core` so agents follow this loop before edits to skills, hooks, rules, or agent instructions, and on any failure. See [the sim skill](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/sim/SKILL.md) and [tools/sim/README.md](https://github.com/Kiriketsuki/agenKic-hub/blob/main/tools/sim/README.md) for full details.
+
+| Command | Purpose |
+| :--- | :--- |
+| `sim read [--full]` | Print open problems in scope (same output as the session hook). |
+| `sim search "<query>"` | Run BM25 search over stored facts and problems (`--kind fact\|problem`). |
+| `sim show <id>` | Inspect full JSON details for a problem, fact, or attempt. |
+| `sim cite <id>` / `sim cite --new "<cause>"` | Cite an existing problem before editing, or open a new problem record. |
+| `sim predict <id> --what "..." --files a,b --predicted "..."` | Log a pending attempt and its expected check outcome before editing. |
+| `sim observe <attempt-id> --judge <id> --evidence "..."` | Record verification results from a separate judge (author cannot self-judge). |
+| `sim pending` | List attempts waiting for an observed outcome, oldest first. |
+| `sim fact add \| list \| retire` | Record, list, or retire `user`, `project`, and `reference` facts. |
+| `sim merge FROM INTO` / `sim merge --identical` | Merge duplicate open problems while preserving both attempt histories. |
+| `sim rebuild [--check]` | Fold `events*.jsonl` into `kimemory.db` and report broken lines or anomalies. |
+
+Helper scripts shipped alongside `sim`:
+
+- `sim-migrate`: dry-run migration from legacy auto-memory markdown files into a temporary store. Pass `--apply` after inspecting the dry-run report.
+- `sim-recall`: measures retrieval `recall@k` against optional `eval/failure-queries.json` queries.
+
+Scope defaults to the current account and git repository basename (`*` outside a repository). Override with `--account`, `--repo`, or `--all-scopes`. After write sessions, commit and push `events*.jsonl` inside `KIMEMORY_DIR` so other machines pull the new events.
+
+## Public vs private boundary
+
+| Artifact | Location | Visibility | Notes |
+| :--- | :--- | :--- | :--- |
+| `sim` CLI, schemas, hook scripts, skill prompt | `agenKic-hub` (`tools/sim/`, `skills/core/sim/`, `harnesses/`) | Public | Contains code and schema contracts only. |
+| `events*.jsonl`, `.gitattributes`, `config/accounts.json` | Private `KIMEMORY_DIR` repo | Private | Holds problem names, fix attempts, workspace paths, and facts. |
+| `kimemory.db`, lock files | Local machine inside `KIMEMORY_DIR` | Gitignored | Local FTS5 index rebuilt deterministically from `events*.jsonl`. |
+
+Never copy private memory records, local paths, or employer repository details back into `agenKic-hub`. For how `sim` fits into a multi-harness workstation and control-plane setup, see [Replicating This Setup](../tips/replicate-setup.md).
