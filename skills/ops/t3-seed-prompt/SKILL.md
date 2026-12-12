@@ -57,6 +57,7 @@ node "<skill directory>/seed.mjs" --role build \
 ```
 
 - Add `--slug <kebab-slug>` to carry a two to three word canonical slug into child briefs.
+- Run [reframepen](../../core/reframepen/SKILL.md) first when turning a raw GitHub issue or worker redirect into `--task` and `--done`.
 - Add `--addon <path>` only for a thread belonging to a team group with an add-on file. If group membership is unknown, leave it out.
 - Add `--compare "<thread title>"` for the `audit` role.
 - Run `node seed.mjs --list` to see the role keys.

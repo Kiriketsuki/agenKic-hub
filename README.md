@@ -1,6 +1,6 @@
 # agenKic-hub
 
-A public multi-harness agentic hub with 45 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
+A public multi-harness agentic hub with 46 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
 
 Docs site: https://kiriketsuki.github.io/agenKic-hub/
 
@@ -94,7 +94,7 @@ Prefer slides? The same tour exists as a presentable deck: [docs/decks/agentic-w
 | 08 | Project and shared memory | Keep one canonical `AGENTS.md` or `CLAUDE.md` and import it from sibling harnesses (`GEMINI.md`) instead of maintaining duplicate copies. Keep repo instructions short with commands and hard rules. Pair project memory with [sim](skills/core/sim/) and the [SIM guide](docs/tools/sim.md) to share problem hypotheses, attempts, and facts across harnesses. |
 | 09 | Context budget | Quality degrades before the window is full. Work freely below about 50 percent of the window, watch it from 50 to 80 percent, and hand off at 80 percent. `/compact <instructions>` lets you steer what the summarizer keeps. `/rewind` then summarize from a chosen message trims a detour. `/btw` asks a side question that stays out of the history. With [context-handoff](skills/core/context-handoff/) → [context-resume](skills/core/context-resume/), you decide what survives. |
 | 10 | Hooks | A prompt asks the model to behave. A hook is a shell command the harness runs regardless. Exit 0 proceeds, exit 2 blocks and hands stderr back. If you stated a rule twice and the model still forgot it, that rule becomes a hook. |
-| 11 | Skills | 45 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
+| 11 | Skills | 46 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
 | 12 | Adversarial council | Real spawned agents, not prose sections in one reply. One model writing both sides agrees with itself. Advocates argue cited, critics never soften without a reason, a questioner fires "why?" at uncited claims, an arbiter returns FOR, AGAINST, or CONDITIONAL. Concessions are permanent. |
 | 13 | spec-loop + model tiering | A spec decomposes into a dependency DAG. Unblocked leaves build in parallel worktree waves. Every PR faces a council and merges on unconditional FOR. The script only coordinates, only agents touch the world. Tiering: top model for design and hard root-causing, mid tier for the fan-out. One 33-agent run that inherited the top model everywhere burned 2M tokens. Escalate only after the mid tier failed. |
 | 14 | Prose as a build artifact | Agents write commits, PR bodies, and docs at volume, and left alone they drift into filler. [ste-writing](skills/writing/ste-writing/) sets the house style, [kilint](skills/writing/kilint/) measures it in a PostToolUse hook and in CI. Under 1.5 violations per 100 words is clean. Do not chase zero, and form linting cannot fix a wrong claim. |
@@ -132,7 +132,7 @@ Feel none of these? Install nothing.
 
 | Directory | Contents |
 |:---|:---|
-| [`skills/`](skills/) | 45 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
+| [`skills/`](skills/) | 46 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
 | [`workflows/`](workflows/) | 11 multi-agent Workflow scripts plus 2 smoke test harnesses |
 | [`harnesses/`](harnesses/) | 6 runtime directories: landed hooks/adapters for Claude Code, Codex, and Antigravity (`agy`), plus scaffolds for OpenCode, Pi, and Hermes |
 | [`tools/`](tools/) | [`sim`](docs/tools/sim.md) (KIMemory CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
@@ -146,7 +146,7 @@ Feel none of these? Install nothing.
 
 Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills-ops-codex` (`~/.agents/skills/`) for Codex CLI and `skills-ops-agy` (`~/.gemini/config/skills/`) for Antigravity. Grok Build discovers `~/.claude/skills/` automatically or reads symlinks placed under `~/.grok/skills/`.
 
-### Core (16)
+### Core (17)
 
 | Skill | What it does |
 |:---|:---|
@@ -163,6 +163,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [implement-spec](skills/core/implement-spec/) | Implement a written spec task by task |
 | [merge-next](skills/core/merge-next/) | Merge the current branch and advance to the next sibling |
 | [reframe](skills/core/reframe/) | Teaches the expert terms for an idea, borrows terms from neighbouring fields, then rewrites the description (from pstack) |
+| [reframepen](skills/core/reframepen/) | Reframes a problem, commits the coordinator to one direction, and sharpens `--task` and `--done` for child threads |
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
 | [sharpen](skills/core/sharpen/) | Makes a task deeper, not bigger, then rewrites the prompt (from pstack) |
 | [sim](skills/core/sim/) | Shared KIMemory store for problem hypotheses, attempts, and durable facts across harnesses |
