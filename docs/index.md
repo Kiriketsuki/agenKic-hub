@@ -10,7 +10,7 @@ hide:
 <img class="ck-hero__hex" src="assets/chrysaki-mark.svg" alt="">
 <span class="ck-eyebrow"><span class="ck-chip">⬢ public hub</span> agentic tooling, symlinked</span>
 <h1>Skills that<br><em>think in rounds.</em></h1>
-<p>44 skills, 11 multi-agent workflow scripts, setups for six harnesses plus T3 Code and Grok Build guides, and an installer that symlinks everything into place. Adversarial councils, spec loops, shared memory, and a prose linter that keeps AI slop out.</p>
+<p>45 skills, 11 multi-agent workflow scripts, setups for six harnesses plus T3 Code and Grok Build guides, and an installer that symlinks everything into place. Adversarial councils, spec loops, shared memory, and a prose linter that keeps AI slop out.</p>
 <div class="ck-hero__actions">
 <a class="ck-btn" href="tips/replicate-setup/">⬢ Replicate setup</a>
 <a class="ck-btn ck-btn--ghost" href="WALKTHROUGH/">Walkthrough</a>
@@ -25,7 +25,7 @@ hide:
 The installer does not copy files. It links them, so a `git pull` updates every harness in place.
 
 <div class="ck-grid ck-grid--5">
-<a class="ck-card" href="skills/"><div class="ck-card__kicker">44 skills</div><div class="ck-card__title">skills/</div><div class="ck-card__desc">One SKILL.md each, linked across harnesses.</div></a>
+<a class="ck-card" href="skills/"><div class="ck-card__kicker">45 skills</div><div class="ck-card__title">skills/</div><div class="ck-card__desc">One SKILL.md each, linked across harnesses.</div></a>
 <a class="ck-card ck-card--teal" href="workflows/"><div class="ck-card__kicker">11 scripts</div><div class="ck-card__title">workflows/</div><div class="ck-card__desc">.mjs coordinators for the Workflow tool.</div></a>
 <a class="ck-card ck-card--amethyst" href="setup/harnesses/"><div class="ck-card__kicker">6 harnesses</div><div class="ck-card__title">harnesses/</div><div class="ck-card__desc">Claude Code, Codex, Antigravity, OpenCode, Pi, Hermes.</div></a>
 <a class="ck-card ck-card--blue" href="tools/sim/"><div class="ck-card__kicker">tools + terminal</div><div class="ck-card__title">tools/ &amp; config/</div><div class="ck-card__desc">Shared memory (sim), proxy kits, tmux, and zsh.</div></a>
