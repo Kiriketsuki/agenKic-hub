@@ -1,0 +1,2150 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A public hub of agent skills, workflows, harness configs, and patterns.">
+      
+      
+      
+        <link rel="canonical" href="https://kiriketsuki.github.io/agenKic-hub/tips/grok-bot-setup/">
+      
+      
+        <link rel="prev" href="../connecting-grok/">
+      
+      
+        <link rel="next" href="../claude-md-curation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/chrysaki-favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Grok Bot Chief of Staff - agenKic-hub</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/chrysaki.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="chrysaki" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#setting-up-a-grok-bot-chief-of-staff" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="agenKic-hub" class="md-header__button md-logo" aria-label="agenKic-hub" data-md-component="logo">
+      
+  <img src="../../assets/chrysaki-mark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            agenKic-hub
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Grok Bot Chief of Staff
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Kiriketsuki/agenKic-hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kiriketsuki/agenKic-hub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../setup/install/" class="md-tabs__link">
+          
+  
+  
+  Setup
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../skills/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Skills
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../workflows/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Workflows
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tools/sim/" class="md-tabs__link">
+          
+  
+  
+  Tools
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../patterns/" class="md-tabs__link">
+          
+  
+  
+  Patterns
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../WALKTHROUGH/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Walkthrough
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../replicate-setup/" class="md-tabs__link">
+          
+  
+  
+  Tips
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="agenKic-hub" class="md-nav__button md-logo" aria-label="agenKic-hub" data-md-component="logo">
+      
+  <img src="../../assets/chrysaki-mark.svg" alt="logo">
+
+    </a>
+    agenKic-hub
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Kiriketsuki/agenKic-hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kiriketsuki/agenKic-hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Setup
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/symlinks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual symlinks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/harnesses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Harnesses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIM / KIMemory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/stream-launcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stream launcher (WIP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patterns
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Patterns
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/debugging-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/model-tiering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model tiering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/council-patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Council patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/gherkin-and-specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gherkin and specs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude Code hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/authoring-workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../patterns/clip-path-borders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clip-path borders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../WALKTHROUGH/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walkthrough
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tips
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tips
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../replicate-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replicating this setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../t3-code-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    T3 Code setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connecting-grok/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connecting Grok Build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grok Bot Chief of Staff
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grok Bot Chief of Staff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-1-expose-t3-code-over-remote-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: Expose T3 Code over Remote MCP
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 1: Expose T3 Code over Remote MCP">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pair-from-the-ui-or-headless-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair from the UI or headless CLI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#register-t3-code-in-local-cli-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Register T3 Code in local CLI tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose-a-permission-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a permission tier
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-2-configure-the-grok-build-cloud-automation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: Configure the Grok Build Cloud Automation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 2: Configure the Grok Build Cloud Automation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-triggers-and-mcp-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure triggers and MCP access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#define-the-bot-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Define the bot rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-3-wire-the-thread-to-bot-alert-webhook-helper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 3: Wire the thread-to-bot alert webhook helper
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 3: Wire the thread-to-bot alert webhook helper">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#helper-script-bot-hookmjs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Helper script (bot-hook.mjs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-offline-and-enforce-anti-spam-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test offline and enforce anti-spam rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-4-wire-multi-machine-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 4: Wire multi-machine environments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-hygiene-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security hygiene checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../claude-md-curation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLAUDE.md curation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-account/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-account setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kliproxy-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pooled hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kidecide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision models kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-1-expose-t3-code-over-remote-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: Expose T3 Code over Remote MCP
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 1: Expose T3 Code over Remote MCP">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pair-from-the-ui-or-headless-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair from the UI or headless CLI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#register-t3-code-in-local-cli-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Register T3 Code in local CLI tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose-a-permission-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a permission tier
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-2-configure-the-grok-build-cloud-automation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: Configure the Grok Build Cloud Automation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 2: Configure the Grok Build Cloud Automation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-triggers-and-mcp-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure triggers and MCP access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#define-the-bot-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Define the bot rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-3-wire-the-thread-to-bot-alert-webhook-helper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 3: Wire the thread-to-bot alert webhook helper
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step 3: Wire the thread-to-bot alert webhook helper">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#helper-script-bot-hookmjs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Helper script (bot-hook.mjs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-offline-and-enforce-anti-spam-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test offline and enforce anti-spam rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-4-wire-multi-machine-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 4: Wire multi-machine environments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-hygiene-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security hygiene checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="setting-up-a-grok-bot-chief-of-staff">Setting up a Grok Bot Chief of Staff<a class="headerlink" href="#setting-up-a-grok-bot-chief-of-staff" title="Permanent link">&para;</a></h1>
+<p>A Grok Build Cloud Automation can act as your chief of staff (<code>&lt;bot-name&gt;</code>) above T3 Code project threads. You chat with <code>&lt;bot-name&gt;</code> from Slack, mobile, or desktop, while <code>&lt;bot-name&gt;</code> reads thread state over T3 Remote MCP and wakes on authenticated webhook alerts.</p>
+<h2 id="architecture-overview">Architecture overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h2>
+<p><code>&lt;bot-name&gt;</code> sits between you and your project <code>Owner</code> threads. It holds no project scope and writes no repository code.</p>
+<div class="highlight"><pre><span></span><code>You (Slack / Mobile / Desktop)
+   ^
+   |  chat, approvals, schedules
+   v
+Grok Build Cloud Automation (&lt;bot-name&gt;)
+   |                                 ^
+   |  T3 Remote MCP (/mcp)           |  Authenticated Webhook
+   |  read status, launch, organize  |  question, BROKEN:, requested_ping
+   v                                 |
+T3 Code Host (&lt;host&gt;) ---------------+
+   `-- Owner -&gt; Orch -&gt; Build / Fix / Review
+</code></pre></div>
+<p>Two paths keep the bot reactive without polling in a loop:</p>
+<ul>
+<li><strong>Control path (<code>T3 Remote MCP</code>)</strong>: <code>&lt;bot-name&gt;</code> calls <code>https://&lt;address&gt;/mcp</code> to list projects, read coordinator status lines, launch <code>Owner</code> threads, and pin or snooze threads.</li>
+<li><strong>Alert path (<code>Authenticated Webhook</code>)</strong>: Running T3 threads call the automation webhook only when they need your decision, hit a blocking failure, or reach an explicit ping request.</li>
+</ul>
+<h2 id="step-1-expose-t3-code-over-remote-mcp">Step 1: Expose T3 Code over Remote MCP<a class="headerlink" href="#step-1-expose-t3-code-over-remote-mcp" title="Permanent link">&para;</a></h2>
+<p>Expose your T3 Code host so external CLI tools and cloud automations can reach <code>https://&lt;address&gt;/mcp</code> over T3 Connect or Tailscale HTTPS.</p>
+<h3 id="pair-from-the-ui-or-headless-cli">Pair from the UI or headless CLI<a class="headerlink" href="#pair-from-the-ui-or-headless-cli" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Desktop or web UI</strong>: Press <code>Cmd/Ctrl+K</code> and run <code>"Use T3 Code in another app (MCP)"</code>, or open <strong>Settings &gt; Sharing &amp; access</strong>.</li>
+<li><strong>Headless CLI</strong>: Issue a one-time pairing token on the T3 host:</li>
+</ul>
+<div class="highlight"><pre><span></span><code>t3<span class="w"> </span>auth<span class="w"> </span>pairing<span class="w"> </span>create<span class="w"> </span>--label<span class="w"> </span>&lt;bot-name&gt;-mcp<span class="w"> </span>--ttl<span class="w"> </span>1h
+</code></pre></div>
+<p>Pass <code>--scope orchestration:read</code> when you want a read-only token during initial testing. Review or revoke active clients later under <strong>Settings &gt; Sharing &amp; access &gt; Authorized clients</strong>, or run <code>t3 auth session list</code>.</p>
+<h3 id="register-t3-code-in-local-cli-tools">Register T3 Code in local CLI tools<a class="headerlink" href="#register-t3-code-in-local-cli-tools" title="Permanent link">&para;</a></h3>
+<p>Verify remote MCP access from Claude Code or Codex CLI before wiring the cloud bot:</p>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>t3<span class="w"> </span>https://&lt;address&gt;/mcp
+codex<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>t3<span class="w"> </span>--url<span class="w"> </span>https://&lt;address&gt;/mcp
+</code></pre></div>
+<p>Complete the pairing or OAuth step when the client prompts you.</p>
+<h3 id="choose-a-permission-tier">Choose a permission tier<a class="headerlink" href="#choose-a-permission-tier" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Tier</th>
+<th style="text-align: left;">Capabilities granted</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Read Only</strong></td>
+<td style="text-align: left;">List projects, read thread runs, and inspect status lines (<code>orchestration:read</code>)</td>
+<td style="text-align: left;">First connection, prompt testing, and read-only audits</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Supervised</strong></td>
+<td style="text-align: left;">Inspect state and pause for confirmation before mutating threads or workspaces</td>
+<td style="text-align: left;">Early interactive delegation before unattended orchestration</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Full Access</strong></td>
+<td style="text-align: left;">Launch, message, snooze, and settle threads across linked environments</td>
+<td style="text-align: left;">Proven <code>&lt;bot-name&gt;</code> automations with strict steering and alert rules</td>
+</tr>
+</tbody>
+</table>
+<p>Start with <strong>Read Only</strong> access until your bot prompt and webhook flow behave as expected, then grant <strong>Full Access</strong>.</p>
+<h2 id="step-2-configure-the-grok-build-cloud-automation">Step 2: Configure the Grok Build Cloud Automation<a class="headerlink" href="#step-2-configure-the-grok-build-cloud-automation" title="Permanent link">&para;</a></h2>
+<p>Create the <code>&lt;bot-name&gt;</code> automation in the Grok Build (Cursor) cloud automations dashboard.</p>
+<h3 id="configure-triggers-and-mcp-access">Configure triggers and MCP access<a class="headerlink" href="#configure-triggers-and-mcp-access" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Webhook trigger</strong>: Enable the webhook endpoint <code>https://api2.cursor.sh/automations/webhook/&lt;automation-id&gt;</code> and require <code>Authorization: Bearer &lt;secret&gt;</code>. Save both <code>&lt;automation-id&gt;</code> and the bearer secret in a password manager.</li>
+<li><strong>Slack trigger (optional)</strong>: Add a mention or DM trigger so you can ask for status summaries, request new <code>Owner</code> threads, or answer <code>NEEDS YOU:</code> prompts from Slack.</li>
+<li><strong>Schedule trigger (optional)</strong>: Add a periodic sweep to pin active <code>Owner</code> threads, snooze idle long-lived owners, and archive settled clutter.</li>
+<li><strong>Remote MCP server</strong>: Attach <code>https://&lt;address&gt;/mcp</code> in the automation's MCP configuration using your paired T3 credentials.</li>
+</ol>
+<h3 id="define-the-bot-rules">Define the bot rules<a class="headerlink" href="#define-the-bot-rules" title="Permanent link">&para;</a></h3>
+<p>Put these rules into <code>&lt;bot-name&gt;</code>'s automation instructions:</p>
+<ul>
+<li><strong>Hierarchy</strong>: Follow <code>You -&gt; &lt;bot-name&gt; -&gt; Owner -&gt; Orch -&gt; Role</code> (<code>Build</code>, <code>Fix</code>, <code>Test</code>, <code>Review</code>, <code>Diagnose</code>, <code>Plan</code>, <code>Research</code>, <code>Ops</code>, <code>Scratch</code>). Keep one <code>Owner: &lt;project&gt;</code> per project inside that project's T3 workspace.</li>
+<li><strong>Never write code directly</strong>: <code>&lt;bot-name&gt;</code> never edits repository files or debugs code itself. It builds an opening brief with <code>t3-seed-prompt</code> and dispatches an <code>Owner</code> thread, which launches <code>Orch</code> and role threads through <code>t3_thread_launch</code>.</li>
+<li><strong>Status-line contract</strong>: Every <code>Owner</code> and <code>Orch</code> thread ends each turn with <code>WAITING ON: &lt;workstream slugs&gt;</code>, <code>DONE</code>, or <code>NEEDS YOU: &lt;decision&gt;</code> (or <code>NEEDS YOU: nothing</code>). Treat <code>WAITING ON:</code> as active even when T3 Code shows the coordinator turn as finished, because child threads under it still run.</li>
+<li><strong>Steer only on direction or eligible alerts</strong>: <code>&lt;bot-name&gt;</code> names, pins, snoozes, settles owners, and relays your decisions. It never steers, nudges, or answers project threads on its own without your instruction or an eligible webhook alert.</li>
+</ul>
+<h2 id="step-3-wire-the-thread-to-bot-alert-webhook-helper">Step 3: Wire the thread-to-bot alert webhook helper<a class="headerlink" href="#step-3-wire-the-thread-to-bot-alert-webhook-helper" title="Permanent link">&para;</a></h2>
+<p>This repository ships a reference Node.js 18+ webhook helper at <code>skills/ops/t3-thread-naming/bossi-hook.mjs</code>. That script reads <code>BOT_HOOK_URL</code> and <code>BOT_HOOK_SECRET</code> (or <code>BOSSI_HOOK_URL</code> and <code>BOSSI_HOOK_SECRET</code>) from environment variables. Copy and adapt that script for <code>&lt;bot-name&gt;</code> so threads send concise alerts without polling.</p>
+<h3 id="helper-script-bot-hookmjs">Helper script (<code>bot-hook.mjs</code>)<a class="headerlink" href="#helper-script-bot-hookmjs" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">webhookUrl</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BOT_HOOK_URL</span><span class="w"> </span><span class="o">||</span>
+<span class="w">  </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BOSSI_HOOK_URL</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">timeoutMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3000</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">kinds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'done'</span><span class="p">,</span><span class="w"> </span><span class="s1">'question'</span><span class="p">,</span><span class="w"> </span><span class="s1">'requested_ping'</span><span class="p">];</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">main</span><span class="p">(</span><span class="nx">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dryRun</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">args</span><span class="p">.</span><span class="nx">at</span><span class="p">(</span><span class="o">-</span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'--dry-run'</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">dryRun</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">args</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">args</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">secret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BOT_HOOK_SECRET</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">BOSSI_HOOK_SECRET</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">dryRun</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">webhookUrl</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">secret</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'BOT_HOOK_URL or BOT_HOOK_SECRET not set'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">kind</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">environmentId</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fields</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="nx">fields</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">5</span><span class="w"> </span><span class="o">||</span>
+<span class="w">    </span><span class="o">!</span><span class="nx">kinds</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">kind</span><span class="p">)</span><span class="w"> </span><span class="o">||</span>
+<span class="w">    </span><span class="nx">fields</span><span class="p">.</span><span class="nx">some</span><span class="p">((</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">value</span><span class="p">.</span><span class="nx">trim</span><span class="p">())</span>
+<span class="w">  </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span>
+<span class="w">      </span><span class="sb">`Usage: node bot-hook.mjs &lt;</span><span class="si">${</span><span class="nx">kinds</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s1">'|'</span><span class="p">)</span><span class="si">}</span><span class="sb">&gt; &lt;title&gt; &lt;threadId&gt; &lt;environmentId&gt; &lt;summary&gt; [--dry-run]`</span><span class="p">,</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="nx">process</span><span class="p">.</span><span class="nx">exitCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">kind</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">environmentId</span><span class="p">,</span><span class="w"> </span><span class="nx">summary</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">dryRun</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">body</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">failure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'unknown error'</span><span class="p">;</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span><span class="w"> </span><span class="nx">attempt</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nx">response</span><span class="p">;</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">webhookUrl</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">secret</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">          </span><span class="s1">'Content-Type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="p">,</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nx">body</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">redirect</span><span class="o">:</span><span class="w"> </span><span class="s1">'manual'</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="nx">AbortSignal</span><span class="p">.</span><span class="nx">timeout</span><span class="p">(</span><span class="nx">timeoutMs</span><span class="p">),</span>
+<span class="w">      </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'Error'</span><span class="p">;</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">cause</span><span class="o">?</span><span class="p">.</span><span class="nx">code</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">code</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">failure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">code</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb"> (</span><span class="si">${</span><span class="nx">code</span><span class="si">}</span><span class="sb">)`</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">name</span><span class="p">;</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="kr">transient</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'TimeoutError'</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">cause</span><span class="o">?</span><span class="p">.</span><span class="nx">code</span><span class="o">?</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s1">'E'</span><span class="p">)</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="p">[</span><span class="s1">'UND_ERR_CONNECT_TIMEOUT'</span><span class="p">,</span><span class="w"> </span><span class="s1">'UND_ERR_SOCKET'</span><span class="p">].</span><span class="nx">includes</span><span class="p">(</span><span class="nx">error</span><span class="o">?</span><span class="p">.</span><span class="nx">cause</span><span class="o">?</span><span class="p">.</span><span class="nx">code</span><span class="p">);</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="kr">transient</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">      </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">body</span><span class="o">?</span><span class="p">.</span><span class="nx">cancel</span><span class="p">().</span><span class="k">catch</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">response</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">failure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`HTTP </span><span class="si">${</span><span class="nx">response</span><span class="p">.</span><span class="nx">status</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="nx">response</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">408</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">      </span><span class="nx">response</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">429</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">      </span><span class="nx">response</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">500</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Bot webhook delivery failed: </span><span class="si">${</span><span class="nx">failure</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">main</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">2</span><span class="p">));</span>
+</code></pre></div>
+<p>Key design guarantees in this helper:</p>
+<ul>
+<li><strong>Portable Node.js 18+ runtime</strong>: Uses native <code>fetch</code> and <code>AbortSignal.timeout</code> with zero external packages.</li>
+<li><strong>3-second timeout and 1 transient retry</strong>: Retries once on <code>TimeoutError</code>, socket errors, <code>HTTP 408</code>, <code>HTTP 429</code>, or <code>5xx</code> responses, and fails fast on other <code>4xx</code> status codes.</li>
+<li><strong>Manual redirects (<code>redirect: 'manual'</code>)</strong>: Blocks HTTP redirects so another server never receives your <code>Authorization: Bearer</code> header.</li>
+<li><strong>Fail-open when unset</strong>: Exits cleanly when <code>BOT_HOOK_URL</code> or <code>BOT_HOOK_SECRET</code> (or <code>BOSSI_HOOK_URL</code> / <code>BOSSI_HOOK_SECRET</code>) is missing, so threads without webhook access keep running.</li>
+<li><strong>5-field JSON payload and <code>--dry-run</code></strong>: Validates <code>{ kind, title, threadId, environmentId, summary }</code> and prints the payload offline with <code>--dry-run</code>.</li>
+</ul>
+<h3 id="test-offline-and-enforce-anti-spam-rules">Test offline and enforce anti-spam rules<a class="headerlink" href="#test-offline-and-enforce-anti-spam-rules" title="Permanent link">&para;</a></h3>
+<p>Verify the helper offline before configuring live secrets:</p>
+<div class="highlight"><pre><span></span><code>node<span class="w"> </span>bot-hook.mjs<span class="w"> </span>question<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"Owner: example-app"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"&lt;thread-id&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"&lt;environment-id&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"Confirm release target before tagging."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dry-run
+</code></pre></div>
+<p>Enforce strict anti-spam rules across every thread prompt:</p>
+<ul>
+<li>Send <code>question</code> <strong>once</strong> per new question or <code>NEEDS YOU:</code> decision that you must answer, with the exact question in <code>summary</code>.</li>
+<li>Send <code>question</code> with <code>summary</code> starting with <code>BROKEN:</code> when a failure blocks the thread.</li>
+<li>Send <code>requested_ping</code> <strong>once</strong> when you or <code>&lt;bot-name&gt;</code> explicitly asked for a completion ping.</li>
+<li>Never send <code>done</code> for a plain finish, never repeat alerts, and never send progress updates. Coordinator status lines and child-to-parent reports handle routine completion.</li>
+</ul>
+<h2 id="step-4-wire-multi-machine-environments">Step 4: Wire multi-machine environments<a class="headerlink" href="#step-4-wire-multi-machine-environments" title="Permanent link">&para;</a></h2>
+<p>Link secondary T3 Code hosts so <code>&lt;bot-name&gt;</code> and <code>Owner</code> threads can target the machine that owns each repository or GUI session:</p>
+<div class="highlight"><pre><span></span><code>t3<span class="w"> </span>environment<span class="w"> </span>link<span class="w"> </span>https://&lt;secondary-host&gt;<span class="w"> </span>--pairing-code<span class="w"> </span>&lt;pairing-code&gt;
+t3<span class="w"> </span>environment<span class="w"> </span>list
+</code></pre></div>
+<p><code>t3 environment list</code> confirms each linked machine responds and prints the <code>&lt;environment-id&gt;</code> that threads pass in webhook payloads.</p>
+<p>Install all three ops skill components so every provider shares identical orchestration rules:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Component</th>
+<th style="text-align: left;">Target harness</th>
+<th style="text-align: left;">Shared skills included</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>skills-ops</code></td>
+<td style="text-align: left;">Claude Code (<code>~/.claude/skills/</code>) and Grok Build (auto-discovered)</td>
+<td style="text-align: left;"><code>t3-thread-naming</code>, <code>t3-seed-prompt</code>, <code>circle-rule</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>skills-ops-codex</code></td>
+<td style="text-align: left;">Codex CLI (<code>~/.agents/skills/</code>)</td>
+<td style="text-align: left;"><code>t3-thread-naming</code>, <code>t3-seed-prompt</code>, <code>circle-rule</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>skills-ops-agy</code></td>
+<td style="text-align: left;">Antigravity (<code>~/.gemini/config/skills/</code>)</td>
+<td style="text-align: left;"><code>t3-thread-naming</code>, <code>t3-seed-prompt</code>, <code>circle-rule</code></td>
+</tr>
+</tbody>
+</table>
+<p>All providers share one source for <code>t3-thread-naming</code>, <code>t3-seed-prompt</code>, and <code>circle-rule</code>. Every <code>Owner</code>, <code>Orch</code>, and worker thread applies identical status lines, webhook gates, and 3-round or 6-spoke loop limits.</p>
+<h2 id="security-hygiene-checklist">Security hygiene checklist<a class="headerlink" href="#security-hygiene-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Store <code>BOT_HOOK_URL</code>, <code>BOT_HOOK_SECRET</code>, and provider keys in <code>~/.t3/service.env</code> or host environment variables with <code>chmod 600 ~/.t3/service.env</code>, then run <code>t3 service restart</code>.</li>
+<li>Never print, log, or commit bearer secrets, pairing tokens, or <code>BOT_HOOK_SECRET</code> in repositories, transcripts, or <code>answers.yml</code>.</li>
+<li>Start Remote MCP access in <strong>Read Only</strong> mode while testing <code>&lt;bot-name&gt;</code>, and grant <strong>Full Access</strong> only after verifying prompt discipline and alert rules.</li>
+<li>Keep private webhook UUIDs (<code>&lt;automation-id&gt;</code>), <code>environmentId</code> values, tailnet FQDNs, machine hostnames, and internal workspace or channel names out of public repositories.</li>
+<li>Keep <code>redirect: 'manual'</code> on outbound webhook calls and keep <code>--lan</code> off on shared networks or tailnets.</li>
+<li>Audit <strong>Settings &gt; Sharing &amp; access &gt; Authorized clients</strong> periodically and revoke unused sessions with <code>t3 auth session revoke</code>.</li>
+</ul>
+<h2 id="related-guides">Related guides<a class="headerlink" href="#related-guides" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../t3-code-setup/">Setting up T3 Code</a></li>
+<li><a href="../connecting-grok/">Connecting Grok Build</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      agenKic-hub · MIT · built by Kiriketsuki
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/Kiriketsuki/agenKic-hub" target="_blank" rel="noopener" title="agenKic-hub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/Kiriketsuki/chrysaki-claude" target="_blank" rel="noopener" title="chrysaki-claude" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M248 106.6c18.9-9 32-28.3 32-50.6 0-30.9-25.1-56-56-56s-56 25.1-56 56c0 22.3 13.1 41.6 32 50.6v98.8c-2.8 1.3-5.5 2.9-8 4.7l-80.1-45.8c1.6-20.8-8.6-41.6-27.9-52.8C57.2 96 23 105.2 7.5 132S1.2 193 28 208.5c1.3.8 2.6 1.5 4 2.1v90.8c-1.3.6-2.7 1.3-4 2.1C1.2 319-8 353.2 7.5 380s49.7 36 76.5 20.5c19.3-11.1 29.4-32 27.8-52.8l50.5-28.9c-11.5-11.2-19.9-25.6-23.8-41.7l-50.5 29c-2.6-1.8-5.2-3.3-8-4.7v-90.8c2.8-1.3 5.5-2.9 8-4.7l80.1 45.8c-.1 1.4-.2 2.8-.2 4.3 0 22.3 13.1 41.6 32 50.6v98.8c-18.9 9-32 28.3-32 50.6 0 30.9 25.1 56 56 56s56-25.1 56-56c0-22.3-13.1-41.6-32-50.6v-98.8c2.8-1.3 5.5-2.9 8-4.7l80.1 45.8c-1.6 20.8 8.6 41.6 27.8 52.8 26.8 15.5 61 6.3 76.5-20.5s6.3-61-20.5-76.5c-1.3-.8-2.7-1.5-4-2.1v-90.8c1.4-.6 2.7-1.3 4-2.1 26.8-15.5 36-49.7 20.5-76.5s-49.5-36-76.3-20.5c-19.3 11.1-29.4 32-27.8 52.8l-50.6 28.9c11.5 11.2 19.9 25.6 23.8 41.7l50.6-29c2.6 1.8 5.2 3.3 8 4.7v90.8c-2.8 1.3-5.5 2.9-8 4.6l-80.1-45.8c.1-1.4.2-2.8.2-4.3 0-22.3-13.1-41.6-32-50.6v-98.8z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "search.highlight", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

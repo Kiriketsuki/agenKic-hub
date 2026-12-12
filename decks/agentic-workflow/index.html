@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic Workflow — Master Deck</title>
+<link rel="stylesheet" href="colors_and_type.css">
+<link rel="icon" type="image/svg+xml" href="assets/chrysaki-favicon.svg">
+<style>
+html,body{margin:0;background:#000;color:#e6e8f0;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+a{color:#1a8a6a;text-decoration:none;border-bottom:1px solid #14664e}
+a:hover{color:#FBB13C;border-bottom-color:#FBB13C}
+@keyframes ckflow{from{background-position:0 50%}to{background-position:200% 50%}}
+deck-stage:not(:defined){visibility:hidden}
+</style>
+</head>
+<body>
+<deck-stage width="1920" height="1080">
+<section data-label="Title" data-screen-label="01 Title" data-speaker-notes="So this is my whole setup, from a bare shell up to the agentic stuff. Fifteen layers. You do not need all fifteen, basically each one is its own decision, and I will name the alternatives as we go." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#14664e,#122858,#3a2068)"></div>
+  <div style="position:absolute;left:0;right:0;top:4px;height:1px;background:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090,#1a8a6a);background-size:200% 100%;animation:ckflow 4s linear infinite;opacity:.6"></div>
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-blonde)">agenKic-hub · a workflow tour</div>
+  <h1 style="font-size:96px;font-weight:800;color:var(--ck-fg1);letter-spacing:-0.02em;line-height:1;margin:28px 0 0;max-width:1400px">One hub,<br/><span style="color:var(--ck-emerald-lt)">in layers.</span></h1>
+  <div style="flex:1;justify-content:center;font-size:34px;color:var(--ck-fg2);margin-top:28px;max-width:1180px;line-height:1.45;text-wrap:pretty">Fifteen layers. Each one swaps on its own. Take what you want, leave the rest.</div>
+  <div style="position:absolute;left:100px;bottom:150px;display:flex;gap:40px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span>15 <b style="color:var(--ck-blonde);font-weight:700">LAYERS</b></span>
+    <span>47 <b style="color:var(--ck-blonde);font-weight:700">SKILLS</b></span>
+    <span>6 <b style="color:var(--ck-blonde);font-weight:700">HARNESSES</b></span>
+    <span>0 <b style="color:var(--ck-blonde);font-weight:700">MANDATORY</b></span>
+  </div>
+  <img src="assets/chrysaki-mark.svg" alt="" style="position:absolute;right:100px;bottom:130px;width:230px;height:230px;opacity:.92"/>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>agenKic-hub</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">01 / 25</span>
+  </div>
+</section>
+
+<section data-label="The stack" data-screen-label="02 The stack" data-speaker-notes="So there are four bands. The terminal band is basically comfort. The git band is review speed. The agent band is where the actual work happens. And then the automation band runs on its own. Nothing above depends on the specific tool below it." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">02 · Architecture</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 40px">The stack, one frame.</h2>
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:22px 28px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ck-emerald-lt)">Terminal</div>
+      <div style="font-size:30px;color:var(--ck-fg1)">emulator · font · multiplexer · prompt · CLI tools</div>
+    </div>
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1c3d7a;padding:22px 28px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ck-teal-lt)">Git</div>
+      <div style="font-size:30px;color:var(--ck-fg1)">lazygit · gh · worktrees</div>
+    </div>
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center;background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:22px 28px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ck-blonde)">Agent core</div>
+      <div style="font-size:30px;color:var(--ck-fg1)">harness · memory · context · hooks · skills · workflows</div>
+    </div>
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #197278;padding:22px 28px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ck-teal-lt)">Automation</div>
+      <div style="font-size:30px;color:var(--ck-fg1)">Actions · issue-branch · release notes · installer</div>
+    </div>
+  </div>
+  <div style="flex:1;justify-content:center;font-size:30px;color:var(--ck-fg2);margin-top:38px;max-width:1500px;line-height:1.45;text-wrap:pretty">No band depends on a specific tool below it.</div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>architecture</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">02 / 25</span>
+  </div>
+</section>
+
+<section data-label="Nothing mandatory" data-screen-label="03 Nothing mandatory" data-speaker-notes="So the installer is a checkbox picker. That is basically the contract. Every component is one manifest file, and skipping one never breaks another. If you do not want tmux, just uncheck tmux." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">03 · The contract</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Nothing here is mandatory.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:start">
+    <div style="background:var(--ck-abyss);border:1px solid var(--ck-border);padding:32px 36px;font-family:var(--ck-font-mono);font-size:28px;line-height:1.75;color:var(--ck-fg1);box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="color:var(--ck-fg3);font-size:24px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:18px">./setup/setup.sh</div>
+      <div><span style="color:var(--ck-emerald-lt)">▰</span> skills-core</div>
+      <div><span style="color:var(--ck-emerald-lt)">▰</span> workflows</div>
+      <div><span style="color:var(--ck-emerald-lt)">▰</span> harness-claude-code</div>
+      <div><span style="color:var(--ck-fg3)">▱</span> <span style="color:var(--ck-fg3)">harness-codex</span></div>
+      <div><span style="color:var(--ck-fg3)">▱</span> <span style="color:var(--ck-fg3)">harness-opencode</span></div>
+      <div><span style="color:var(--ck-fg3)">▱</span> <span style="color:var(--ck-fg3)">config-tmux</span></div>
+      <div><span style="color:var(--ck-emerald-lt)">▰</span> config-zsh</div>
+      <div><span style="color:var(--ck-fg3)">▱</span> <span style="color:var(--ck-fg3)">config-statusline</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">One component, one manifest. Five keys.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Skipping one never breaks another.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Existing files move to <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">.bak</span>. Never overwritten.</div>
+      <div style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-teal-lt);letter-spacing:.06em">--profile my-answers.yml &nbsp;·&nbsp; --dry-run</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>contract</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">03 / 25</span>
+  </div>
+</section>
+
+<section data-label="§ Terminal" data-screen-label="04 Section Terminal" data-speaker-notes="Okay, first band, the terminal. Four slides. I think this is the most optional band in the deck, and also the one people argue about the most." style="background:var(--ck-abyss);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#14664e,#122858,#3a2068)"></div>
+  <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ck-blonde)">Band 01</div>
+  <h2 style="font-size:88px;font-weight:800;color:var(--ck-fg1);letter-spacing:-0.02em;line-height:1.05;margin:24px 0 0">Terminal foundation</h2>
+  <div style="font-size:34px;color:var(--ck-fg2);margin-top:24px;max-width:1200px;line-height:1.45">Comfort and session survival. Not agent capability.</div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>band 01</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">04 / 25</span>
+  </div>
+</section>
+
+<section data-label="Emulator" data-screen-label="05 Emulator" data-speaker-notes="So the emulator basically just draws text and passes keystrokes. It does not change the shell. I use Ghostty, mainly for the GPU rendering, and the whole config is one plain text file. But any GPU terminal does the same job, so use whatever you like." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">05 · Layer 01</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">The terminal emulator.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Draws text, forwards keys. It is not the shell.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">I use Ghostty: GPU, native, one plain config file.</div>
+      
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># ~/.config/ghostty/config
+</span>font-family = <span style="color:var(--ck-emerald-lt)">"JetBrainsMono Nerd Font"
+</span>font-size   = <span style="color:var(--ck-blonde-lt)">13
+</span>theme       = <span style="color:var(--ck-emerald-lt)">catppuccin-mocha
+</span>keybind     = cmd+shift+enter=new_split:right</pre></div>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center;margin-top:auto;margin-bottom:18px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span style="background:var(--ck-emerald);clip-path:var(--ck-clip-parallelogram);padding:8px 22px;color:var(--ck-fg1);letter-spacing:.14em;font-size:24px">SWAP FOR</span>
+    <span>WezTerm</span><span style="color:var(--ck-fg3)">◆</span><span>Kitty</span><span style="color:var(--ck-fg3)">◆</span><span>Alacritty</span><span style="color:var(--ck-fg3)">◆</span><span>iTerm2</span><span style="color:var(--ck-fg3)">◆</span><span>Windows Terminal</span><span style="color:var(--ck-fg3)">◆</span><span>whatever ships with your OS</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>terminal</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span>guide <a href="https://kiriketsuki.github.io/agenKic-hub/WALKTHROUGH/#basics" style="color:var(--ck-teal-lt)">Walkthrough · Basics</a></span>
+    <span style="color:var(--ck-blonde)">05 / 25</span>
+  </div>
+</section>
+
+<section data-label="Nerd Fonts" data-screen-label="06 Nerd Fonts" data-speaker-notes="So a Nerd Font is basically a normal font with icon glyphs patched into the private use area. The tool sends a code point, and the font supplies the icon. So if you see boxes, it is the terminal font setting. It is not a bug in starship, people spend a long time debugging the wrong thing there." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">06 · Layer 02</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Nerd Fonts.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Icon glyphs patched into a font's private use area.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Prompts, lazygit and eza assume those glyphs.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Boxes? It is the font setting, not the tool.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+        <div style="font-family:var(--ck-font-mono);font-size:24px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-emerald-lt);margin-bottom:14px">Renders</div>
+        <div style="font-family:var(--ck-font-mono);font-size:44px;color:var(--ck-fg1);letter-spacing:.12em">⬢ ⬡ ◆ ◈ ▰ ▱ ━ ↑ →</div>
+      </div>
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-error-lt);padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+        <div style="font-family:var(--ck-font-mono);font-size:24px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-error-lt);margin-bottom:14px">Or does not</div>
+        <div style="font-family:var(--ck-font-mono);font-size:44px;color:var(--ck-fg3);letter-spacing:.12em">□ □ □ □ □ □ □ □ □</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center;margin-top:auto;margin-bottom:18px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span style="background:var(--ck-emerald);clip-path:var(--ck-clip-parallelogram);padding:8px 22px;color:var(--ck-fg1);letter-spacing:.14em;font-size:24px">SKIP IF</span>
+    <span>you run a plain prompt and plain <span style="color:var(--ck-fg1)">ls</span>.</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>fonts</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">06 / 25</span>
+  </div>
+</section>
+
+<section data-label="Multiplexer" data-screen-label="07 Multiplexer" data-speaker-notes="So this is the one terminal layer I would actually argue for. A long agent run over SSH dies when the connection drops. tmux keeps the process on the server. You detach, close the laptop, and then reattach later from wherever, and it is still running." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">07 · Layer 03</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">The multiplexer.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Sessions hold windows. The session lives on the server.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">The connection drops, the session does not.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">The cost is one prefix key. That is it.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.65;color:var(--ck-fg1)">ssh devbox
+tmux new -s claude
+claude
+<span style="color:var(--ck-fg3);font-style:italic"># Ctrl-a d, close the laptop
+</span>
+ssh devbox
+tmux attach -t claude   <span style="color:var(--ck-emerald-lt)">← still running</span></pre></div>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center;margin-top:auto;margin-bottom:18px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span style="background:var(--ck-emerald);clip-path:var(--ck-clip-parallelogram);padding:8px 22px;color:var(--ck-fg1);letter-spacing:.14em;font-size:24px">SWAP FOR</span>
+    <span>Zellij</span><span style="color:var(--ck-fg3)">◆</span><span>screen</span><span style="color:var(--ck-fg3)">◆</span><span>terminal-native tabs, if you never work remote</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>tmux</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span>guide <a href="https://kiriketsuki.github.io/agenKic-hub/WALKTHROUGH/#tmux-for-agents" style="color:var(--ck-teal-lt)">Walkthrough · tmux</a></span>
+    <span style="color:var(--ck-blonde)">07 / 25</span>
+  </div>
+</section>
+
+<section data-label="Prompt + tools" data-screen-label="08 Prompt and tools" data-speaker-notes="So the prompt shows state I would otherwise have to ask for: branch, dirty tree, exit code. I use Starship because it is one TOML file and works in every shell. I used p10k before, that one is good too. And then the small tools are basically a menu. Add one at a time, no need to install all six on day one." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">08 · Layer 04</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">The prompt and the small tools.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Branch, dirty tree, last exit code. No need to ask.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">I use Starship: one binary, one TOML, every shell.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">My statusline: model, context percent, git state.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:20px;font-size:30px;color:var(--ck-fg1);align-items:baseline"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">zoxide</span><span>cd that learns</span></div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:20px;font-size:30px;color:var(--ck-fg1);align-items:baseline"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">eza</span><span>ls with git state</span></div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:20px;font-size:30px;color:var(--ck-fg1);align-items:baseline"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">bat</span><span>cat with highlighting</span></div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:20px;font-size:30px;color:var(--ck-fg1);align-items:baseline"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">fzf</span><span>fuzzy finder</span></div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:20px;font-size:30px;color:var(--ck-fg1);align-items:baseline"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">rg · fd</span><span>fast search</span></div>
+      <div style="font-size:28px;color:var(--ck-fg3);line-height:1.4;margin-top:10px">A menu, not a mandate.</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>prompt</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">08 / 25</span>
+  </div>
+</section>
+
+<section data-label="Git speed" data-screen-label="09 Git at keyboard speed" data-speaker-notes="So an agent stages files faster than I can review them in a browser. lazygit gives hunk-level staging on single keys, so I can actually keep up. And then gh is how the agent talks to GitHub at all. No gh auth, no pull requests." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">09 · Layer 05</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Git at keyboard speed.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:28px 32px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:18px">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-emerald-lt)">lazygit · review</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Everything on one screen. Space stages a hunk.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">The agent proposes. I stage what survives.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Interactive rebase becomes a two-key list.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:28px 32px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:18px">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-blonde)">gh · the bridge</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Claude Code shells out to <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">gh</span>. No direct API.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">No auth, no PR — pin <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">GH_TOKEN</span> per command.</div>
+      <div style="font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-teal-lt);line-height:1.6">gh auth status<br/>GH_TOKEN="$(gh auth token --user &lt;account&gt;)"</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center;margin-top:auto;margin-bottom:18px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span style="background:var(--ck-emerald);clip-path:var(--ck-clip-parallelogram);padding:8px 22px;color:var(--ck-fg1);letter-spacing:.14em;font-size:24px">SWAP FOR</span>
+    <span>gitui</span><span style="color:var(--ck-fg3)">◆</span><span>tig</span><span style="color:var(--ck-fg3)">◆</span><span>your IDE's git panel</span><span style="color:var(--ck-fg3)">◆</span><span>plain git add -p</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>git</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">09 / 25</span>
+  </div>
+</section>
+
+<section data-label="Worktrees" data-screen-label="10 Worktrees" data-speaker-notes="So I ran into this one myself. Two agents in one directory race on the same files and overwrite each other. A worktree is basically a second working directory sharing the same object database. So one agent per worktree, one branch per worktree, and then I merge each result on its own." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">10 · Layer 06</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Worktrees: one directory per agent.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">One object database, separate files on disk.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Two agents in one directory clobber each other.</div>
+      
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.65;color:var(--ck-fg1)">git worktree add ../repo-a task-a
+git worktree add ../repo-b task-b
+
+cd ../repo-a &amp;&amp; claude   <span style="color:var(--ck-fg3);font-style:italic"># pane 1
+</span>cd ../repo-b &amp;&amp; claude   <span style="color:var(--ck-fg3);font-style:italic"># pane 2
+</span>
+git worktree remove ../repo-a
+git branch -d task-a</pre></div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>worktrees</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span>used by <a href="https://github.com/Kiriketsuki/agenKic-hub/tree/main/skills/council/parallel-fix" style="color:var(--ck-teal-lt)">parallel-fix</a></span>
+    <span style="color:var(--ck-blonde)">10 / 25</span>
+  </div>
+</section>
+
+<section data-label="§ Agent core" data-screen-label="11 Section Agent core" data-speaker-notes="Okay, third band. This is the part I actually care about, after terminal comfort and git speed. Nine slides: harness, memory, context, hooks, skills, council, spec-loop, tiering, prose." style="background:var(--ck-abyss);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#14664e,#122858,#3a2068)"></div>
+  <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ck-blonde)">Band 03</div>
+  <h2 style="font-size:88px;font-weight:800;color:var(--ck-fg1);letter-spacing:-0.02em;line-height:1.05;margin:24px 0 0">The agent core</h2>
+  <div style="font-size:34px;color:var(--ck-fg2);margin-top:24px;max-width:1200px;line-height:1.45">The part the rest of the stack exists for.</div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>band 03</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">11 / 25</span>
+  </div>
+</section>
+
+<section data-label="Harness" data-screen-label="12 Harness" data-speaker-notes="So the harness is the runtime that holds the agent. Claude Code is my main one. The repo covers six harnesses: active hooks and adapters for Claude Code, Codex CLI, and Antigravity, plus scaffolds for OpenCode, Pi, and Hermes. Grok Build fits right in because it auto-discovers ~/.claude/skills, AGENTS.md, and CLAUDE.md. And T3 Code sits on top as one control plane across desktop, web, and mobile." style="background:var(--ck-base);color:var(--ck-fg1);padding:76px 100px 88px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">12 · Layer 07</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:14px 0 28px">Six harnesses, one control plane.</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+    <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg1)">Claude Code</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-blonde)">~/.claude/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg2);line-height:1.35">Active. Ported hooks and settings example; agents and rules planned.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #197278;padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg1)">Codex CLI</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-blonde)">~/.codex/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg2);line-height:1.35">Active. Ported hook wrappers and ~/.agents/skills/; AGENTS.md planned.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #197278;padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg1)">Antigravity</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-blonde)">~/.gemini/config/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg2);line-height:1.35">Active. Ported agy-hook-adapter.py plus symlinked skills.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-border);padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg2)">OpenCode</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-fg3)">~/.config/opencode/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg3);line-height:1.35">Scaffold. Planned opencode.json.tmpl and AGENTS.md.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-border);padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg2)">Pi</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-fg3)">~/.config/pi/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg3);line-height:1.35">Scaffold (provisional target); pairs with chrysaki-pi theme.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-border);padding:18px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:28px;font-weight:700;color:var(--ck-fg2)">Hermes</span><span style="font-family:var(--ck-font-mono);font-size:21px;color:var(--ck-fg3)">~/.config/hermes/</span></div>
+      <div style="font-size:24px;color:var(--ck-fg3);line-height:1.35">Scaffold (provisional target); awaiting config templates.</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px">
+    <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #FBB13C;padding:20px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="font-family:var(--ck-font-mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-blonde)">T3 Code · control plane</div>
+      <div style="font-size:25px;color:var(--ck-fg1);line-height:1.38">One desktop, web, and mobile UI running Claude Code, Codex, Antigravity, Grok Build, OpenCode, and Pi.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:20px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px">
+      <div style="font-family:var(--ck-font-mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-teal-lt)">Grok Build · drop-in compatible</div>
+      <div style="font-size:25px;color:var(--ck-fg1);line-height:1.38"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">grok</span> CLI / TUI reads <span style="font-family:var(--ck-font-mono)">~/.grok/</span> and auto-discovers <span style="font-family:var(--ck-font-mono)">~/.claude/skills/</span>, <span style="font-family:var(--ck-font-mono)">AGENTS.md</span>, and <span style="font-family:var(--ck-font-mono)">CLAUDE.md</span>.</div>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;margin-bottom:18px;font-size:26px;color:var(--ck-fg2)">
+    <span>Skills install independently via symlinks. The harness only wires them.</span>
+    <span style="font-family:var(--ck-font-mono);font-size:22px;color:var(--ck-teal-lt)">docs/tips/t3-code-setup.md · connecting-grok.md</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>harnesses</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">12 / 25</span>
+  </div>
+</section>
+
+<section data-label="Memory files" data-screen-label="13 Memory files" data-speaker-notes="Keep one single-source AGENTS.md or CLAUDE.md per repository and import it from sibling harnesses like GEMINI.md instead of maintaining duplicate copies. Keep it short, basically just commands and hard rules, because a huge memory file competes with the task. And across sessions and harnesses, sim provides shared KIMemory: an FTS5 index over an append-only git event log of problem hypotheses, attempts, and durable facts." style="background:var(--ck-base);color:var(--ck-fg1);padding:76px 100px 88px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">13 · Layer 08</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:14px 0 28px">Project and shared memory.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.38">One <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">AGENTS.md</span> or <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">CLAUDE.md</span>. Siblings import it.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.38">A few dozen lines: commands and hard rules only.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.38">Split detail into topic files. Prune like code.</div>
+      <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:20px 24px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        <div style="font-family:var(--ck-font-mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-emerald-lt)">sim · KIMemory across harnesses</div>
+        <div style="font-size:25px;color:var(--ck-fg1);line-height:1.4">Private git event log + SQLite FTS5 index sharing problem hypotheses, attempts, and facts across Claude, Codex, and Antigravity.</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:22px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:23px;line-height:1.52;color:var(--ck-fg1)"><span style="color:var(--ck-blonde-lt)"># CLAUDE.md (single source via @AGENTS.md)
+</span>@AGENTS.md
+
+<span style="color:var(--ck-blonde-lt)">## Commands
+</span>npm run build &amp;&amp; npm run test -- --watch=false
+
+<span style="color:var(--ck-blonde-lt)">## Rules
+</span>- Never edit generated/**, it is codegen.
+- Follow @common/ste-writing.md for prose.</pre></div>
+      <div style="background:var(--ck-abyss);border:1px solid var(--ck-border);border-top:3px solid #197278;padding:20px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:23px;line-height:1.52;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># KIMemory CLI + SessionStart hook (events.jsonl)
+</span>sim search <span style="color:var(--ck-emerald-lt)">"hook timeout"</span>
+sim cite --new <span style="color:var(--ck-emerald-lt)">"adapter drops stderr"</span>
+sim predict P-01M8... --what <span style="color:var(--ck-emerald-lt)">"..."</span>
+sim observe A-01M8... --judge peer --evidence <span style="color:var(--ck-emerald-lt)">"..."</span></pre></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center;margin-top:auto;margin-bottom:18px;font-family:var(--ck-font-mono);font-size:25px;color:var(--ck-fg2)">
+    <span style="background:var(--ck-error);clip-path:var(--ck-clip-parallelogram);padding:8px 22px;color:var(--ck-fg1);letter-spacing:.14em;font-size:23px">NOT IN HERE</span>
+    <span>duplicate rule files</span><span style="color:var(--ck-fg3)">◆</span><span>file lists</span><span style="color:var(--ck-fg3)">◆</span><span>architecture prose</span><span style="color:var(--ck-fg3)">◆</span><span>unenforced rules</span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>memory</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">13 / 25</span>
+  </div>
+</section>
+
+<section data-label="Context" data-screen-label="14 Context budget" data-speaker-notes="So quality degrades way before the window is full. Work freely below 50 percent, watch it from 50 to 80 percent, and start handing off around 80 percent—for instance 160k on a 200k window—not at the edge. My handoff skill writes the decisions, failed approaches and next steps to a file, and then the resume skill reads it back into a clean window. The difference with /compact is basically that the summarizer decides what survives. With a handoff, I decide. /compact is still fine for lighter sessions though." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">14 · Layer 09</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Context is a budget.</h2>
+  <div style="display:flex;align-items:stretch;height:96px;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg1);margin-bottom:14px">
+    <div style="background:#14664e;clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 100%, 0 100%);display:flex;align-items:center;padding:0 32px;flex:1.1">0 to 50% · work freely</div>
+    <div style="background:#122858;clip-path:polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%);display:flex;align-items:center;padding:0 32px 0 42px;margin-left:-16px;flex:1">50 to 80% · watch it</div>
+    <div style="background:#FBB13C;color:#0f1117;clip-path:polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);display:flex;align-items:center;padding:0 32px 0 42px;margin-left:-16px;flex:0.95;font-weight:700">80% · hand off now</div>
+    <div style="background:#8C2F39;clip-path:polygon(0 0, 100% 0, 100% 100%, 16px 100%);display:flex;align-items:center;padding:0 28px 0 42px;margin-left:-16px;flex:0.75">100% · too late</div>
+  </div>
+  <div style="font-family:var(--ck-font-mono);font-size:24px;letter-spacing:.10em;text-transform:uppercase;color:var(--ck-fg3);margin-bottom:36px">on a 200k window: watch at 100k (50%), hand off at 160k (80%) · signal to compress</div>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-fg3);padding:28px 32px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:16px">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-fg2)">/compact</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">The summarizer picks what survives. Rationale goes first.</div>
+    </div>
+    <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:28px 32px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:16px">
+      <div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-emerald-lt)">context-handoff → context-resume</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">State, decisions, failed approaches, next steps. I choose.</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>context</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">14 / 25</span>
+  </div>
+</section>
+
+<section data-label="Hooks" data-screen-label="15 Hooks" data-speaker-notes="So a prompt asks the model to behave. A hook is a shell command the harness runs whether the model likes it or not. Exit 0 proceeds, exit 2 blocks and hands the reason back on stderr. Basically, if I have told the model a rule twice and it still forgets, that rule becomes a hook." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">15 · Layer 10</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Hooks: enforcement outside the model.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">A shell command at a lifecycle point. Cannot be skipped.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Exit <span style="font-family:var(--ck-font-mono);color:var(--ck-emerald-lt)">0</span> proceeds. Exit <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">2</span> blocks and hands stderr back.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Check it in, and the gate travels with the repo.</div>
+      <div style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-teal-lt);line-height:1.6">PreToolUse · PostToolUse · SessionStart · Stop</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># .claude/hooks/check-branch.sh
+</span>branch=$(git branch --show-current)
+<span style="color:var(--ck-blonde-lt)">if</span> [[ ! "$branch" =~ ^(feat|fix|chore)/ ]]; <span style="color:var(--ck-blonde-lt)">then
+</span>  <span style="color:var(--ck-teal-lt)">echo</span> <span style="color:var(--ck-emerald-lt)">"bad branch: $branch"</span> &gt;&amp;2
+  <span style="color:var(--ck-blonde-lt)">exit</span> <span style="color:var(--ck-blonde)">2</span>   <span style="color:var(--ck-fg3);font-style:italic"># blocked before git runs
+</span><span style="color:var(--ck-blonde-lt)">fi</span></pre></div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>hooks</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">15 / 25</span>
+  </div>
+</section>
+
+<section data-label="Skills" data-screen-label="16 Skills" data-speaker-notes="So, forty-seven skills across five groups: core with seventeen, ops with fourteen, writing with eight, council with four, and design with four. Each one is a directory with a SKILL.md stating when to trigger. They install by symlink and stay independent, so you can take brainstorm and leave the councils, or the reverse." style="background:var(--ck-base);color:var(--ck-fg1);padding:64px 100px 84px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:22px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">16 · Layer 11</div>
+  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin:10px 0 22px">
+    <h2 style="font-size:56px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:0">Forty-seven skills.</h2>
+    <div style="font-family:var(--ck-font-mono);font-size:22px;color:var(--ck-fg2);letter-spacing:.04em"><span style="color:var(--ck-emerald-lt)">core 17</span> · <span style="color:var(--ck-blonde)">council 4</span> · <span style="color:var(--ck-blonde-lt)">design 4</span> · <span style="color:var(--ck-teal-lt)">ops 14</span> · <span style="color:var(--ck-fg1)">writing 8</span></div>
+  </div>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1.08fr 1fr;gap:18px;align-items:stretch;min-height:0">
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:12px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-family:var(--ck-font-mono);font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-emerald-lt)">Core</span><span style="font-family:var(--ck-font-mono);font-size:18px;color:var(--ck-fg3)">17 skills</span></div>
+      <div style="display:flex;flex-direction:column;flex:1;justify-content:space-between">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">agent-route</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">pick subagent for task</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">brainstorm</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">Q&amp;A design exploration</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">brainstorm-grill</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">relentless decision grill</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">context-handoff</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">save state before limit</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">context-resume</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">resume verified handoff</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">critique-loop</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">scored critique rounds</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">decision-models</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">calibrated model gating</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">feature-spec</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">interview to Gherkin spec</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">goal-writer</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">verifiable Codex goals</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">grill-me</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">settle tree, write brief</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">implement-spec</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">spec to code, task by task</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">merge-next</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">merge and advance branch</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">reframe</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">borrow terms, rewrite idea</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">reframepen</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">reframe, decide, sharpen</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">rubric-builder</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">weights and scoring anchors</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">sharpen</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">deepen task, rewrite prompt</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-emerald-lt);white-space:nowrap">sim</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">shared KIMemory store</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #20969c;padding:12px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-family:var(--ck-font-mono);font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-teal-lt)">Ops</span><span style="font-family:var(--ck-font-mono);font-size:18px;color:var(--ck-fg3)">14 skills</span></div>
+        <div style="display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">artifact-prune</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">triage stale artifacts</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">circle-rule</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">track review and fix loops</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">croc-send</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">send files over tailscale</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">garden-repo</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">turn weeds into checks</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">harness-audit</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">audit runtime and hooks</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">insights-to-vault</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">archive report to notes</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">kifune</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">offload heavy CI/tests</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">orchestration-tracker</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">goal DAG artifact page</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">prompt-audit</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">audit skills and prompts</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">release-notes-enricher</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">git-cliff + PR summaries</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">repo-hooks</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">repo git-hook conventions</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">security-scan</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">AgentShield config audit</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">t3-seed-prompt</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">role brief for T3 thread</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-teal-lt);white-space:nowrap">t3-thread-naming</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">T3 thread names &amp; rules</span></div>
+        </div>
+      </div>
+      <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:14px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">
+        <div style="font-family:var(--ck-font-mono);font-size:18px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-blonde)">Symlink targets · independent groups</div>
+        <div style="font-family:var(--ck-font-mono);font-size:17px;color:var(--ck-fg2);line-height:1.45">skills-* → ~/.claude/skills/ &amp; Grok Build<br/>skills-ops-codex → ~/.agents/skills/<br/>skills-ops-agy → ~/.gemini/config/skills/</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #FBB13C;padding:14px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-family:var(--ck-font-mono);font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-blonde)">Council</span><span style="font-family:var(--ck-font-mono);font-size:18px;color:var(--ck-fg3)">4 skills</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde);white-space:nowrap">adversarial-council</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">advocates, critics, arbiter</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde);white-space:nowrap">council-fix</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">review to fixed PR plan</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde);white-space:nowrap">council-supervisor</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">multi-round heartbeats</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde);white-space:nowrap">parallel-fix</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">competing worktree fixes</span></div>
+      </div>
+
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:12px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px"><span style="font-family:var(--ck-font-mono);font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-blonde-lt)">Design</span><span style="font-family:var(--ck-font-mono);font-size:18px;color:var(--ck-fg3)">4 skills</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde-lt);white-space:nowrap">kimpeccable</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">anti-slop UI &amp; HUD craft</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde-lt);white-space:nowrap">taste-extract</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">visual reference to tokens</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde-lt);white-space:nowrap">threejs-webgl2-rendering</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">Three.js / WebGL2 perf</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-blonde-lt);white-space:nowrap">ui-polish-loop</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">5-step browser QA gate</span></div>
+      </div>
+
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:14px 18px;box-shadow:3px 3px 0 rgba(0,0,0,.7);flex:1;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-family:var(--ck-font-mono);font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ck-fg1)">Writing</span><span style="font-family:var(--ck-font-mono);font-size:18px;color:var(--ck-fg3)">8 skills</span></div>
+        <div style="display:flex;flex-direction:column;flex:1;justify-content:space-between">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">animated-artifacts</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">animated scenario player</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">animation-video</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">frame-accurate HTML to mp4</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">cover-letter</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">posting to LaTeX PDF</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">kiconmaker</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">consistent custom SVG icons</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">kilint</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">STE prose linter</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">natural-voice</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">humanize guides &amp; decks</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px solid rgba(54,58,79,.45)"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">ste-writing</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">rewrite into house style</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0"><span style="font-family:var(--ck-font-mono);font-size:19px;color:var(--ck-fg1);white-space:nowrap">visual-explainer</span><span style="font-size:17px;color:var(--ck-fg2);white-space:nowrap">self-contained HTML pages</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>skills</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">16 / 25</span>
+  </div>
+</section>
+
+<section data-label="Council" data-screen-label="17 Council" data-speaker-notes="So these are real spawned agents, not prose sections in one reply. One model writing both sides basically just agrees with itself and converges early. So there are advocates, critics, a questioner that asks why at every uncited claim, and then an arbiter that returns FOR, AGAINST or CONDITIONAL with citations." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">17 · Layer 12</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 34px">The adversarial council.</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:24px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px"><div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.14em;color:var(--ck-emerald-lt)">ADVOCATE</div><div style="font-size:28px;color:var(--ck-fg1);line-height:1.4">Argues the motion, cited.</div></div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid var(--ck-error-lt);padding:24px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px"><div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.14em;color:var(--ck-error-lt)">CRITIC</div><div style="font-size:28px;color:var(--ck-fg1);line-height:1.4">Argues against. Never softens without a reason.</div></div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #583090;padding:24px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px"><div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.14em;color:var(--ck-teal-lt)">QUESTIONER</div><div style="font-size:28px;color:var(--ck-fg1);line-height:1.4">Fires "why?" at uncited claims, in parallel.</div></div>
+    <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #FBB13C;padding:24px 26px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px"><div style="font-family:var(--ck-font-mono);font-size:26px;letter-spacing:.14em;color:var(--ck-blonde)">ARBITER</div><div style="font-size:28px;color:var(--ck-fg1);line-height:1.4">Returns FOR, AGAINST or CONDITIONAL. Records concessions.</div></div>
+  </div>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1.15fr 1fr;gap:52px;margin-top:40px;align-items:start">
+    <div style="background:var(--ck-abyss);border:1px solid var(--ck-border);padding:26px 30px;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1);box-shadow:3px 3px 0 rgba(0,0,0,.7)">
+      <div style="color:var(--ck-error-lt)">## CRITIC</div>
+      <div>@ADVOCATE: <span style="color:var(--ck-emerald-lt)">"The cache layer adds no latency"</span></div>
+      <div>Counter: profiler output at <span style="color:var(--ck-blonde)">cache.ts:142</span></div>
+      <div>shows 12ms overhead under load.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Real spawned agents. One model just agrees with itself.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Code claims cite file and line. Concessions are permanent.</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>council</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span>pattern <a href="https://kiriketsuki.github.io/agenKic-hub/patterns/council-patterns/" style="color:var(--ck-teal-lt)">Council patterns</a></span>
+    <span style="color:var(--ck-blonde)">17 / 25</span>
+  </div>
+</section>
+
+<section data-label="spec-loop" data-screen-label="18 spec-loop" data-speaker-notes="So spec-loop takes a whole spec, decomposes it into a dependency DAG, builds the leaves in parallel worktree waves, and then runs a council on every pull request. One rule I keep: the workflow script only coordinates. Anything that touches the world happens inside an agent prompt, not in the script." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">18 · Layer 13</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">spec-loop: a spec becomes a DAG.</h2>
+  <div style="display:flex;align-items:center;gap:0;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg1);margin-bottom:26px">
+    <div style="background:#14664e;clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 100%, 0 100%);padding:22px 34px;flex:1">spec</div>
+    <div style="background:#122858;clip-path:polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%);padding:22px 34px 22px 44px;margin-left:-16px;flex:1.3">decompose → routed DAG</div>
+    <div style="background:#3a2068;clip-path:polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);padding:22px 34px 22px 44px;margin-left:-16px;flex:1.5">parallel worktree waves</div>
+    <div style="background:#197278;clip-path:polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);padding:22px 34px 22px 44px;margin-left:-16px;flex:1.1">council per PR</div>
+    <div style="background:#FBB13C;color:#0f1117;clip-path:polygon(16px 0, 100% 0, 100% 100%, 0 100%);padding:22px 34px 22px 44px;margin-left:-16px;flex:0.8;font-weight:700">merge</div>
+  </div>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1.18fr 1fr;gap:48px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Unblocked leaves build together, one worktree each.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Every PR faces a council. It merges on unconditional FOR.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">The script only coordinates. Only agents touch the world.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic">// synthesis singleton — escalate
+</span><span style="color:var(--ck-blonde-lt)">const</span> spec = <span style="color:var(--ck-blonde-lt)">await</span> <span style="color:var(--ck-teal-lt)">agent</span>(p, {model:<span style="color:var(--ck-emerald-lt)">'top'</span>})
+
+<span style="color:var(--ck-fg3);font-style:italic">// fan-out — never the top tier
+</span><span style="color:var(--ck-blonde-lt)">const</span> out = <span style="color:var(--ck-blonde-lt)">await</span> <span style="color:var(--ck-teal-lt)">parallel</span>(tasks.map(t =&gt; () =&gt;
+  <span style="color:var(--ck-teal-lt)">agent</span>(apply(t), {model:<span style="color:var(--ck-emerald-lt)">'mid'</span>})))</pre></div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>workflows</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span>pattern <a href="https://kiriketsuki.github.io/agenKic-hub/patterns/authoring-workflows/" style="color:var(--ck-teal-lt)">Authoring workflows</a></span>
+    <span style="color:var(--ck-blonde)">18 / 25</span>
+  </div>
+</section>
+
+<section data-label="Model tiering" data-screen-label="19 Model tiering" data-speaker-notes="So this slide exists because I messed up. I ran a 33-agent workflow where every agent inherited the top model, burned about 2 million subagent tokens, and hit the session limit. Fan-out on the mid tier costs way less, and on config work I honestly could not see a quality difference." style="background:var(--ck-abyss);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">19 · Layer 13 · cost</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 40px">Model tiering.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:0.85fr 1fr;gap:64px;align-items:center">
+    <div>
+      <div style="font-family:var(--ck-font-mono);font-size:160px;font-weight:800;color:var(--ck-blonde);line-height:0.95;letter-spacing:-0.03em">2M</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4;margin-top:18px;max-width:560px">tokens I burned when 33 agents all inherited the top model.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:grid;grid-template-columns:1fr 150px;gap:20px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="font-size:30px;color:var(--ck-fg1)">Thinker · design, hard root-causing</span><span style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-blonde);letter-spacing:.14em">TOP</span></div>
+      <div style="display:grid;grid-template-columns:1fr 150px;gap:20px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="font-size:30px;color:var(--ck-fg1)">Orchestrator · plans, arbiters</span><span style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-blonde);letter-spacing:.14em">TOP / MID</span></div>
+      <div style="display:grid;grid-template-columns:1fr 150px;gap:20px;align-items:center;background:var(--ck-raised);border:1px solid var(--ck-border);padding:20px 26px"><span style="font-size:30px;color:var(--ck-fg1)">Implementer · the fan-out tier</span><span style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-emerald-lt);letter-spacing:.14em">MID</span></div>
+      <div style="display:grid;grid-template-columns:1fr 150px;gap:20px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="font-size:30px;color:var(--ck-fg1)">Reviewer · lenses, verification</span><span style="font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-teal-lt);letter-spacing:.14em">DEPENDS</span></div>
+      <div style="font-size:28px;color:var(--ck-fg3);line-height:1.4;margin-top:8px">Escalate only when the mid tier already failed at it.</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>tiering</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">19 / 25</span>
+  </div>
+</section>
+
+<section data-label="Prose" data-screen-label="20 Prose" data-speaker-notes="So an agent writes commits, PR bodies and docs at volume, and left alone it drifts into filler. There is a rule file for the house style, and then kilint measures it in a PostToolUse hook and again in CI. Two caveats though. Form linting cannot fix a wrong claim, and do not chase a zero score, under about 1.5 per 100 words is clean." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">20 · Layer 14</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">Prose as a build artifact.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Agents write fifty PR bodies a day. Filler adds up.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">From ASD-STE100: short, active, one term per concept.</div>
+      
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># PostToolUse, after Write|Edit
+</span>kilint FILE.md
+
+<span style="color:var(--ck-fg3);font-style:italic"># CI gate
+</span>kilint --delta BEFORE.md AFTER.md</pre></div>
+      <div style="background:var(--ck-raised);border:1px solid var(--ck-border);border-top:3px solid #FBB13C;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7);display:flex;align-items:baseline;gap:22px">
+        <div style="font-family:var(--ck-font-mono);font-size:66px;font-weight:800;color:var(--ck-blonde);line-height:1">&lt;1.5</div>
+        <div style="font-size:28px;color:var(--ck-fg1);line-height:1.35">per 100 words is clean. Do not chase zero.</div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>prose</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">20 / 25</span>
+  </div>
+</section>
+
+<section data-label="§ Automation" data-screen-label="21 Section Automation" data-speaker-notes="Okay, fourth band, the short one. The parts that run when I am not at the keyboard: CI, the installer, and then the order I would actually adopt all of this in." style="background:var(--ck-abyss);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#14664e,#122858,#3a2068)"></div>
+  <div style="font-family:var(--ck-font-mono);font-size:26px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ck-blonde)">Band 04</div>
+  <h2 style="font-size:88px;font-weight:800;color:var(--ck-fg1);letter-spacing:-0.02em;line-height:1.05;margin:24px 0 0">Automation</h2>
+  <div style="font-size:34px;color:var(--ck-fg2);margin-top:24px;max-width:1200px;line-height:1.45">The parts that run without me at the keyboard.</div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>band 04</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">21 / 25</span>
+  </div>
+</section>
+
+<section data-label="CI" data-screen-label="22 CI" data-speaker-notes="So there are seven workflows in this repo. ci-hub.yml runs hooks, setup, sim, kilint, skills, workflows, and internal-text checks, ste-lint.yml gates PR prose, and docs.yml builds and deploys the MkDocs site, alongside ci.yml, release.yml, stream-launcher.yml, and issue-branch-handler.yml. Minimal permissions stay on each job, and credentials go in repo secrets, never in the YAML." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">22 · Layer 15</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">CI: gates without me.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">ci-hub.yml</span> runs hooks, setup, <span style="font-family:var(--ck-font-mono)">sim</span>, <span style="font-family:var(--ck-font-mono)">kilint</span>, skills, workflows, and privacy scans.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">ste-lint.yml</span> gates PR prose; <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">docs.yml</span> builds and deploys the site.</div>
+      <div style="font-size:30px;color:var(--ck-fg1);line-height:1.4">Read-only tokens by default; credentials in repo secrets only.</div>
+    </div>
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid;border-image:linear-gradient(90deg,#1a8a6a,#1c3d7a,#583090) 1;padding:24px 28px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:22px;line-height:1.58;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># .github/workflows/ (7 active)
+</span><span style="color:var(--ck-blonde-lt)">ci-hub.yml</span>       hooks, setup, sim, kilint, skills
+<span style="color:var(--ck-blonde-lt)">ste-lint.yml</span>     PR title, body, commits, docs
+<span style="color:var(--ck-blonde-lt)">docs.yml</span>         mkdocs build --strict + deploy
+<span style="color:var(--ck-teal-lt)">ci.yml</span>           PR checks + actionlint
+<span style="color:var(--ck-teal-lt)">release.yml</span>      calver GitHub release tags
+<span style="color:var(--ck-teal-lt)">issue-branch</span>     issue-to-branch + draft PR
+<span style="color:var(--ck-teal-lt)">stream-launcher</span>  tmux + dummy-agent suite</pre></div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>ci</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">22 / 25</span>
+  </div>
+</section>
+
+<section data-label="Installer" data-screen-label="23 Installer" data-speaker-notes="So the installer is where the modularity actually gets enforced. Two equivalent scripts, bash and PowerShell, one manifest per component, templates for anything machine-specific, and then a dry run so you can see what it would do first. Re-running only replaces the links it made itself." style="background:var(--ck-base);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">23 · The mechanism</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 36px">The installer holds the contract.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+    <div style="background:var(--ck-surface);border:1px solid var(--ck-border);border-top:3px solid #1a8a6a;padding:26px 30px;box-shadow:3px 3px 0 rgba(0,0,0,.7)"><pre style="margin:0;font-family:var(--ck-font-mono);font-size:26px;line-height:1.6;color:var(--ck-fg1)"><span style="color:var(--ck-fg3);font-style:italic"># setup/components/config-tmux.conf
+</span>name=config-tmux
+desc=Render config/tmux templates
+type=install
+source=config/tmux
+target=~/.config/tmux</pre></div>
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4"><span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">link_children</span> symlinks. <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">install</span> renders templates.</div>
+      <div style="font-size:32px;color:var(--ck-fg1);line-height:1.4">Machine values are <span style="font-family:var(--ck-font-mono);color:var(--ck-blonde)">{{variable}}</span>. No secrets in a profile.</div>
+      
+    </div>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>installer</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">23 / 25</span>
+  </div>
+</section>
+
+<section data-label="Adoption order" data-screen-label="24 Adoption order" data-speaker-notes="So please do not go and install fifteen layers tonight. Each row here is basically a friction you will actually feel, and then the one layer that fixes it. Wait for the friction, then add the layer. And if you never feel any of these, honestly, install nothing." style="background:var(--ck-base);color:var(--ck-fg1);padding:68px 100px 84px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="font-family:var(--ck-font-mono);font-size:22px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-teal-lt)">24 · Adoption</div>
+  <h2 style="font-size:58px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:12px 0 22px">Add a layer when the friction shows up.</h2>
+  <div style="display:flex;flex-direction:column;gap:7px">
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">01</span><span style="font-size:25px;color:var(--ck-fg2)">A dropped link killed a long run</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">tmux</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">02</span><span style="font-size:25px;color:var(--ck-fg2)">You repeat project context every session</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">CLAUDE.md or AGENTS.md</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">03</span><span style="font-size:25px;color:var(--ck-fg2)">Reviewing a diff in a browser is slow</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">lazygit</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-raised);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">04</span><span style="font-size:25px;color:var(--ck-fg2)">It forgot a rule you stated twice</span><span style="font-size:25px;color:var(--ck-blonde);font-weight:600">hooks</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">05</span><span style="font-size:25px;color:var(--ck-fg2)">Context ran out mid-task</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">context-handoff</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">06</span><span style="font-size:25px;color:var(--ck-fg2)">Two agents overwrote each other</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">worktrees</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">07</span><span style="font-size:25px;color:var(--ck-fg2)">A plausible plan broke something</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">council</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">08</span><span style="font-size:25px;color:var(--ck-fg2)">Commit messages read like filler</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">ste-writing + kilint</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-raised);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">09</span><span style="font-size:25px;color:var(--ck-fg2)">Juggling terminal tabs across providers and devices</span><span style="font-size:25px;color:var(--ck-emerald-lt);font-weight:600">T3 Code</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">10</span><span style="font-size:25px;color:var(--ck-fg2)">Adding xAI capacity to the same skills and rules</span><span style="font-size:25px;color:var(--ck-fg1);font-weight:600">Grok Build</span></div>
+    <div style="display:grid;grid-template-columns:56px 1.25fr 0.9fr;gap:24px;align-items:center;background:var(--ck-surface);border:1px solid var(--ck-border);padding:10px 24px"><span style="font-family:var(--ck-font-mono);font-size:23px;color:var(--ck-fg3)">11</span><span style="font-size:25px;color:var(--ck-fg2)">Fixes repeat across Claude, Codex, and Antigravity</span><span style="font-size:25px;color:var(--ck-teal-lt);font-weight:600">sim / KIMemory</span></div>
+  </div>
+  <div style="font-size:26px;color:var(--ck-fg2);margin-top:16px">Feel none of these? Install nothing.</div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>adoption</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">24 / 25</span>
+  </div>
+</section>
+
+<section data-label="Docs index" data-screen-label="25 Docs index" data-speaker-notes="This deck gives the whole workflow tour in one pass. Every layer links out to live documentation in the hub: the walkthrough, replicating setup, harnesses, T3 Code, SIM shared memory, hooks, workflows, and prose linting. The repo and docs links are on screen." style="background:var(--ck-abyss);color:var(--ck-fg1);padding:88px 100px 96px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--ck-font-ui);overflow:hidden">
+  <div style="position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#14664e,#122858,#3a2068)"></div>
+  <div style="font-family:var(--ck-font-mono);font-size:24px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ck-blonde)">25 · Index</div>
+  <h2 style="font-size:64px;font-weight:700;color:var(--ck-emerald-lt);letter-spacing:-0.02em;line-height:1.05;margin:18px 0 34px">Go deeper, one layer at a time.</h2>
+  <div style="flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;gap:18px 40px">
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-raised);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-emerald-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="#1" style="font-size:30px;font-weight:600">Agentic Workflow Deck</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">this deck</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-raised);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-emerald-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/WALKTHROUGH/" style="font-size:30px;font-weight:600">Walkthrough</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">guide</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/tips/replicate-setup/" style="font-size:30px;font-weight:600">Replicating This Setup</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">blueprint</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/setup/harnesses/" style="font-size:30px;font-weight:600">Installer + Harnesses</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">setup</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/tips/t3-code-setup/" style="font-size:30px;font-weight:600">T3 Code + Grok Bot</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">control plane</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/tools/sim/" style="font-size:30px;font-weight:600">SIM / KIMemory</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">memory</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/patterns/hooks/" style="font-size:30px;font-weight:600">Claude Code Hooks</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">pattern</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/skills/" style="font-size:30px;font-weight:600">Skills + Workflows Catalog</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">catalog</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/patterns/authoring-workflows/" style="font-size:30px;font-weight:600">Authoring Workflows</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">pattern</span></div>
+    <div style="display:flex;align-items:center;gap:18px;background:var(--ck-surface);border:1px solid var(--ck-border);padding:20px 26px"><span style="color:var(--ck-teal-lt);font-family:var(--ck-font-mono);font-size:26px">⬢</span><a href="https://kiriketsuki.github.io/agenKic-hub/tips/linters/" style="font-size:30px;font-weight:600">STE Writing + kilint</a><span style="font-size:26px;color:var(--ck-fg3);margin-left:auto;font-family:var(--ck-font-mono)">prose</span></div>
+  </div>
+  <div style="display:flex;gap:44px;margin-top:auto;font-family:var(--ck-font-mono);font-size:26px;color:var(--ck-fg2)">
+    <span><span style="color:var(--ck-blonde)">repo</span> <a href="https://github.com/Kiriketsuki/agenKic-hub">github.com/Kiriketsuki/agenKic-hub</a></span>
+    <span><span style="color:var(--ck-blonde)">docs</span> <a href="https://kiriketsuki.github.io/agenKic-hub/">kiriketsuki.github.io/agenKic-hub</a></span>
+  </div>
+  <div style="position:absolute;left:100px;right:100px;bottom:44px;display:flex;align-items:center;gap:16px;font-family:var(--ck-font-mono);font-size:24px;color:var(--ck-fg3)">
+    <span style="color:var(--ck-emerald-lt)">⬢</span><span>index</span>
+    <div style="flex:1;height:1px;background:var(--ck-border)"></div>
+    <span style="color:var(--ck-blonde)">25 / 25</span>
+  </div>
+</section>
+</deck-stage>
+<script src="deck-stage.js"></script>
+</body>
+</html>
