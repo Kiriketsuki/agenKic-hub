@@ -172,7 +172,7 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 - A lane that may write and merge (Owner, Orch, Build or Fix) makes a Small change it finds, merges it and reports after.
 - A read-only or no-merge lane (Review, Diagnose, Plan, Audit, Test or Scratch) reports the Small change to its parent and does not make it.
 - Never start a separate build thread for a Small change.
-- For other changes, a long-lived Owner coordinates and child threads do the work. A one-shot Owner may work alone or start children when the job splits into sizeable parts.
+- For other changes, the owner coordinates and child threads do the work.
 - The owner starts every child as a T3 thread with `t3_thread_launch`, never as an in-run subagent or a `delegate_task` child. See "Spawn children as T3 threads".
 - The owner is the point of contact for every thread it spawns. It starts each child with a seed prompt that names itself as the parent. The child then reports to the owner instead of the user.
 - The owner steers its children. It checks on them, unblocks them and redirects them.

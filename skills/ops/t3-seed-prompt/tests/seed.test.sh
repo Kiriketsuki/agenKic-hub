@@ -25,7 +25,6 @@ check_small_roles() {
   fi
 }
 check_small_roles "$naming" "t3-thread-naming"
-grep -q 'one-shot Owner may work alone or start children' "$naming" || bad "Owner authority requires a one-shot Owner to delegate"
 grep -q '^| Small |.*No other PR stacks on it' "$naming" || bad "Small lacks the stack check"
 grep -q 'Small merge.*--match-head-commit' "$naming" || bad "Small lacks the head pin"
 grep -q '^| High |.*in the current exchange' "$naming" || bad "High lacks current user approval"
