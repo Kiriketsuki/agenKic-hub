@@ -121,6 +121,7 @@ The helper reads `BOT_HOOK_URL` and `BOT_HOOK_SECRET` from its environment. Add 
 Build every opening brief with the [t3-seed-prompt skill](../t3-seed-prompt/SKILL.md). It holds one template per role, the universal core, the Circle rule, and optional `--addon <path>` support.
 
 - The chief-of-staff bot builds the brief for a new `Owner:` thread. A parent builds the brief for each child it starts, with itself as the parent.
+- Before launching or steering non-trivial child threads from raw issues, run [reframepen](../../core/reframepen/SKILL.md) so the coordinator commits to one direction and sharpens `--task` and `--done`.
 - Pass `--addon <path>` only for a thread that belongs to a team group with an add-on file. Never put a group add-on or team Slack routing text in an unrelated brief. If group membership is unknown, leave it out.
 
 ## Orch rules

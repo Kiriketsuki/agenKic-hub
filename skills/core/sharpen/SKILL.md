@@ -30,4 +30,4 @@ Then rewrite the prompt to ask for exactly that. Deeper means the same deliverab
 
 ## Hand-off
 
-Offer one line at the end. `/goal-writer` turns the prompt into a Codex goal. `/critique-loop` builds a rubric from answer 4. Do not start the next skill unless the user asks.
+Offer one line at the end. `/goal-writer` turns the prompt into a Codex goal. `/critique-loop` builds a rubric from answer 4. Coordinators who need reframing before sharpening can run [reframepen](../reframepen/SKILL.md). Do not start the next skill unless the user asks.
