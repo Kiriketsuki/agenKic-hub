@@ -1,6 +1,6 @@
 # agenKic-hub
 
-A public multi-harness agentic hub with 46 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
+A public multi-harness agentic hub with 47 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
 
 Docs site: https://kiriketsuki.github.io/agenKic-hub/
 
@@ -94,7 +94,7 @@ Prefer slides? The same tour exists as a presentable deck: [docs/decks/agentic-w
 | 08 | Project and shared memory | Keep one canonical `AGENTS.md` or `CLAUDE.md` and import it from sibling harnesses (`GEMINI.md`) instead of maintaining duplicate copies. Keep repo instructions short with commands and hard rules. Pair project memory with [sim](skills/core/sim/) and the [SIM guide](docs/tools/sim.md) to share problem hypotheses, attempts, and facts across harnesses. |
 | 09 | Context budget | Quality degrades before the window is full. Work freely below about 50 percent of the window, watch it from 50 to 80 percent, and hand off at 80 percent. `/compact <instructions>` lets you steer what the summarizer keeps. `/rewind` then summarize from a chosen message trims a detour. `/btw` asks a side question that stays out of the history. With [context-handoff](skills/core/context-handoff/) → [context-resume](skills/core/context-resume/), you decide what survives. |
 | 10 | Hooks | A prompt asks the model to behave. A hook is a shell command the harness runs regardless. Exit 0 proceeds, exit 2 blocks and hands stderr back. If you stated a rule twice and the model still forgot it, that rule becomes a hook. |
-| 11 | Skills | 46 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
+| 11 | Skills | 47 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
 | 12 | Adversarial council | Real spawned agents, not prose sections in one reply. One model writing both sides agrees with itself. Advocates argue cited, critics never soften without a reason, a questioner fires "why?" at uncited claims, an arbiter returns FOR, AGAINST, or CONDITIONAL. Concessions are permanent. |
 | 13 | spec-loop + model tiering | A spec decomposes into a dependency DAG. Unblocked leaves build in parallel worktree waves. Every PR faces a council and merges on unconditional FOR. The script only coordinates, only agents touch the world. Tiering: top model for design and hard root-causing, mid tier for the fan-out. One 33-agent run that inherited the top model everywhere burned 2M tokens. Escalate only after the mid tier failed. |
 | 14 | Prose as a build artifact | Agents write commits, PR bodies, and docs at volume, and left alone they drift into filler. [ste-writing](skills/writing/ste-writing/) sets the house style, [kilint](skills/writing/kilint/) measures it in a PostToolUse hook and in CI. Under 1.5 violations per 100 words is clean. Do not chase zero, and form linting cannot fix a wrong claim. |
@@ -132,7 +132,7 @@ Feel none of these? Install nothing.
 
 | Directory | Contents |
 |:---|:---|
-| [`skills/`](skills/) | 46 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
+| [`skills/`](skills/) | 47 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
 | [`workflows/`](workflows/) | 11 multi-agent Workflow scripts plus 2 smoke test harnesses |
 | [`harnesses/`](harnesses/) | 6 runtime directories: landed hooks/adapters for Claude Code, Codex, and Antigravity (`agy`), plus scaffolds for OpenCode, Pi, and Hermes |
 | [`tools/`](tools/) | [`sim`](docs/tools/sim.md) (KIMemory CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
@@ -186,13 +186,14 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [threejs-webgl2-rendering](skills/design/threejs-webgl2-rendering/) | Realistic Three.js and WebGL2 browser rendering using baked lighting, ambient-cube probes, octahedral reflections, TAA, quality presets, and `?qa` checks |
 | [ui-polish-loop](skills/design/ui-polish-loop/) | Runs a 5-step browser QA loop (worst-case data, layout shift, mobile native, motion review, and screenshot-every-state gate) |
 
-### Ops (13)
+### Ops (14)
 
 | Skill | What it does |
 |:---|:---|
 | [artifact-prune](skills/ops/artifact-prune/) | Triage stale and duplicate claude.ai artifacts, then delete or merge them with a saved copy |
 | [circle-rule](skills/ops/circle-rule/) | Tracks review and fix rounds, when to stop an approach, and parent follow-up |
 | [croc-send](skills/ops/croc-send/) | Send files between machines with croc over tailscale |
+| [garden-repo](skills/ops/garden-repo/) | Run one bounded gardening pass to replace recurring repo weeds with mechanical rules |
 | [harness-audit](skills/ops/harness-audit/) | Audits agent harness code, hooks, compaction, and settings across T3 Code, Antigravity, Codex, and Claude Code |
 | [insights-to-vault](skills/ops/insights-to-vault/) | Archive a Claude Code Insights report into an Obsidian vault |
 | [kifune](skills/ops/kifune/) | Offloads a heavy test or build job to a throwaway boat.dev sandbox linked to T3 Code |
