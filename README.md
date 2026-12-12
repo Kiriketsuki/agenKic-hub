@@ -1,6 +1,6 @@
 # agenKic-hub
 
-A public multi-harness agentic hub with 44 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
+A public multi-harness agentic hub with 45 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
 
 Docs site: https://kiriketsuki.github.io/agenKic-hub/
 
@@ -53,7 +53,7 @@ Practical setup notes for wiring multiple harnesses, remote control planes, shar
 
 ### Skill groups and rice components, in short
 
-Skills sit under `skills/` in five groups, each with its own installer manifest. The groups are `core` (the spec-first loop and `sim`), `council` (debate before merge), and `design` (reference capture, UI craft, and browser QA). The remaining two are `writing` (prose style, visuals, and icons) and `ops` (guard rails, T3 Code prompts, and repo maintenance). Two cross-harness manifests (`skills-ops-codex` and `skills-ops-agy`) link ops skills into Codex and Antigravity, while Grok Build discovers `~/.claude/skills/` automatically. Three external components delegate to sibling repos: `ext-statusline` (`Kiriketsuki/chrysaki-claude`), `ext-tmux-theme` (`Kiriketsuki/chrysaki`), and `ext-dots` (`Kiriketsuki/dots`).
+Skills sit under `skills/` in five groups, each with its own installer manifest. The groups are `core` (the spec-first loop and `sim`), `council` (debate before merge), and `design` (reference capture, UI craft, WebGL2 rendering, and browser QA). The remaining two are `writing` (prose style, visuals, and icons) and `ops` (guard rails, T3 Code prompts, and repo maintenance). Two cross-harness manifests (`skills-ops-codex` and `skills-ops-agy`) link ops skills into Codex and Antigravity, while Grok Build discovers `~/.claude/skills/` automatically. Three external components delegate to sibling repos: `ext-statusline` (`Kiriketsuki/chrysaki-claude`), `ext-tmux-theme` (`Kiriketsuki/chrysaki`), and `ext-dots` (`Kiriketsuki/dots`).
 
 ## The workflow, in layers
 
@@ -94,7 +94,7 @@ Prefer slides? The same tour exists as a presentable deck: [docs/decks/agentic-w
 | 08 | Project and shared memory | Keep one canonical `AGENTS.md` or `CLAUDE.md` and import it from sibling harnesses (`GEMINI.md`) instead of maintaining duplicate copies. Keep repo instructions short with commands and hard rules. Pair project memory with [sim](skills/core/sim/) and the [SIM guide](docs/tools/sim.md) to share problem hypotheses, attempts, and facts across harnesses. |
 | 09 | Context budget | Quality degrades before the window is full. Work freely below about 50 percent of the window, watch it from 50 to 80 percent, and hand off at 80 percent. `/compact <instructions>` lets you steer what the summarizer keeps. `/rewind` then summarize from a chosen message trims a detour. `/btw` asks a side question that stays out of the history. With [context-handoff](skills/core/context-handoff/) → [context-resume](skills/core/context-resume/), you decide what survives. |
 | 10 | Hooks | A prompt asks the model to behave. A hook is a shell command the harness runs regardless. Exit 0 proceeds, exit 2 blocks and hands stderr back. If you stated a rule twice and the model still forgot it, that rule becomes a hook. |
-| 11 | Skills | 44 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
+| 11 | Skills | 45 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
 | 12 | Adversarial council | Real spawned agents, not prose sections in one reply. One model writing both sides agrees with itself. Advocates argue cited, critics never soften without a reason, a questioner fires "why?" at uncited claims, an arbiter returns FOR, AGAINST, or CONDITIONAL. Concessions are permanent. |
 | 13 | spec-loop + model tiering | A spec decomposes into a dependency DAG. Unblocked leaves build in parallel worktree waves. Every PR faces a council and merges on unconditional FOR. The script only coordinates, only agents touch the world. Tiering: top model for design and hard root-causing, mid tier for the fan-out. One 33-agent run that inherited the top model everywhere burned 2M tokens. Escalate only after the mid tier failed. |
 | 14 | Prose as a build artifact | Agents write commits, PR bodies, and docs at volume, and left alone they drift into filler. [ste-writing](skills/writing/ste-writing/) sets the house style, [kilint](skills/writing/kilint/) measures it in a PostToolUse hook and in CI. Under 1.5 violations per 100 words is clean. Do not chase zero, and form linting cannot fix a wrong claim. |
@@ -132,7 +132,7 @@ Feel none of these? Install nothing.
 
 | Directory | Contents |
 |:---|:---|
-| [`skills/`](skills/) | 44 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
+| [`skills/`](skills/) | 45 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
 | [`workflows/`](workflows/) | 11 multi-agent Workflow scripts plus 2 smoke test harnesses |
 | [`harnesses/`](harnesses/) | 6 runtime directories: landed hooks/adapters for Claude Code, Codex, and Antigravity (`agy`), plus scaffolds for OpenCode, Pi, and Hermes |
 | [`tools/`](tools/) | [`sim`](docs/tools/sim.md) (KIMemory CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
@@ -176,12 +176,13 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [council-supervisor](skills/council/council-supervisor/) | Supervised multi-round council with heartbeats, checkpoints, and agent replacement |
 | [parallel-fix](skills/council/parallel-fix/) | Fan out independent fixes to parallel worktree agents |
 
-### Design (3)
+### Design (4)
 
 | Skill | What it does |
 |:---|:---|
 | [kimpeccable](skills/design/kimpeccable/) | Frontend design suite rebased on pbakaus/impeccable with anti-slop bans, optical and interaction craft, normalize, and dense ops HUD rules |
 | [taste-extract](skills/design/taste-extract/) | Extracts a visual reference into a live HTML specimen canvas with `:root` tokens, numeric rules, and an optional `DESIGN.md` freeze |
+| [threejs-webgl2-rendering](skills/design/threejs-webgl2-rendering/) | Realistic Three.js and WebGL2 browser rendering using baked lighting, ambient-cube probes, octahedral reflections, TAA, quality presets, and `?qa` checks |
 | [ui-polish-loop](skills/design/ui-polish-loop/) | Runs a 5-step browser QA loop (worst-case data, layout shift, mobile native, motion review, and screenshot-every-state gate) |
 
 ### Ops (13)
