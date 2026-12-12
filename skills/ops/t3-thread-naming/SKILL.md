@@ -24,13 +24,13 @@ The user
 ```
 
 - The user sits at the top. The chief-of-staff bot sits under the user and acts as the boss of all owners. Project owners (cardinals) sit under the chief-of-staff bot. Area owners sit under their project owner. Orch threads (bishops) and role threads sit under an owner.
-- Owners report up to the chief-of-staff bot and the user through their status lines: `WAITING ON:`, `DONE` and `NEEDS YOU:`. See "Coordinators hand off and report status".
+- Owners report changes, waits and new decisions to the chief-of-staff bot and the user. See "Coordinators hand off and report status".
 
 - One project owner per project. The owner thread lives in that project. If no owner thread exists yet, keep a placeholder for that product and still place new work under it. Do not invent a second owner for the same scope.
 - Area owners are optional. Split out an area owner only when an area has more than about five open threads. Never create an empty area.
 - Orch and role threads sit under the project owner, or under an area owner when one exists.
 - The chief-of-staff bot organises threads across all projects: naming, pinning, snoozing, settling and archiving. See "Chief-of-staff bot".
-- Owners settle their own children. The chief-of-staff bot handles owner-level lifecycle and tidies anything left over.
+- A child settles itself in the turn it hands back. The chief-of-staff bot handles owner-level lifecycle and tidies anything left over.
 - Cross-project work: the owner coordinates with the other project's owner. It does not take over that owner's threads.
 - Owners are threads for now. They will become bots later: one bot per project, and an area bot only when that stream stays busy.
 
@@ -41,7 +41,7 @@ Owners and Orchs hold the same rank. They differ in scope and lifespan.
 | Role | Model | Scope | Lifespan |
 |:---|:---|:---|:---|
 | Owner | Cardinal | A whole project or area. Accountable for its direction, for what is open, blocked and shipped, and for cross-project coordination. Can take area owners under it when an area has more than about five open threads. | Long |
-| Orch | Bishop | One push. Coordinates several threads for that push, steers and settles them, and reports to its owner. | Short |
+| Orch | Bishop | One push. Coordinates and steers several threads for that push and reports to its owner. | Short |
 
 - No tier for an "owner of owners" exists among owners. A project owner that takes on area owners carries more responsibility, not a higher rank.
 - Above all owners sit only the chief-of-staff bot and the user. The chief-of-staff bot is the boss of all owners, not an owner itself. It owns no project and does no project work.
@@ -54,7 +54,7 @@ The chief-of-staff bot sits between the user and the owners.
 - The chief-of-staff bot organises threads across all projects. It names, pins, snoozes, settles and archives them.
 - The chief-of-staff bot relays the user's decisions to owners.
 - The chief-of-staff bot messages a thread only when the user tells it to. It does not steer, check on or answer owners and their children on its own.
-- The chief-of-staff bot reads each owner's latest status line (`WAITING ON:`, `DONE`, `NEEDS YOU:`) to see the state of that owner's project. Owners keep those status lines even when the bot asks them to check in.
+- The chief-of-staff bot reads each owner's latest report (`CHANGED:`, `WAITING ON:` or `DONE`, and `NEEDS YOU:`). Owners keep that format even when the bot asks them to check in.
 - The chief-of-staff bot assembles the opening brief for every new `Owner:` thread. See "Assemble an opening brief".
 
 ### Spawn children as T3 threads
@@ -130,27 +130,32 @@ An `Orch:` thread follows the same report-to-spawner rule as an owner.
 - The Orch starts every child as a T3 thread with `t3_thread_launch`, never as an in-run subagent or a `delegate_task` child. See "Spawn children as T3 threads".
 - The Orch is the point of contact for every thread it spawns. It starts each child with a seed prompt that names itself as the parent.
 - The Orch steers its children. It checks on them, unblocks them and redirects them.
-- The Orch settles its children when they finish.
+- The Orch tracks open PRs that its children hand back. Each child settles itself.
 - The Orch reports up to its own owner, not to the user. Its own opening prompt names that owner.
-- The Orch puts anything that needs the user on its own line that starts with `NEEDS YOU:`.
-- The Orch ends each turn with a status line. See "Coordinators hand off and report status".
+- The Orch ends each turn with the report below.
 
 ## Coordinators hand off and report status
 
 A coordinator is an `Owner:` or an `Orch:` thread. A coordinator does not block on long waits. A long `t3_thread_wait` stops the user from steering the coordinator until the wait ends.
 
-1. Do not block on long waits. Children and area owners report back to their parent when they finish. That message wakes the parent with a new turn.
-2. End each turn with a status line:
-   - For an `Owner:`, use `WAITING ON: <workstream slugs>` with pure workstream names and zero ticket numbers, PR numbers, `Item X`, or `Wave N` tags. Keep child PR and issue numbers inside `Orch` threads.
-   - For an `Orch:`, use `WAITING ON: <child slugs or titles>` while any child stays active.
-   - `DONE` only when everything under the coordinator stops or settles.
-   - Put anything that needs the user on its own line that starts with `NEEDS YOU:`.
-3. Never claim done or end with `DONE` while any descendant runs, starts, waits, or stays queued. Before you write `DONE`, check your children with `t3_thread_list` or `t3_thread_read`.
-4. An area owner reports up to its project owner when its lane finishes or changes state. The project owner's status then stays accurate.
-5. Use a short wait only when a result is seconds away, for example CI about to finish. Make one `t3_thread_wait` call with `timeoutMs` at most about 120000. Never chain waits.
-6. When a child reports back, review its result. Steer it with a follow-up, or settle it if it is finished.
+End each turn with this short report. Keep the full lists on one [tracker page](../orchestration-tracker/SKILL.md).
 
-T3 shows a coordinator as Done when its turn ends, even while children under it still run. The status line is the source of truth. The chief-of-staff bot and the user read it to see a coordinator's state. The bot treats a coordinator whose latest turn ends with `WAITING ON:` as active, not finished, whatever the T3 badge shows.
+```text
+CHANGED: <only what moved since the last turn, one line per change>
+WAITING ON: chase <slugs I act on> · watch <slugs someone else owns> · full list <tracker link>
+NEEDS YOU: <new decisions only, in full> (<n> open on the tracker) | nothing
+```
+
+- Keep the `WAITING ON:` prefix. The chief-of-staff bot reads it to identify active coordinators.
+- Owners list only workstream slugs under `chase` and `watch`. Orchs use child slugs. Keep ticket and PR numbers inside Orch and child threads.
+- Leave earlier requests on the tracker. If the user has no new decision to make, write `NEEDS YOU: nothing`.
+- Replace the waiting line with `DONE` only when nothing remains open in your lane. Check the tracker. Check your children with `t3_thread_list` or `t3_thread_read`. Never claim `DONE` while any descendant runs, starts, waits, or stays queued.
+- Children and area owners report back to their parent when they finish. That message wakes the parent with a new turn.
+- An area owner also reports to its project owner when its lane changes state.
+- Use a short wait only when a result is seconds away, for example CI about to finish. Make one `t3_thread_wait` call with `timeoutMs` at most about 120000. Never chain waits.
+- When a child reports back, review its result. Track any open PR it hands back until the PR closes.
+
+T3 can show Done while children still run. The bot and the user rely on the report even when the badge says Done.
 
 ## Owner authority
 
@@ -158,22 +163,38 @@ An `Owner:` thread owns the decisions in its scope. It takes only the most impor
 
 | The owner decides alone | The owner takes to the user |
 |:---|:---|
-| Merge a PR after CI passes and a review is done. Pin the head with `--match-head-commit` or `expectedHeadSha`. | A product choice or a taste choice, such as a brand or a logo |
-| Answer a worker's question with the recommended option | A production deploy |
+| Merge within the limits in "Merge levels" below. Pin the head with `--match-head-commit` or `expectedHeadSha`. | A product choice or a taste choice, such as a brand or a logo |
+| Answer a worker's question with the recommended option | Any High change, including a production deploy |
 | File a follow-up issue | A real secret |
 | Start a child thread (Build, Fix, Ops, or another role) | A destructive action |
-| Settle a finished child thread | Anything that is costly to reverse |
+| Take responsibility for an open PR that a child hands back | Anything that is costly to reverse |
 
-- The owner does not write code. It coordinates, and child threads do the work.
+- A lane that may write and merge (Owner, Orch, Build or Fix) makes a Small change it finds, merges it and reports after.
+- A read-only or no-merge lane (Review, Diagnose, Plan, Audit, Test or Scratch) reports the Small change to its parent and does not make it.
+- Never start a separate build thread for a Small change.
+- For other changes, the owner coordinates and child threads do the work.
 - The owner starts every child as a T3 thread with `t3_thread_launch`, never as an in-run subagent or a `delegate_task` child. See "Spawn children as T3 threads".
 - The owner is the point of contact for every thread it spawns. It starts each child with a seed prompt that names itself as the parent. The child then reports to the owner instead of the user.
 - The owner steers its children. It checks on them, unblocks them and redirects them.
-- The owner settles its children when they finish.
-- The owner ends each turn with a status line. See "Coordinators hand off and report status".
+- Each child moves any open PR to the owner's tracker before it settles itself.
+- The owner ends each turn with the short report in "Coordinators hand off and report status".
 - The owner is accountable for what is open, blocked and shipped in its project.
-- The owner puts anything that needs the user on its own line that starts with `NEEDS YOU:`.
 - The owner reports outcomes to the user after the fact. It does not ask for approval of a decision in the left column.
-- Before a merge, the owner checks that CI passes and that a review ran. A reviewer thread can do the review. The worker's checks plus the owner's own read of the diff also count.
+- For a Normal or High merge, the owner checks that CI passes and that a review ran. A reviewer thread can do the review. The worker's checks plus the owner's own read of the diff also count.
+
+### Merge levels
+
+Match the ceremony to the risk. The level sets who may merge.
+
+| Level | What counts | Who merges |
+|:---|:---|:---|
+| Small | Only a pin bump, a lockfile, or docs. All checks pass. No other PR stacks on it. | The lane that made it merges and reports after. It needs no build thread, no review thread, and no merge go. |
+| Normal | Every change that is not Small or High | The owner merges after CI passes and a review ran. It pins the head SHA. |
+| High | A production deploy, a feature flag, a safety stop path, or field hardware | The user gives their word first, in the current exchange. |
+
+- If a change fits two levels, use the higher level.
+- A Small merge still pins the head with `--match-head-commit`.
+- A pin bump that moves a High-level component to a new version is High, not Small.
 
 ## Canonical slugs
 
@@ -240,13 +261,12 @@ The chief-of-staff bot runs these steps across all threads.
 
 - Pin active owners.
 - Snooze a thread that waits until a set date.
-- A thread is finished when one of these is true:
-  - Its PR has merged.
-  - Its work is complete and nothing is pending.
-  - The user or its owner drops it explicitly.
-- The parent settles finished children, including one-shot coordinators. A one-shot Owner settles itself when its job is done. The chief-of-staff bot tidies anything left over.
+- A thread finishes when its work is complete and nothing remains pending, or when the user or its owner explicitly drops it.
+- Never settle with an unmerged PR unless you are a child that moved the PR to your parent's tracker. Finish all other work first.
+- A child, including a one-shot coordinator, reports to its parent and settles itself in the same turn. The parent owns the next step on any PR the child hands back.
+- A one-shot Owner settles itself when its job is done. The chief-of-staff bot tidies anything left over.
 - Snooze finished long-lived Owners until the user needs them again.
-- Treat a coordinator whose latest turn ends with `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
+- Treat a coordinator whose latest report contains `WAITING ON:` as active, whatever the T3 badge shows. Do not settle it.
 - Archive stale settled clutter.
 
 ## Checklist: name a new thread
@@ -286,19 +306,19 @@ Examples:
 | Split an area with only a few open threads | Split out an area owner only when the area has more than about five open threads |
 | Leave an empty area | Do not create the area |
 | Put the thread in a starter or notes project | Put it in the T3 project of the repo it changes |
-| Settle a thread with open work or an unmerged PR | Wait until the PR merges, the work completes with nothing pending, or the user or owner drops the thread |
+| Settle a thread with open work or an unmerged PR | Finish the work first. Only a child that moved its open PR to its parent's tracker may settle before merge. |
 | An owner takes over another project's threads | Coordinate with that project's owner |
-| An owner asks the user to approve a merge after CI and review pass | Merge with the head pinned, then report |
-| An owner writes the code itself | Start a Build or Fix child thread, then report the outcome |
+| An owner asks the user to approve a Normal merge after CI and review pass | Merge with the head pinned, then report |
+| Start a Build thread for a Small change | Make the change if your role permits you to write and merge. Otherwise, report it to your parent. |
 | A child thread reports to the user | Start the child with a seed prompt that names its owner or Orch as the parent |
 | An Orch reports to the user | The Orch reports to its owner |
 | Create an "owner of owners" tier between the chief-of-staff bot and project owners | A project owner takes on area owners as more responsibility, not a higher rank |
 | Keep a permanent `Orch:` thread | Rename it to `Owner: <area>` |
-| An owner leaves its finished children for the chief-of-staff bot to settle | The owner settles its own children |
+| A finished child waits for its parent to settle it | The child hands back its result and settles itself in the same turn |
 | Launch a worktree thread and let T3 or the provider name the branch | Compute the issue branch name and pass it as `workspaceStrategy.branch` |
 | Title an `Orch:` thread without a two to three word canonical slug | Name it `Orch: <area> · <slug> #123` and pass the slug to every child brief |
 | Put bare `#123`, `Item X`, or `Wave N` in an Owner `WAITING ON:` report | Report pure workstream slugs at the Owner boundary and keep numbers inside Orch threads |
-| An owner or Orch ends its turn as done while a child still runs | Check the children, then end with `WAITING ON:` |
-| An owner or Orch blocks in a long `t3_thread_wait` | End the turn with `WAITING ON:`. The child's report starts the next turn |
+| An owner or Orch ends its turn as done while a child still runs | Check the children and list active work under `WAITING ON:` |
+| An owner or Orch blocks in a long `t3_thread_wait` | Include `WAITING ON:` in the short report. The child's report starts the next turn |
 | The chief-of-staff bot messages a thread on its own to steer it | The chief-of-staff bot messages a thread only when the user tells it to |
 | An owner or Orch spawns a child as an in-run subagent or a `delegate_task` child | Launch the child as a full T3 thread with `t3_thread_launch` |

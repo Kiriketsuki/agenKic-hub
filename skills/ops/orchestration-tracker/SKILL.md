@@ -65,6 +65,18 @@ reads them.
   block another card.
 - No target dates on cards, unless the user asks for estimates.
 
+### Waiting items
+
+Keep the full `WAITING ON:` lists on this page. Use two `checks` entries with
+`text` set to `chase` or `watch`. Put each wait in one `sub` list.
+
+- **chase** means I act next. For example, I need to review a PR a child handed back.
+- **watch** means someone else acts next. Name the person or lane and the action.
+
+At each sweep, move items when the next actor changes and remove resolved waits.
+Keep the card's `status` and `deps` rules intact. In the short report, list the
+slugs under `chase` and `watch` and link this page for the full lists.
+
 ## Workflow A: a new tracker
 
 1. **Pick a slug and a home.** Use `<tracker-home>/<slug>/`, a folder you keep outside the session scratchpad. A
