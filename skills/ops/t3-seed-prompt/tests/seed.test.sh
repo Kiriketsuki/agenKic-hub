@@ -17,6 +17,15 @@ check_status() {
   grep -q '^NEEDS YOU: <new decisions only' "$1" || bad "$2 lacks the new decision rule"
 }
 check_status "$naming" "t3-thread-naming"
+check_small_roles() {
+  grep -Fq '(Owner, Orch, Build or Fix) makes a Small change' "$1" || bad "$2 lacks the Small write and merge roles"
+  grep -Fq '(Review, Diagnose, Plan, Audit, Test or Scratch) reports the Small change to its parent and does not make it' "$1" || bad "$2 lacks the report-only roles"
+  if grep -Eq 'The lane that (finds a Small change|found it) makes' "$1"; then
+    bad "$2 tells every lane to make a Small change"
+  fi
+}
+check_small_roles "$naming" "t3-thread-naming"
+grep -q 'one-shot Owner may work alone or start children' "$naming" || bad "Owner authority requires a one-shot Owner to delegate"
 grep -q '^| Small |.*No other PR stacks on it' "$naming" || bad "Small lacks the stack check"
 grep -q 'Small merge.*--match-head-commit' "$naming" || bad "Small lacks the head pin"
 grep -q '^| High |.*in the current exchange' "$naming" || bad "High lacks current user approval"
@@ -35,6 +44,10 @@ for f in "$tmp"/*.txt; do
   fi
   grep -q 'CIRCLE RULE' "$f" || bad "$name lacks the Circle rule"
   check_status "$f" "$name"
+  check_small_roles "$f" "$name"
+  if [[ "$name" == owner-oneshot.txt ]]; then
+    grep -Fq 'Do the work yourself, or start children when the job splits into sizeable parts.' "$f" || bad "$name lacks the option to work alone"
+  fi
   grep -q 'NEEDS YOU: nothing' "$f" || bad "$name lacks the NEEDS YOU rule"
   grep -q 'Small merges and reports after, Normal needs green CI and a review, High needs' "$f" || bad "$name lacks the merge levels"
   grep -q 'no separate build thread' "$f" || bad "$name lacks the Small build exception"
