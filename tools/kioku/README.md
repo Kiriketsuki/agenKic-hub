@@ -16,15 +16,15 @@ have FTS5.
 | `events.jsonl`, `events-0002.jsonl`, ... | Git truth. Append-only JSONL segments |
 | `.gitattributes` | `events*.jsonl merge=union` |
 | `kioku.db` | Gitignored SQLite index, FTS5 with bm25. Its `st_*` tables hold the fold state |
-| `kioku.db-lock` | Gitignored flock file for the index writer |
-| `.kioku.lock` | Gitignored flock file. Every event writer takes it |
+| `kioku.db-lock` | Gitignored lock file for the index writer |
+| `.kioku.lock` | Gitignored lock file. Every event writer takes it |
 | `config/accounts.json` | Optional. Maps `paths` and `config_dirs` to account slugs |
 | `eval/failure-queries.json` | Optional. Retrieval queries that the user writes |
 
 Rules for the event log:
 
 - Each event is one line that ends in `\n`. A writer appends all its lines with one
-  `write()` call under the flock.
+  `write()` call under the lock.
 - Each event must match `schemas/<op>.schema.json` before the write.
 - IDs carry the machine prefix: `<host>.<letter>-<16 Crockford chars>`, for example
   `dev-laptop.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
@@ -139,11 +139,24 @@ If the store is missing, unreadable or busy, `brief` writes one line to stderr a
 
 ## Install
 
-1. Clone the data repo to `~/dev/Personal/kioku`, or set `KIOKU_DIR`.
+Clone the data repo to `~/dev/Personal/kioku`, or set `KIOKU_DIR`.
+Replace `<hub>` with the absolute path to the hub checkout.
+
+### Windows
+
+Add `<hub>\tools\kioku\bin` and `<hub>\tools\circle` to your user PATH.
+Open a new terminal. The launchers use `py -3` or `python`.
+Run `kioku.cmd`, `kioku-migrate.cmd`, `kioku-recall.cmd` and `circle-bisect.cmd` from any repository.
+For SessionStart, use `cmd.exe /c kioku-hook.cmd` or `python "<hub>\tools\kioku\bin\kioku-hook.py"`.
+
+### Linux
+
+1. Create `~/.local/bin` and include it in PATH.
+   From the hub checkout, run `ln -s "$PWD/tools/circle/bisect-hunks.py" ~/.local/bin/circle-bisect`.
 2. Link the entry points:
-   `ln -s <hub>/tools/kioku/bin/{kioku,kioku-hook,kioku-migrate,kioku-recall} ~/.local/bin/`
+   `ln -s "$PWD"/tools/kioku/bin/{kioku,kioku-hook,kioku-migrate,kioku-recall} ~/.local/bin/`
 3. Link the agy adapter:
-   `ln -s <hub>/harnesses/antigravity/hooks/agy-hook-adapter.py ~/.local/bin/agy-hook-adapter`
+   `ln -s "$PWD"/harnesses/antigravity/hooks/agy-hook-adapter.py ~/.local/bin/agy-hook-adapter`
 4. Register the hook:
    - Claude Code: `bash "$HOME/.local/bin/kioku-hook"` under `hooks.SessionStart` in
      each `settings.json`.

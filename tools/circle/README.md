@@ -1,9 +1,22 @@
 # Find the smallest changes a check needs
 
-Run this tool from a Git repository with Python 3.11 or later and a POSIX shell.
+Install Git and Python 3.11 or later. Run the command from the repository you want to test.
+
+On Linux, run these commands from the hub checkout. Include `~/.local/bin` in PATH.
 
 ```sh
-python3 tools/circle/bisect-hunks.py --base main --candidate HEAD \
+mkdir -p ~/.local/bin
+ln -s "$PWD/tools/circle/bisect-hunks.py" ~/.local/bin/circle-bisect
+```
+
+On Windows, add the absolute path to `tools\circle` in the hub checkout to your user PATH.
+Open a new terminal. The `circle-bisect.cmd` launcher uses `py -3` or `python`.
+Use a verification command that works in `cmd.exe` on Windows or `/bin/sh` on Linux.
+
+For example, run this command in Bash.
+
+```sh
+circle-bisect --base main --candidate HEAD \
   --cmd 'python3 -m pytest -q tests/test_fix.py' --runs 2 --out fix.patch
 ```
 

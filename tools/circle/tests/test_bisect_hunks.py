@@ -1,7 +1,7 @@
 import json
 import os
+import runpy
 import shlex
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,11 +20,12 @@ def repo(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
     git(root, "init", "-q")
+    git(root, "config", "core.autocrlf", "false")
     git(root, "config", "user.email", "test@example.org")
     git(root, "config", "user.name", "Tester")
     for state in ("old", "new"):
         (root / "data").write_text(
-            "".join(f"{state}{i}\n" + f"context{i}\n" * 9 for i in range(13))
+            "".join(f"{state}{i}\n" + f"context{i}\n" * 9 for i in range(13)), newline="\n"
         )
         git(root, "add", ".")
         git(root, "commit", "-qm", state)
@@ -32,7 +33,23 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
+def verify_command(repo: Path, cmd: str) -> str:
+    script = repo.parent / "verify patch.py"
+    script.write_text(
+        "from pathlib import Path\n"
+        "data = Path('data')\n"
+        "lines = data.read_text().splitlines()\n"
+        "log = Path(__file__).with_name('calls')\n"
+        "with log.open('a') as stream: print(lines[0], file=stream)\n"
+        + cmd,
+        encoding="utf-8",
+    )
+    argv = [sys.executable, str(script)]
+    return subprocess.list2cmdline(argv) if os.name == "nt" else shlex.join(argv)
+
+
 def run(repo: Path, cmd: str, *args: str, error: str = "") -> dict:
+    command = verify_command(repo, cmd)
     before = git(repo, "worktree", "list", "--porcelain")
     result = subprocess.run(
         [
@@ -43,7 +60,7 @@ def run(repo: Path, cmd: str, *args: str, error: str = "") -> dict:
             "--candidate",
             "HEAD",
             "--cmd",
-            cmd,
+            command,
             *args,
         ],
         check=False,
@@ -67,7 +84,7 @@ def test_single(repo: Path, index: int) -> None:
     out = repo.parent / "fix.patch"
     result = run(
         repo,
-        f"echo run >> {shlex.quote(str(log))}; grep -x new{index} data",
+        f"assert 'new{index}' in lines",
         "--out",
         str(out),
     )
@@ -83,7 +100,7 @@ def test_single(repo: Path, index: int) -> None:
 
 
 def test_pair(repo: Path) -> None:
-    result = run(repo, "grep -x new2 data && grep -x new10 data")
+    result = run(repo, "assert {'new2', 'new10'} <= set(lines)")
     patch = Path(result["patch_path"])
     try:
         assert result["kept_hunks"] == 2 and result["verified_minimal"]
@@ -95,7 +112,7 @@ def test_pair(repo: Path) -> None:
         patch.unlink()
 
 
-@pytest.mark.parametrize(("cmd", "error"), [("true", "base"), ("false", "candidate")])
+@pytest.mark.parametrize(("cmd", "error"), [("pass", "base"), ("raise SystemExit(1)", "candidate")])
 def test_abort(repo: Path, cmd: str, error: str) -> None:
     run(repo, cmd, "--out", "unused", error=error)
     assert not (repo / "unused").exists()
@@ -104,20 +121,15 @@ def test_abort(repo: Path, cmd: str, error: str) -> None:
 @pytest.mark.parametrize("passing_run", [1, 2])
 def test_flaky_base(repo: Path, passing_run: int) -> None:
     log = repo.parent / "calls"
-    path = shlex.quote(str(log))
-    cmd = (
-        f"head -n 1 data >> {path}; echo dirty > data; "
-        f'test "$(wc -l < {path})" -eq {passing_run}'
-    )
+    cmd = f"data.write_text('dirty')\nassert len(log.read_text().splitlines()) == {passing_run}"
     run(repo, cmd, "--runs", "2", error="the base already passes")
     assert log.read_text().splitlines() == ["old0"] * passing_run
 
 
 def test_flaky(repo: Path) -> None:
-    flag = shlex.quote(str(repo.parent / "flag"))
     run(
         repo,
-        f"grep -x new0 data && test ! -e {flag} && touch {flag}",
+        "assert 'new0' in lines\nlog.with_name('flag').touch(exist_ok=False)",
         "--runs",
         "2",
         error="candidate",
@@ -125,22 +137,31 @@ def test_flaky(repo: Path) -> None:
 
 
 def test_bad_subset(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    wrapper = repo.parent / "git"
-    wrapper.write_text(
-        '#!/bin/sh\nif [ "$1 $2" = "apply --check" ] && [ ! -e "$MARK" ]; then\n'
-        '  touch "$MARK"\n  exit 1\nfi\nexec "$REAL_GIT" "$@"\n'
-    )
-    wrapper.chmod(0o755)
-    mark = repo.parent / "rejected"
-    monkeypatch.setenv("REAL_GIT", str(shutil.which("git")))
-    monkeypatch.setenv("MARK", str(mark))
-    monkeypatch.setenv("PATH", f"{repo.parent}:{os.environ['PATH']}")
-    result = run(repo, "grep -x new12 data", "--out", str(repo.parent / "fix"))
-    assert mark.exists() and result["kept_hunks"] == 1
+    main = runpy.run_path(str(SCRIPT))["main"]
+    real_git = main.__globals__["git"]
+    rejected = False
+
+    def reject_once(tree: Path, *args: str, data: bytes | None = None) -> bytes:
+        nonlocal rejected
+        if args == ("apply", "--check") and not rejected:
+            rejected = True
+            raise subprocess.CalledProcessError(1, args)
+        return real_git(tree, *args, data=data)
+
+    monkeypatch.setitem(main.__globals__, "git", reject_once)
+    monkeypatch.chdir(repo)
+    out = repo.parent / "fix"
+    monkeypatch.setattr(sys, "argv", [
+        str(SCRIPT), "--base", "HEAD~", "--candidate", "HEAD",
+        "--cmd", verify_command(repo, "assert 'new12' in lines"),
+        "--out", str(out),
+    ])
+    main()
+    assert rejected and out.read_text().count("@@ -") == 1
 
 
 def test_timeout(repo: Path) -> None:
-    run(repo, "sleep 10", "--timeout", "1", error="timed out")
+    run(repo, "import time\ntime.sleep(10)", "--timeout", "1", error="timed out")
 
 
 def test_multiple_files(repo: Path) -> None:
@@ -148,9 +169,26 @@ def test_multiple_files(repo: Path) -> None:
     git(repo, "add", "extra file")
     git(repo, "commit", "--amend", "--no-edit", "-q")
     out = repo.parent / "fix.patch"
-    result = run(repo, "test -f 'extra file' && grep -x new3 data", "--out", str(out))
+    result = run(repo, "assert Path('extra file').exists() and 'new3' in lines", "--out", str(out))
     assert result["kept_hunks"] == 2
     assert out.read_text().count("diff --git") == 2
     git(repo, "restore", "--source=HEAD~", ".")
     git(repo, "apply", str(out))
     assert (repo / "extra file").read_text() == "required"
+
+
+def test_windows_timeout_kills_process_tree(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    verify = runpy.run_path(str(SCRIPT))["verify"]
+    api = MagicMock(CREATE_NEW_PROCESS_GROUP=512, TimeoutExpired=subprocess.TimeoutExpired)
+    proc = api.Popen.return_value.__enter__.return_value
+    proc.pid = 42
+    proc.wait.side_effect = subprocess.TimeoutExpired("verify", 1)
+    monkeypatch.setitem(verify.__globals__, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setitem(verify.__globals__, "subprocess", api)
+    with pytest.raises(ValueError, match="timed out"):
+        verify(Path.cwd(), "verify", 1)
+    assert api.Popen.call_args.kwargs["creationflags"] == 512
+    assert api.run.call_args.args[0] == ["taskkill", "/F", "/T", "/PID", "42"]

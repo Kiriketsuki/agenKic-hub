@@ -178,3 +178,20 @@ def test_legacy_env_fallbacks(tmp_path, monkeypatch):
     monkeypatch.delenv("KIOKU_HOST", raising=False)
     monkeypatch.setenv("SIM_HOST", "Legacy_Box")
     assert store.host() == "legacy-box"
+
+
+def test_lock_modes_and_binary_append(root):
+    from kioku.lock import lock_fd, unlock_fd
+
+    path = root / store.LOCK_NAME
+    with path.open("a") as first, path.open("rb") as second, path.open("r+b") as writer:
+        for reader in (first, second):
+            lock_fd(reader.fileno(), exclusive=False, blocking=False)
+        with pytest.raises(BlockingIOError):
+            lock_fd(writer.fileno(), exclusive=True, blocking=False)
+        for reader in (first, second):
+            unlock_fd(reader.fileno())
+        lock_fd(writer.fileno(), exclusive=True, blocking=False)
+        unlock_fd(writer.fileno())
+    event = fact()
+    assert store.append([event], root).read_bytes() == store.encode(event)

@@ -43,7 +43,7 @@ Bot hook: call the bot hook only for a question for the user, a NEEDS YOU item, 
 Scope: stop adding scope. Do the task in this brief. File a follow-up issue for anything else.
 
 Post a Circle status line when you are in a review/fix loop.
-CIRCLE RULE (6 spokes total, including Spoke 0). Read skills/ops/circle-rule/reference/search-tree.md.
+CIRCLE RULE (6 spokes total, including Spoke 0). Read reference/search-tree.md in the circle-rule skill.
 Before each spoke, run kioku brief. Record the premise and expected checks with kioku predict.
 Start routine work on Spoke 0 alone. Allow at most 3 rounds.
 ROUND = one reviewer verdict plus one fix push. Track finding IDs across verdicts.

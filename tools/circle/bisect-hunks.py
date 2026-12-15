@@ -79,18 +79,30 @@ def ddmin(full: Subset, passes: Callable[[Subset], bool]) -> Subset:
 
 
 def verify(tree: Path, cmd: str, timeout: int) -> bool:
+    group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+             if os.name == "nt" else {"start_new_session": True})
     with subprocess.Popen(
         cmd,
         cwd=tree,
         shell=True,
-        start_new_session=True,
+        **group,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     ) as proc:
         try:
             return proc.wait(timeout) == 0
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
+            if os.name == "nt":
+                try:
+                    subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        timeout=10, check=True,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    proc.kill()
+            else:
+                os.killpg(proc.pid, signal.SIGKILL)
             raise ValueError("Verification timed out") from None
 
 

@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -87,7 +88,7 @@ def _write_many(root, count):
 def _hook(root, timeout=8):
     env = {**os.environ, "KIOKU_REPO": "demo", "KIOKU_DIR": str(root), "KIOKU_NO_FETCH": "1"}
     started = time.monotonic()
-    done = subprocess.run(["bash", str(HOOK)], input=json.dumps({"cwd": str(root)}),
+    done = subprocess.run([sys.executable, str(HOOK.with_suffix(".py"))], input=json.dumps({"cwd": str(root)}),
                           text=True, capture_output=True, env=env, timeout=timeout + 5)
     return done, time.monotonic() - started
 

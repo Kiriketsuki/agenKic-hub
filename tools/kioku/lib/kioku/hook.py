@@ -44,6 +44,20 @@ def payload_cwd(data: dict) -> str:
     return cwd if isinstance(cwd, str) and os.path.isdir(cwd) else os.getcwd()
 
 
+def _detach(code: str, *args: str, **env: str) -> None:
+    if os.name == "nt":
+        options = {"creationflags": subprocess.DETACHED_PROCESS |
+                   subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+    else:
+        options = {"start_new_session": True}
+    try:
+        subprocess.Popen([sys.executable, "-I", "-c", code, *args],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, env={**os.environ, **env}, **options)
+    except OSError:
+        pass
+
+
 def background_fetch(root) -> None:
     """Refresh kioku origin refs in a detached process. Never the hub."""
     if os.environ.get("KIOKU_NO_FETCH") or os.environ.get("SIM_NO_FETCH") or not (root / ".git").exists():
@@ -51,13 +65,8 @@ def background_fetch(root) -> None:
     fetch_head = root / ".git" / "FETCH_HEAD"
     if fetch_head.exists() and time.time() - fetch_head.stat().st_mtime < FETCH_EVERY_SECONDS:
         return
-    try:
-        subprocess.Popen(["timeout", "20", "git", "-C", str(root), "fetch", "--quiet", "origin"],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True,
-                         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-    except OSError:
-        pass
+    _detach("import subprocess, sys; subprocess.run(sys.argv[1:], timeout=20)",
+            "git", "-C", str(root), "fetch", "--quiet", "origin", GIT_TERMINAL_PROMPT="0")
 
 
 def background_update(root) -> None:
@@ -65,13 +74,7 @@ def background_update(root) -> None:
     lib = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys; sys.path.insert(0, sys.argv[1]); "
             "from kioku import index; index.update()")
-    try:
-        subprocess.Popen([sys.executable, "-I", "-c", code, lib],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True,
-                         env={**os.environ, "KIOKU_DIR": str(root)})
-    except OSError:
-        pass
+    _detach(code, lib, KIOKU_DIR=str(root))
 
 
 def refresh(root) -> str:
