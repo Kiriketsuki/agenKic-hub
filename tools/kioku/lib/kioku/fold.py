@@ -162,12 +162,12 @@ def _attempt_add(state: State, e: dict) -> str | None:
         state.anomalies.append(f"{e['eid']}: attempt {e['id']} added twice")
         return None
     keys = ("id", "problem", "author", "round", "sample", "accepted", "backfilled",
-            "what", "files", "predicted", "domain")
+            "what", "files", "predicted", "domain", "axis", "assumption")
     state.attempts[e["id"]] = {
         **{k: e.get(k, "") for k in keys}, **_scope(e),
         "created": e["ts"], "observation": None,
     }
-    state.dirty.update({("attempt", e["id"]), ("problem", problem["id"])})
+    state.dirty.add(("attempt", e["id"]))
     return None
 
 

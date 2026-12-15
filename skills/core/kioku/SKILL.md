@@ -24,7 +24,8 @@ marker `[kioku index]`.
 | `fact` | A user, project or reference fact. Same role as the old auto-memory types |
 | `problem` | A root-cause hypothesis, with an ordered list of attempts to fix it |
 
-An attempt carries `what`, `files`, `predicted` and `author`. An observed outcome adds
+An attempt carries `what`, `files`, `predicted` and `author`. It can also carry a
+Circle `axis` and `assumption`. An observed outcome adds
 `judge`, `evidence`, `fixed`, `missed`, `passed` and `total`. An attempt with no
 outcome is **pending**. A migrated feedback memory is one problem with one
 `backfilled` attempt. Backfilled attempts are never pending.
@@ -37,6 +38,21 @@ outcome is **pending**. A migrated feedback memory is one problem with one
 3. If no problem explains it, run `kioku cite --new "<root cause, one sentence>"`.
 4. Run `kioku predict <problem-id> --what "<the edit and why>" --files a,b
    --predicted "<checks you expect to pass>"`. Keep the attempt ID it prints.
+
+## Before a Circle attempt
+
+Run `kioku brief --files a.py,src/ --query "timeout lock" --limit 5` in scope.
+Exact paths and directory prefixes match. Problems that also match the text rank first.
+Read the axes, refuted assumptions and missed or fixed checks. Use `kioku show <id>`
+for the full history.
+
+Add `--failed-only` to keep attempts where the judge reported a miss or fewer
+passes than the total. The digest lists their assumptions under `refuted`.
+The default is five problems, with a cap of 25 lines. If the store is missing,
+unreadable or busy, `brief` prints a diagnostic to stderr and exits 0.
+
+Add `--axis B --assumption "Two writers compete for the lock"` to `kioku predict`
+to record the premise. Both flags are optional. Use `A` through `F` or an empty axis.
 
 ## After the edit
 

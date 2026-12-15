@@ -85,6 +85,20 @@
       "type": "string",
       "minLength": 1
     },
+    "axis": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        ""
+      ]
+    },
+    "assumption": {
+      "type": "string"
+    },
     "files": {
       "type": "array",
       "items": {

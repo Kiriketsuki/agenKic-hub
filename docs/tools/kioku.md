@@ -167,9 +167,10 @@ Grok Build can invoke `kioku` from the terminal or read compatible Claude Code h
 | :--- | :--- |
 | `kioku read [--full]` | Print open problems in scope (same output as the session hook). |
 | `kioku search "<query>"` | Run BM25 search over stored facts and problems (`--kind fact\|problem`). |
+| `kioku brief [--files a,b] [--query "timeout lock"] [--failed-only] [--limit 5]` | Find prior attempts by file or text in the current scope. |
 | `kioku show <id>` | Inspect full JSON details for a problem, fact, or attempt. |
 | `kioku cite <id>` / `kioku cite --new "<cause>"` | Cite an existing problem before editing, or open a new problem record. |
-| `kioku predict <id> --what "..." --files a,b --predicted "..."` | Log a pending attempt and its expected check outcome before editing. |
+| `kioku predict <id> --what "..." --files a,b --predicted "..." [--axis B] [--assumption "..."]` | Log the change and expected checks. Both Circle fields are optional. |
 | `kioku observe <attempt-id> --judge <id> --evidence "..."` | Record verification results from a separate judge (author cannot self-judge). |
 | `kioku pending` | List attempts waiting for an observed outcome, oldest first. |
 | `kioku fact add \| list \| retire` | Record, list, or retire `user`, `project`, and `reference` facts. |
@@ -182,6 +183,36 @@ Helper scripts shipped alongside `kioku`:
 - `kioku-recall`: measures retrieval `recall@k` against optional `eval/failure-queries.json` queries.
 
 Scope defaults to the current account and git repository basename (`*` outside a repository). Pass global flags (`--account`, `--repo`, `--actor`, `--all-scopes`) before the subcommand, for example `kioku --all-scopes read` or `kioku --account work pending`. After write sessions, commit and push `events*.jsonl` inside `KIOKU_DIR` so other machines pull the new events.
+
+### Check a previous fix
+
+If a worker times out, check what other agents tried before you change it.
+
+```bash
+kioku brief --files src/worker.py,tests/ --query "timeout lock"
+```
+
+The first results match both the file list and the search terms. Exact paths take
+priority over directory prefixes. Kioku uses BM25 to rank text matches, including
+assumptions and checks that a judge marked as missed or fixed.
+
+Each line gives the problem ID and shows which axes agents tried. Use
+`kioku show <id>` for the full history. Add `--failed-only` to see attempts where a
+judge recorded a miss or fewer passes than the total. The digest lists the
+assumptions from these attempts under `refuted`.
+
+`brief` shows five problems by default and caps output at 25 lines. If the store is
+missing, unreadable or busy, the command prints a diagnostic to stderr and exits 0.
+
+To test a different approach, set `problem` to the ID from the digest. Choose an axis from `A` through `F` and state what the change assumes.
+
+```bash
+kioku predict "$problem" --what "Serialize writes" --files src/worker.py \
+  --axis B --assumption "Two writers compete for the lock" --predicted test_timeout
+```
+
+Have a different judge run the check and record the result with `kioku observe`.
+Kioku rebuilds older indexes automatically. Existing attempts need no edits.
 
 ## Public vs private boundary
 

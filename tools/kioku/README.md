@@ -38,9 +38,10 @@ Rules for the event log:
 - The index keeps the fold state as SQLite rows, one per record. An update reads only
   new bytes and writes only the rows it touched, in one transaction. One new event
   costs about the same at 50k and at 200k events.
-- The index folds the whole log again in two cases. A pull or a union merge writes a
-  new segment file. Or a new event sorts before the newest applied event. So the
-  incremental result always equals `kioku rebuild`.
+- The index replays the log after a segment rewrite, an out-of-order event, a
+  problem merge or an index version change. Version 4 rebuilds a version 3 index
+  on first open. It leaves the event files intact and uses empty strings for
+  missing `axis` and `assumption` fields.
 - The hook reads at most 4 MB of new log (`KIOKU_HOOK_BUDGET_BYTES`, fallback
   `SIM_HOOK_BUDGET_BYTES`). For more, it shows the old index with an "index stale"
   warning and updates the index in the background.
@@ -97,7 +98,7 @@ lists anomalies and broken lines.
 
 ## Commands
 
-`kioku read | search | show | cite | predict | observe | pending | fact | merge | rebuild`.
+`kioku read | search | brief | show | cite | predict | observe | pending | fact | merge | rebuild`.
 Place global flags (`--account`, `--repo`, `--actor`, `--all-scopes`) before the
 subcommand, for example `kioku --all-scopes read` or `kioku --account work pending`.
 Run `kioku <command> --help` for flags. See `skills/core/kioku/SKILL.md` for the workflow.
@@ -109,6 +110,32 @@ Other entry points:
 | `bin/kioku-hook` | SessionStart hook. Plain-text index, under 10,000 characters. Fails open |
 | `bin/kioku-migrate` | Migrate Claude auto-memory files. Dry run by default |
 | `bin/kioku-recall` | recall@k of `kioku search` on the user's failure queries |
+
+### Recall prior attempts
+
+```bash
+kioku brief --files src/worker.py,tests/ --query "timeout lock" --failed-only --limit 5
+kioku predict "$problem" --what "Serialize writes" --files src/worker.py \
+  --predicted "test_timeout" --axis B --assumption "Two writers compete for the lock"
+```
+
+`predict` accepts an optional Circle axis (`A` through `F` or empty) and an optional
+assumption. The index stores each distinct attempt and path pair in `attempt_files`.
+Separate FTS5 tables hold record text and attempt text. Both `search` and `brief`
+check each attempt's scope before they rank its text, assumption and judged outcomes.
+A shared problem can match its own name or notes even when its attempts span repos.
+
+`brief` accepts any combination of the flags above. It searches the current account
+and repo, including global records. File matches use exact paths or directory prefixes.
+Problems that match both files and text come first. Exact paths outrank directories,
+then FTS5 BM25 orders text matches. With neither filter, the latest problems with attempts come first.
+
+Each line shows a problem ID and name, plus any axes, refuted assumptions and outcomes.
+
+Use `--failed-only` for attempts where a judge reports a miss or fewer passes than the total.
+Only these attempts contribute refuted assumptions.
+The default limit is five problems. Output stops at 25 lines.
+If the store is missing, unreadable or busy, `brief` writes one line to stderr and exits 0.
 
 ## Install
 
@@ -132,7 +159,12 @@ Other entry points:
 ```
 python -m pytest tools/kioku/tests          # needs pytest, and jsonschema for the schema check
 python tools/kioku/tests/stress_concurrency.py 8 500 20
+python -m pytest -qs tools/kioku/tests/test_brief.py -k benchmark
 ```
+
+The benchmark uses 1,000 synthetic attempts. It reports median warm query time
+with digest formatting and median wall time for a new CLI process separately.
+The 5 ms target applies to the warm query.
 
 `tests/fixtures/` holds one scrubbed SessionStart payload per harness, captured
 from a live session.
