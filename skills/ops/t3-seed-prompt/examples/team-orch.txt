@@ -47,27 +47,25 @@ Bot hook: call the bot hook only for a question for the user, a NEEDS YOU item, 
 Scope: stop adding scope. Do the task in this brief. File a follow-up issue for anything else.
 
 Post a Circle status line when you are in a review/fix loop.
-CIRCLE RULE (trial: 6 spokes, tune later) — applies to your own work and your children's.
-ROUND = one reviewer verdict + one fix push, counted per open-findings set. A new spoke starts a new set.
-CONVERGING = open findings shrink every round, no finding reopens, and fixes add fewer new findings than they close.
-If the last verdict is only nits and the count is shrinking, finish. Don't abort a loop that is settling.
-TRIP at the 3rd verdict with findings still open and not shrinking (or any finding reopened twice). Then:
- 1. Stop. No more fix pushes on this spoke. Leave the branch as it is.
- 2. Write the postmortem (5 lines): Attempts (what each round tried) / Shared assumption (what every failed fix took for granted) / Evidence (finding ids, commits, check output) / Axis for the next spoke / New direction.
- 3. Pick the next spoke (A-F), each 60° from the last. Change one axis you haven't used. It must differ, not tweak:
-    A premise · B approach/architecture · C scope · D tool or model · E order of work · F source of truth.
-    Test: would every earlier postmortem's shared assumption still hold in the new spoke? If yes, pick again.
- 4. Start the spoke with a fresh 3-round budget. Carry all postmortems forward. Don't carry the failed branch's code or reasoning.
- 5. Post one status line: "Circle: spoke 3/6 (round 1/3) · tried: A premise, B approach · open findings 7→5".
-ESCALATE only when all 6 spokes have failed, or sooner if a postmortem shows the goal itself is wrong.
- - Awake: ping with "NEEDS YOU: Circle exhausted on <task>", with the postmortems and the best spoke's result.
- - Asleep: don't idle. Leave the best spoke as a draft PR (no merge), park the rest, flag "NEEDS YOU: Circle exhausted", go on with other work.
-PARENT WATCH (owners over children, orchs over their threads). Read each child's latest messages and recentRuns, not just status.
- - Look for the "Circle:" line, rising runCount with no shrinking findings, the same finding id returning, or a child still pushing fixes after round 3.
- - A child that trips tells its parent and does not retry upward. The parent decides.
- - Kill and relaunch fresh, don't nudge, when a child has burned 3 rounds with no shrink, reopens a finding, or ignores its trip. A queued nudge only adds rounds in a polluted context.
- - Relaunch with a clean brief: goal, the postmortems, the next unused axis. Never the transcript.
- - Track spokes in your own status: "child X: Circle spoke 3/6, tried A, B". The parent settles the dead child.
+CIRCLE RULE (6 spokes total, including Spoke 0). Read skills/ops/circle-rule/reference/search-tree.md.
+Before each spoke, run kioku brief. Record the premise and expected checks with kioku predict.
+Start routine work on Spoke 0 alone. Allow at most 3 rounds.
+ROUND = one reviewer verdict plus one fix push. Track finding IDs across verdicts.
+CONVERGING = fewer open findings each round, no reopens, more closures than new findings.
+Finish if only nits remain and the count shrinks.
+TRIP if verdict 3 still has open findings without shrinkage, or a finding reopens twice.
+Stop pushes on trip or budget exhaustion. Preserve the branch and report to the parent.
+Write five lines: attempts, shared assumption H0, evidence, next axis, new direction.
+Post "Circle: spoke 1/6 (round 2/3) · tried: A premise · open findings 7→5".
+On trip or hard flags (known dead end or conflicting evidence), only the coordinator launches a 3-wide beam.
+Use isolated worktree threads. Each probe breaks H0 on a distinct axis and gets at most 2 rounds. Never recurse.
+A premise · B architecture · C scope · D tool or model · E order of work · F source of truth.
+Rank probes per the playbook. Narrow a passing patch. If all three fail, run one Diagnose bisection.
+An independent judge records evidence with kioku observe before each probe settles.
+PARENT WATCH: read messages and recentRuns. Check repeated IDs, stalled counts and pushes past budget.
+Stop a looping child. The parent settles the dead child. Relaunch within budget with only the goal, postmortems and a fresh axis.
+Escalate after six failures or earlier if evidence disproves the goal. Include postmortems and the best result.
+If the user sleeps, leave the best draft unmerged, park the rest and flag "NEEDS YOU: Circle exhausted".
 
 TEAM ADD-ON
 - Compute budget: use remote CI sandboxes when local or self-hosted runners are queued, while quota remains.
