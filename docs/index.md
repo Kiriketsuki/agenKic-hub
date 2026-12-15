@@ -28,7 +28,7 @@ The installer does not copy files. It links them, so a `git pull` updates every 
 <a class="ck-card" href="skills/"><div class="ck-card__kicker">47 skills</div><div class="ck-card__title">skills/</div><div class="ck-card__desc">One SKILL.md each, linked across harnesses.</div></a>
 <a class="ck-card ck-card--teal" href="workflows/"><div class="ck-card__kicker">11 scripts</div><div class="ck-card__title">workflows/</div><div class="ck-card__desc">.mjs coordinators for the Workflow tool.</div></a>
 <a class="ck-card ck-card--amethyst" href="setup/harnesses/"><div class="ck-card__kicker">6 harnesses</div><div class="ck-card__title">harnesses/</div><div class="ck-card__desc">Claude Code, Codex, Antigravity, OpenCode, Pi, Hermes.</div></a>
-<a class="ck-card ck-card--blue" href="tools/sim/"><div class="ck-card__kicker">tools + terminal</div><div class="ck-card__title">tools/ &amp; config/</div><div class="ck-card__desc">Shared memory (sim), proxy kits, tmux, and zsh.</div></a>
+<a class="ck-card ck-card--blue" href="tools/kioku/"><div class="ck-card__kicker">tools + terminal</div><div class="ck-card__title">tools/ &amp; config/</div><div class="ck-card__desc">Shared memory (kioku), proxy kits, tmux, and zsh.</div></a>
 <a class="ck-card ck-card--blonde" href="setup/install/"><div class="ck-card__kicker">installer</div><div class="ck-card__title">setup/</div><div class="ck-card__desc">Component picker and variable templating.</div></a>
 </div>
 
@@ -53,7 +53,7 @@ The council is the spine of this repo. Advocates argue for the change, critics a
 <a class="ck-card ck-card--teal" href="tips/t3-code-setup/"><div class="ck-card__kicker">Control plane</div><div class="ck-card__title">T3 Code setup</div><div class="ck-card__desc">Background service, Tailscale routing, Remote MCP, and multi-account wiring.</div></a>
 <a class="ck-card ck-card--amethyst" href="tips/connecting-grok/"><div class="ck-card__kicker">Provider</div><div class="ck-card__title">Connecting Grok Build</div><div class="ck-card__desc">Connect via T3 Code or standalone CLI and share hub skills.</div></a>
 <a class="ck-card ck-card--blonde" href="tips/grok-bot-setup/"><div class="ck-card__kicker">Chief of staff</div><div class="ck-card__title">Grok Bot Chief of Staff</div><div class="ck-card__desc">Wire a Grok Build Cloud Automation to T3 Code over Remote MCP.</div></a>
-<a class="ck-card ck-card--blue" href="tools/sim/"><div class="ck-card__kicker">Shared memory</div><div class="ck-card__title">sim (KIMemory)</div><div class="ck-card__desc">Share problem hypotheses, attempts, and facts across harnesses.</div></a>
+<a class="ck-card ck-card--blue" href="tools/kioku/"><div class="ck-card__kicker">Shared memory</div><div class="ck-card__title">kioku (SIM)</div><div class="ck-card__desc">Share problem hypotheses, attempts, and facts across harnesses.</div></a>
 <a class="ck-card" href="tips/kliproxy-setup/"><div class="ck-card__kicker">Quota pooling</div><div class="ck-card__title">Pooled hub</div><div class="ck-card__desc">Share Claude and Codex subscription quotas across machines.</div></a>
 </div>
 

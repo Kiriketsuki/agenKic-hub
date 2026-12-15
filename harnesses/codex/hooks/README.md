@@ -11,7 +11,7 @@ parses non-empty hook stdout as JSON, so the wrappers convert plain-text output.
 | `codex-hook-adapter.py` | Shared Python adapter behind the three wrappers |
 
 `~/.codex/hooks.json` names a wrapper and a target script, for example:
-`bash "$HOME/.codex/hooks/normalize-lifecycle-hook.sh" SessionStart "$HOME/.local/bin/sim-hook"`.
+`bash "$HOME/.codex/hooks/normalize-lifecycle-hook.sh" SessionStart "$HOME/.local/bin/kioku-hook"`.
 
 The adapter sets `CODEX_VAULT_ROOT` from the environment, or walks up to the
 first parent directory that holds `CODEX_VAULT_MARKER` (default `.obsidian`).

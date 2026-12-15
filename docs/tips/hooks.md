@@ -10,7 +10,7 @@ The ported hook scripts live under `harnesses/claude-code/hooks/`, with cross-ha
 |:---|:---|:---|
 | `PreToolUse` | Before a tool call runs | Validate, warn, or block the call |
 | `PostToolUse` | After a tool call completes | Check syntax, format, track Playwright sessions |
-| `SessionStart` | When a session begins | Environment health checks, KIMemory index loading |
+| `SessionStart` | When a session begins | Environment health checks, kioku index loading |
 | `Stop` | When the agent finishes a turn | Final verification gate, cleanup |
 
 ## Mechanics

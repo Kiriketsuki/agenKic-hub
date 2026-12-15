@@ -72,7 +72,7 @@ Grok Build reads native paths under `~/.grok/` and `<project>/.grok/`, and it ma
 |:---|:---|:---|
 | Skills (`SKILL.md`) | Reads `~/.grok/skills/` and `<project>/.grok/skills/`, and auto-discovers `~/.claude/skills/` and `.claude/skills/` | None if you already installed hub skills for Claude Code. Otherwise symlink skill folders into `~/.grok/skills/` |
 | Project memory | Loads `AGENTS.md`, `AGENT.md`, and `CLAUDE.md`, plus `.grok/rules/` and `.claude/rules/` | Keep one canonical `AGENTS.md` or `CLAUDE.md` per repository |
-| Shared memory (`sim`) | Reads KIMemory via CLI or session hooks when configured | Install `tools/sim/` and point `KIMEMORY_DIR` at your data repo |
+| Shared memory (`kioku`) | Reads kioku via CLI or session hooks when configured | Install `tools/kioku/` and point `KIOKU_DIR` at your data repo |
 | MCP servers | Reads `~/.grok/config.toml` and `grok mcp` entries | Manage with `grok mcp add`, `grok mcp list`, and `grok mcp doctor` |
 | Lifecycle hooks | Reads `~/.grok/hooks/*.json` and `<project>/.grok/hooks/*.json` (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`) | Audit active Claude hooks before mirroring them (see warning below) |
 

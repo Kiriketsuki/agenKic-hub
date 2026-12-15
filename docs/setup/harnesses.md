@@ -43,9 +43,9 @@ Config root is `~/.gemini/config/`:
 | File | Status | Purpose |
 |:---|:---|:---|
 | `hooks/agy-hook-adapter.py` | Landed | Runs a plain-text hook script and wraps its stdout as `injectSteps` |
-| `hooks.example.json` | Landed | Global `hooks.json` example that adds the KIMemory index at session start |
+| `hooks.example.json` | Landed | Global `hooks.json` example that adds the kioku index at session start |
 
-Install Antigravity ops skills into `~/.gemini/config/skills/` using `skills-ops-agy`. Wire `harnesses/antigravity/` hooks manually (`agy-hook-adapter.py` has no `setup/components/` manifest yet). `hooks.example.json` invokes `~/.local/bin/sim-hook`, so follow [Shared memory with sim (KIMemory)](../tools/sim.md) before enabling it.
+Install Antigravity ops skills into `~/.gemini/config/skills/` using `skills-ops-agy`. Wire `harnesses/antigravity/` hooks manually (`agy-hook-adapter.py` has no `setup/components/` manifest yet). `hooks.example.json` invokes `~/.local/bin/kioku-hook`, so follow [Shared memory with kioku (SIM)](../tools/kioku.md) before enabling it.
 
 ## OpenCode, Pi, and Hermes
 

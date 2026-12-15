@@ -1,6 +1,6 @@
 # agenKic-hub
 
-A public multi-harness agentic hub with 47 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `sim`, terminal configs, and a symlink installer.
+A public multi-harness agentic hub with 47 skills, 11 multi-agent workflow scripts, and six harness setups. It also ships T3 Code and Grok Build guides, shared memory via `kioku`, terminal configs, and a symlink installer.
 
 Docs site: https://kiriketsuki.github.io/agenKic-hub/
 
@@ -43,7 +43,7 @@ Practical setup notes for wiring multiple harnesses, remote control planes, shar
 | Setting up T3 Code | Background host service, T3 Connect vs Tailscale routing, Remote MCP, multi-account wiring, and linked environments | [docs/tips/t3-code-setup.md](docs/tips/t3-code-setup.md) |
 | Connecting Grok Build | Connecting Grok Build inside T3 Code or standalone (`grok` CLI), OAuth vs API keys, ACP stdio, and sharing hub skills | [docs/tips/connecting-grok.md](docs/tips/connecting-grok.md) |
 | Setting up a Grok Bot Chief of Staff | Running a Grok Build Cloud Automation chief-of-staff bot over T3 Remote MCP with authenticated thread alerts | [docs/tips/grok-bot-setup.md](docs/tips/grok-bot-setup.md) |
-| Shared memory with `sim` | Cross-harness KIMemory setup using a private git log, SessionStart hooks, and BM25 search | [docs/tools/sim.md](docs/tools/sim.md) |
+| Shared memory with `kioku` | Cross-harness kioku (SIM) setup using a private git log, SessionStart hooks, and BM25 search | [docs/tools/kioku.md](docs/tools/kioku.md) |
 | Multi-account Claude Code | Running isolated personal and work config directories switched by workspace path | [docs/tips/multi-account.md](docs/tips/multi-account.md) |
 | Pooled Claude and Codex hub | Sharing subscription quotas across machines with `kliproxy-setup` | [docs/tips/kliproxy-setup.md](docs/tips/kliproxy-setup.md) |
 | Decision models kit | Calibrated yes/no, choice, and rubric calls with `kidecide` | [docs/tips/kidecide.md](docs/tips/kidecide.md) |
@@ -53,7 +53,7 @@ Practical setup notes for wiring multiple harnesses, remote control planes, shar
 
 ### Skill groups and rice components, in short
 
-Skills sit under `skills/` in five groups, each with its own installer manifest. The groups are `core` (the spec-first loop and `sim`), `council` (debate before merge), and `design` (reference capture, UI craft, WebGL2 rendering, and browser QA). The remaining two are `writing` (prose style, visuals, and icons) and `ops` (guard rails, T3 Code prompts, and repo maintenance). Two cross-harness manifests (`skills-ops-codex` and `skills-ops-agy`) link ops skills into Codex and Antigravity, while Grok Build discovers `~/.claude/skills/` automatically. Three external components delegate to sibling repos: `ext-statusline` (`Kiriketsuki/chrysaki-claude`), `ext-tmux-theme` (`Kiriketsuki/chrysaki`), and `ext-dots` (`Kiriketsuki/dots`).
+Skills sit under `skills/` in five groups, each with its own installer manifest. The groups are `core` (the spec-first loop and `kioku`), `council` (debate before merge), and `design` (reference capture, UI craft, WebGL2 rendering, and browser QA). The remaining two are `writing` (prose style, visuals, and icons) and `ops` (guard rails, T3 Code prompts, and repo maintenance). Two cross-harness manifests (`skills-ops-codex` and `skills-ops-agy`) link ops skills into Codex and Antigravity, while Grok Build discovers `~/.claude/skills/` automatically. Three external components delegate to sibling repos: `ext-statusline` (`Kiriketsuki/chrysaki-claude`), `ext-tmux-theme` (`Kiriketsuki/chrysaki`), and `ext-dots` (`Kiriketsuki/dots`).
 
 ## The workflow, in layers
 
@@ -91,7 +91,7 @@ Prefer slides? The same tour exists as a presentable deck: [docs/decks/agentic-w
 | # | Layer | The idea |
 |:--|:--|:--|
 | 07 | Harness and control plane | Six harness directories sit under `harnesses/`. Three ship hooks and adapters today (`claude-code`, `codex`, `antigravity`), while `opencode`, `pi`, and `hermes` hold scaffolds. Grok Build works as a seventh runtime by auto-discovering `~/.claude/skills/`, `AGENTS.md`, and `CLAUDE.md`. [T3 Code](docs/tips/t3-code-setup.md) unifies them across desktop, web, mobile, and [Grok Bot automations](docs/tips/grok-bot-setup.md). |
-| 08 | Project and shared memory | Keep one canonical `AGENTS.md` or `CLAUDE.md` and import it from sibling harnesses (`GEMINI.md`) instead of maintaining duplicate copies. Keep repo instructions short with commands and hard rules. Pair project memory with [sim](skills/core/sim/) and the [SIM guide](docs/tools/sim.md) to share problem hypotheses, attempts, and facts across harnesses. |
+| 08 | Project and shared memory | Keep one canonical `AGENTS.md` or `CLAUDE.md` and import it from sibling harnesses (`GEMINI.md`) instead of maintaining duplicate copies. Keep repo instructions short with commands and hard rules. Pair project memory with [kioku](skills/core/kioku/) and the [kioku guide](docs/tools/kioku.md) to share problem hypotheses, attempts, and facts across harnesses. |
 | 09 | Context budget | Quality degrades before the window is full. Work freely below about 50 percent of the window, watch it from 50 to 80 percent, and hand off at 80 percent. `/compact <instructions>` lets you steer what the summarizer keeps. `/rewind` then summarize from a chosen message trims a detour. `/btw` asks a side question that stays out of the history. With [context-handoff](skills/core/context-handoff/) → [context-resume](skills/core/context-resume/), you decide what survives. |
 | 10 | Hooks | A prompt asks the model to behave. A hook is a shell command the harness runs regardless. Exit 0 proceeds, exit 2 blocks and hands stderr back. If you stated a rule twice and the model still forgot it, that rule becomes a hook. |
 | 11 | Skills | 47 directories across five groups, each with a `SKILL.md` that states when to trigger. Independent: take brainstorm and leave the councils, or the reverse. Full tables sit under [Skills](#skills) below. |
@@ -103,7 +103,7 @@ Prefer slides? The same tour exists as a presentable deck: [docs/decks/agentic-w
 
 | # | Layer | The idea |
 |:--|:--|:--|
-| 15 | CI | Seven workflows: CI checks, CI hub tests (`kilint`, workflows, skill frontmatter, hooks, setup, `sim`), docs deploy, release, STE lint gate, stream-launcher tests, and an issue-branch handler. Credentials live in repo secrets, never in the YAML. |
+| 15 | CI | Seven workflows: CI checks, CI hub tests (`kilint`, workflows, skill frontmatter, hooks, setup, `kioku`), docs deploy, release, STE lint gate, stream-launcher tests, and an issue-branch handler. Credentials live in repo secrets, never in the YAML. |
 | n/a | Installer | The installer enforces the modularity. One manifest per component, bash and PowerShell scripts, `{{variable}}` templates for machine values, `--dry-run` to preview. Existing files move to `.bak`. Re-running only replaces links it made itself. |
 
 ### Adoption order
@@ -122,7 +122,7 @@ Do not install fifteen layers tonight. Add a layer when its friction shows up:
 | Commit messages read like filler | ste-writing + kilint |
 | Juggling terminal tabs across providers and devices | T3 Code ([setup guide](docs/tips/t3-code-setup.md)) |
 | Adding xAI capacity to the same skill and rules stack | Grok Build ([connection guide](docs/tips/connecting-grok.md)) |
-| Fixes repeat across Claude, Codex, and Antigravity | sim / KIMemory |
+| Fixes repeat across Claude, Codex, and Antigravity | kioku |
 
 ![Add a layer when the friction shows up](docs/assets/readme/deck-adoption.png)
 
@@ -135,7 +135,7 @@ Feel none of these? Install nothing.
 | [`skills/`](skills/) | 47 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
 | [`workflows/`](workflows/) | 11 multi-agent Workflow scripts plus 2 smoke test harnesses |
 | [`harnesses/`](harnesses/) | 6 runtime directories: landed hooks/adapters for Claude Code, Codex, and Antigravity (`agy`), plus scaffolds for OpenCode, Pi, and Hermes |
-| [`tools/`](tools/) | [`sim`](docs/tools/sim.md) (KIMemory CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
+| [`tools/`](tools/) | [`kioku`](docs/tools/kioku.md) (SIM CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
 | [`config/`](config/) | Terminal environment: tmux, zsh fragments, statusline pointer |
 | [`setup/`](setup/) | Cross-platform installer with component picker, templates, and relative-link logic |
 | [`docs/`](docs/) | Source for the mkdocs-material documentation site |
@@ -166,7 +166,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [reframepen](skills/core/reframepen/) | Reframes a problem, commits the coordinator to one direction, and sharpens `--task` and `--done` for child threads |
 | [rubric-builder](skills/core/rubric-builder/) | Define concrete scoring anchors, weights, and required evidence |
 | [sharpen](skills/core/sharpen/) | Makes a task deeper, not bigger, then rewrites the prompt (from pstack) |
-| [sim](skills/core/sim/) | Shared KIMemory store for problem hypotheses, attempts, and durable facts across harnesses |
+| [kioku](skills/core/kioku/) | Shared kioku (SIM) store for problem hypotheses, attempts, and durable facts across harnesses |
 
 ### Council (4)
 

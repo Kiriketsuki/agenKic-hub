@@ -61,7 +61,7 @@ nav:
   - Skills: skills/index.md
   - Workflows: workflows/index.md
   - Tools:
-      - SIM / KIMemory: tools/sim.md
+      - kioku (SIM): tools/kioku.md
       - Stream launcher (WIP): tools/stream-launcher.md
   - Patterns:
       - Overview: patterns/index.md

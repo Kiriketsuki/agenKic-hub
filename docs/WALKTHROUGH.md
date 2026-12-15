@@ -121,7 +121,7 @@ Skills sit under `skills/` in five groups. Each group has its own manifest under
 
 | Group | Manifest | Skills | Buys you |
 |:---|:---|:---|:---|
-| `skills/core/` | `skills-core.conf` | agent-route, brainstorm, brainstorm-grill, context-handoff, context-resume, critique-loop, decision-models, feature-spec, goal-writer, grill-me, implement-spec, merge-next, reframe, reframepen, rubric-builder, sharpen, sim | The spec-first loop, coordinator reframing and sharpening, rubric critique, decision routing, and shared SIM memory |
+| `skills/core/` | `skills-core.conf` | agent-route, brainstorm, brainstorm-grill, context-handoff, context-resume, critique-loop, decision-models, feature-spec, goal-writer, grill-me, implement-spec, kioku, merge-next, reframe, reframepen, rubric-builder, sharpen | The spec-first loop, coordinator reframing and sharpening, rubric critique, decision routing, and shared SIM memory |
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
 | `skills/design/` | `skills-design.conf` | kimpeccable, taste-extract, threejs-webgl2-rendering, ui-polish-loop | Reference-first token capture, anti-slop frontend craft, Three.js and WebGL2 rendering, and browser polish |
 | `skills/writing/` | `skills-writing.conf` | animated-artifacts, animation-video, cover-letter, kiconmaker, kilint, natural-voice, ste-writing, visual-explainer | The prose house style, natural voice for guides, custom icons, visuals, and `kilint` |
@@ -223,7 +223,7 @@ transition deliberate instead of automatic.
 ```
 Expected outcome: Claude Code writes a handoff file that orients a fresh
 session. It states the active task, the decisions made and why, the
-approaches that failed, and the concrete next steps. Write the handoff file before `/clear` or compaction, and track recurring cross-harness issues in [sim](tools/sim.md).
+approaches that failed, and the concrete next steps. Write the handoff file before `/clear` or compaction, and track recurring cross-harness issues in [kioku](tools/kioku.md).
 
 ```
 /context-resume active

@@ -39,11 +39,11 @@ Move to Profile 2 when you switch between harnesses on one workstation and want 
 - **Cross-harness ops skills**: Install `skills-ops`, `skills-ops-codex` (`~/.agents/skills/`), and `skills-ops-agy` (`~/.gemini/config/skills/`).
 - **Grok Build auto-discovery**: Point `grok` at your existing `~/.claude/skills/`, `AGENTS.md`, and `CLAUDE.md` stack. Audit hooks before mirroring `~/.claude/settings.json` into `~/.grok/hooks/` so checks never fire twice.
 - **Ported guard-rail hooks**: Install shell gates from `harnesses/claude-code/hooks/`, Codex adapters from `harnesses/codex/hooks/`, and `agy-hook-adapter.py` from `harnesses/antigravity/hooks/`.
-- **Shared memory (`sim`)**: Create a private `KIMemory` git repository, set `KIMEMORY_DIR`, symlink `tools/sim/bin/*`, and wire `SessionStart` hooks across harnesses.
+- **Shared memory (`kioku`)**: Create a private `kioku` git repository, set `KIOKU_DIR`, symlink `tools/kioku/bin/*`, and wire `SessionStart` hooks across harnesses.
 - **Decision models (`kidecide`)**: Initialize `tools/kidecide` (`git submodule update --init tools/kidecide`) to run fast zero-output-token routing, thread triage, and review gates.
 - **Councils and pipelines**: Install `skills-council`, `skills-design`, and `workflows` once your core spec loop runs smoothly.
 
-Read [Harnesses](../setup/harnesses.md), [Connecting Grok Build](connecting-grok.md), [Hooks](hooks.md), [Shared memory with sim (KIMemory)](../tools/sim.md), and [Decision Models Kit](kidecide.md).
+Read [Harnesses](../setup/harnesses.md), [Connecting Grok Build](connecting-grok.md), [Hooks](hooks.md), [Shared memory with kioku (SIM)](../tools/kioku.md), and [Decision Models Kit](kidecide.md).
 
 ## Profile 3: Always-on remote control plane and Chief-of-Staff bot
 
@@ -69,7 +69,7 @@ Keep reusable tooling in your public fork and keep every credential, personal fa
 | :--- | :--- | :--- |
 | Skills, workflows, hook scripts, and `.tmpl` templates | Public | `agenKic-hub` (`skills/`, `workflows/`, `harnesses/`, `setup/`) |
 | Example config fragments (`answers.example.yml`, `hooks.example.json`) | Public | `agenKic-hub` (`setup/`, `harnesses/`) |
-| `KIMemory` event logs and private account maps | Private git repo | `$KIMEMORY_DIR` (`events*.jsonl`, `config/accounts.json`) |
+| `kioku` event logs and private account maps | Private git repo | `$KIOKU_DIR` (`events*.jsonl`, `config/accounts.json`) |
 | Personal setup profile (`my-answers.yml`) | Private local file | Outside tracked git repositories |
 | API keys, bearer tokens, and service variables | Private host env | `.env`, `~/.t3/service.env`, `hub.env`, `~/.config/kidecide/*.key` |
 | Automation webhook URLs, T3 pairing tokens, and private hostnames | Private | Password manager and local host environment |
@@ -87,7 +87,7 @@ Skip any component until its friction shows up.
 | `chrysaki-pi` | Unstyled Pi harness terminal UI | 1 (extra) | [chrysaki-pi](https://github.com/Kiriketsuki/chrysaki-pi) |
 | `skills-ops-codex` / `skills-ops-agy` | Duplicate skill maintenance across Codex and Antigravity | 2 | [Harnesses](../setup/harnesses.md), [Manual symlinks](../setup/symlinks.md) |
 | `harnesses/` guard-rail hooks | Repeated rule violations, bad commits, wrong-account pushes | 2 | [Hooks](hooks.md), [Claude Code hooks](../patterns/hooks.md) |
-| `tools/sim/` (`KIMemory`) | Repeated debugging across harnesses and sessions | 2 | [Shared memory with sim (KIMemory)](../tools/sim.md) |
+| `tools/kioku/` | Repeated debugging across harnesses and sessions | 2 | [Shared memory with kioku (SIM)](../tools/kioku.md) |
 | `kidecide` (`tools/kidecide`) | Wasted output tokens on closed-set routing and gates | 2 | [Decision Models Kit](kidecide.md), [kidecide](https://github.com/Kiriketsuki/kidecide), [Model tiering](../patterns/model-tiering.md) |
 | `skills-council` + `workflows` | Unreviewed merges and manual multi-step orchestration | 2 | [Workflows](../workflows/index.md), [Walkthrough](../WALKTHROUGH.md) |
 | T3 Code host + thin clients | Tab juggling across devices and local OS mismatches | 3 | [Setting up T3 Code](t3-code-setup.md) |
@@ -103,7 +103,7 @@ Run these checks after completing your chosen profile:
 ```bash
 python3 skills/writing/kilint/bin/kilint README.md docs/
 bash tools/check-internal-text.sh
-sim rebuild --check
+kioku rebuild --check
 ```
 
 For Profile 3, also run `t3 connect status` on your canonical host and verify remote MCP access from a paired client before enabling **Full Access**.
