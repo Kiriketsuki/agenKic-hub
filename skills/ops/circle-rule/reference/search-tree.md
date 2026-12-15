@@ -86,13 +86,28 @@ all substantive findings before accepting a winner.
 
 ## Narrow a passing patch
 
-For a multi-hunk winner, use `tools/circle/bisect-hunks.py` when available.
-Run delta debugging (ddmin) in a temporary detached worktree. Require
-the base to fail and the candidate to pass the same command. Use
-`--runs 2` for noisy checks. If preflight fails or results disagree,
-stop and preserve the candidate. Verify the reduced patch against the
-base and repeat review. Keep co-dependent hunks together. If the tool
-is absent, retain the verified candidate and report that limit.
+For a multi-hunk winner, set `base` and `candidate` to the pinned commit IDs.
+Use the same trusted verification command as the probes. Choose a fresh output
+path because `--out` overwrites any existing file.
+
+```sh
+python3 tools/circle/bisect-hunks.py --base "$base" --candidate "$candidate" \
+  --cmd 'python3 -m pytest -q tests/test_cache.py' \
+  --runs 2 --timeout 120 --out fix.patch
+```
+
+The tool runs each check in a clean, detached worktree. In this example,
+both base runs must fail and both candidate runs must pass. Each run has
+a 120-second limit. If preflight fails, results disagree or a run times
+out, stop and preserve the candidate.
+
+Read the JSON report after delta debugging (ddmin). Compare `total_hunks`
+with `kept_hunks` and `dropped_hunks`. The `cmd_runs` count excludes preflight.
+For a deterministic check, `verified_minimal` means no single remaining hunk
+can go without breaking the patch or the check. A smaller solution may exist.
+
+Apply the patch at `patch_path` to a clean checkout of the base.
+Repeat verification and review before replacing the candidate.
 
 ## Diagnose three failures
 
