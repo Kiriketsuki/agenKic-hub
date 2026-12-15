@@ -89,6 +89,8 @@ OPS = {
             "accepted": {"type": "boolean"},
             "backfilled": {"type": "boolean"},
             "what": TEXT,
+            "axis": {"enum": ["A", "B", "C", "D", "E", "F", ""]},
+            "assumption": OPT_TEXT,
             "files": STR_LIST,
             "predicted": STR_LIST,
             "domain": TEXT,

@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import sqlite3
 import sys
+from contextlib import closing
 
 from . import gate, index, report, schema, scope, store
 
@@ -71,6 +73,91 @@ def _fts_query(text: str) -> str:
     return " OR ".join(f'"{t}"' for t in terms) or '""'
 
 
+BRIEF_LINES = 25
+FAILED = """(json_array_length(observation, '$.missed') > 0 OR
+             json_extract(observation, '$.passed') < json_extract(observation, '$.total'))"""
+
+
+def _hits(files: list[str], query: str, eligible: str, params: list) -> tuple[str, list]:
+    """Return problem candidates from either signal, before the result limit."""
+    sources, values = [], []
+    if files:
+        # The range from "dir/" to "dir0" covers all descendants in the path index.
+        sources.append(f"""
+            SELECT problem, max(1 + (af.path = f.value)), 0
+            FROM json_each(?) f CROSS JOIN attempt_files af
+            JOIN attempts ON attempts.id = attempt_id
+            WHERE (af.path = f.value OR (af.path >= f.value || '/' AND af.path < f.value || '0'))
+              AND {eligible}
+            GROUP BY problem""")
+        values.extend([json.dumps([p.rstrip("/") for p in files]), *params])
+    if query:
+        sources.append("""
+            SELECT r.id, 0, bm25(records_fts)
+            FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
+            WHERE records_fts MATCH ?""")
+        values.append(_fts_query(query))
+    if not sources:
+        sources.append("SELECT id, 0, 0 FROM records")
+    return " UNION ALL ".join(sources), values
+
+
+def _compact(items: list[str]) -> str:
+    text = " ".join(", ".join(dict.fromkeys(items)).split())
+    return text if len(text) <= 100 else text[:97] + "..."
+
+
+def _digest(row: sqlite3.Row, attempts: sqlite3.Cursor) -> str:
+    fields = {"axes": [], "refuted": [], "missed": [], "fixed": []}
+    for axis, assumption, observation, failed in attempts:
+        if axis:
+            fields["axes"].append(axis)
+        if failed and assumption:
+            fields["refuted"].append(assumption)
+        if observation:
+            outcome = json.loads(observation)
+            for key in ("missed", "fixed"):
+                fields[key].extend(outcome[key])
+    parts = [row["id"], _compact([row["name"]])]
+    parts.extend(f"{k}={_compact(v)}" for k, v in fields.items() if v)
+    return " | ".join(parts)
+
+
+def brief(con: sqlite3.Connection, account: str, repo: str, *, files: list[str],
+          query: str = "", failed_only: bool = False, limit: int = 5,
+          all_scopes: bool = False) -> str:
+    """Rank combined hits first, then exact paths, directories and BM25."""
+    where, params = report.scope_clause(account, repo, all_scopes)
+    eligible = f"{where} AND {FAILED}" if failed_only else where
+    sources, values = _hits(files, query, eligible, params)
+    sql = f"""
+        WITH hits(problem, overlap, score) AS MATERIALIZED ({sources})
+        SELECT r.id, r.name FROM hits JOIN records r ON r.id = hits.problem
+        WHERE r.kind = 'problem' AND r.status != 'merged' AND {where}
+          AND EXISTS (SELECT 1 FROM attempts WHERE problem = r.id AND {eligible})
+        GROUP BY r.id
+        ORDER BY count(*) DESC, max(overlap) DESC, min(score), r.updated DESC, r.id
+        LIMIT ?"""
+    rows = con.execute(sql, [*values, *params, *params, min(BRIEF_LINES, max(0, limit))])
+    history = f"""SELECT axis, assumption, observation, {FAILED} FROM attempts
+                  WHERE problem = ? AND {eligible} ORDER BY created DESC, id"""
+    return "\n".join(_digest(row, con.execute(history, [row["id"], *params])) for row in rows)
+
+
+def cmd_brief(args: argparse.Namespace) -> int:
+    try:
+        with closing(index.open_brief(store.store_dir())) as con:
+            digest = brief(con, args.account, args.repo, files=_csv(args.files),
+                           query=args.query, failed_only=args.failed_only,
+                           limit=args.limit, all_scopes=args.all_scopes)
+    except (index.Busy, OSError, sqlite3.Error):
+        print("kioku brief: store unavailable or locked", file=sys.stderr)
+        return 0
+    if digest:
+        print(digest)
+    return 0
+
+
 def cmd_show(args, con) -> int:
     row = _row(con, args.id)
     if row is None:
@@ -125,6 +212,7 @@ def cmd_predict(args, con) -> int:
     _write(_event(args, "attempt.add", id=aid, problem=row["id"],
                   author=args.author or scope.agent(), round=args.round or store.now_ts()[:10],
                   sample=args.sample or "", accepted=True, backfilled=False, what=args.what,
+                  axis=args.axis, assumption=args.assumption,
                   files=_csv(args.files), predicted=_csv(args.predicted),
                   domain=args.domain or args.repo))
     print(aid)
@@ -221,6 +309,11 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("query")
     s.add_argument("-n", "--limit", type=int, default=5)
     s.add_argument("--kind", choices=("fact", "problem"))
+    s = sub.add_parser("brief", help="recall attempts by file or problem text")
+    s.add_argument("--files", default="", help="comma list of files or directory prefixes")
+    s.add_argument("--query", default="", help="free text for BM25 search")
+    s.add_argument("--failed-only", action="store_true", help="only attempts with missed or failed checks")
+    s.add_argument("-n", "--limit", type=int, default=5, help="maximum problems (default 5, cap 25)")
     s = sub.add_parser("show", help="show one record or attempt")
     s.add_argument("id")
     s = sub.add_parser("cite", help="cite a problem, or open one with --new")
@@ -234,6 +327,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--what", required=True)
     s.add_argument("--files", default="")
     s.add_argument("--predicted", default="", help="comma list of checks expected to pass")
+    s.add_argument("--axis", choices=(*"ABCDEF", ""), default="", help="Circle axis")
+    s.add_argument("--assumption", default="", help="premise this attempt tests")
     s.add_argument("--author")
     s.add_argument("--round")
     s.add_argument("--sample")
@@ -290,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         return _fail(problem)
     try:
+        if args.command == "brief":
+            return cmd_brief(args)
         if args.command == "rebuild":
             return cmd_rebuild(args, None)
         con = index.open_index()

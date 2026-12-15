@@ -1,7 +1,7 @@
 """Gitignored SQLite index with FTS5 search, kept in step with the event log.
 
 kioku.db holds two groups of tables. The public tables (records, attempts,
-aliases, anomalies, records_fts) are what the CLI reads. The st_* tables hold
+attempt_files, aliases, anomalies, records_fts) are what the CLI reads. The st_* tables hold
 the fold state, one row per record, plus the read position of each segment.
 kioku.db-lock is the flock that one index writer holds at a time.
 
@@ -27,7 +27,7 @@ from . import fold, store
 
 DB_NAME = "kioku.db"
 LOCK_NAME = "kioku.db-lock"
-STATE_VERSION = "3"
+STATE_VERSION = "4"
 WINDOW = 64 * 1024
 SCHEMA_SQL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -41,7 +41,11 @@ CREATE TABLE attempts (
   round TEXT NOT NULL, sample TEXT NOT NULL, accepted INTEGER NOT NULL,
   backfilled INTEGER NOT NULL, what TEXT NOT NULL, files TEXT NOT NULL,
   predicted TEXT NOT NULL, domain TEXT NOT NULL, account TEXT NOT NULL,
-  repo TEXT NOT NULL, created TEXT NOT NULL, observation TEXT);
+  repo TEXT NOT NULL, created TEXT NOT NULL, observation TEXT,
+  axis TEXT NOT NULL DEFAULT '', assumption TEXT NOT NULL DEFAULT '');
+CREATE TABLE attempt_files (
+  attempt_id TEXT NOT NULL, path TEXT NOT NULL, PRIMARY KEY (attempt_id, path));
+CREATE INDEX attempt_files_path ON attempt_files (path);
 CREATE INDEX attempts_problem ON attempts (problem);
 CREATE TABLE aliases (alias TEXT PRIMARY KEY, target TEXT NOT NULL);
 CREATE TABLE anomalies (seq INTEGER PRIMARY KEY, text TEXT NOT NULL);
@@ -63,7 +67,7 @@ RECORD_SQL = """INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
   name=excluded.name, description=excluded.description, body=excluded.body,
   account=excluded.account, repo=excluded.repo, status=excluded.status,
   created=excluded.created, updated=excluded.updated, extra=excluded.extra"""
-ATTEMPT_SQL = "INSERT OR REPLACE INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+ATTEMPT_SQL = "INSERT OR REPLACE INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
 
 class Busy(Exception):
@@ -206,23 +210,39 @@ def _attempt_row(state: fold.State, a: dict) -> tuple:
     return (a["id"], state.resolve(a["problem"]), a["author"], a["round"],
             a["sample"] or "", int(bool(a["accepted"])), int(bool(a["backfilled"])),
             a["what"], _dump(a["files"]), _dump(a["predicted"]), a["domain"],
-            a["account"], a["repo"], a["created"], observation)
+            a["account"], a["repo"], a["created"], observation, a["axis"], a["assumption"])
+
+
+def _attempt_text(con: sqlite3.Connection, problem: str) -> str:
+    rows = con.execute("""
+        SELECT what, assumption, observation FROM attempts
+        WHERE problem = ? ORDER BY id""", (problem,))
+    parts = []
+    for what, assumption, raw in rows:
+        parts.extend((what, assumption))
+        if raw:
+            outcome = json.loads(raw)
+            parts.extend(outcome["missed"])
+            parts.extend(outcome["fixed"])
+    return "\n".join(filter(None, parts))
 
 
 def _write_dirty(con: sqlite3.Connection, state: fold.State) -> None:
     """Write every record the fold marked dirty. Attempts first, for the FTS text."""
     dirty = sorted(state.dirty)
-    con.executemany(ATTEMPT_SQL, [_attempt_row(state, state.attempts[i])
-                                  for k, i in dirty if k == "attempt"])
+    attempts = [state.attempts[i] for k, i in dirty if k == "attempt"]
+    con.executemany(ATTEMPT_SQL, (_attempt_row(state, a) for a in attempts))
+    # Observations never change the files. Repeated paths need only one row.
+    con.executemany("INSERT OR IGNORE INTO attempt_files VALUES (?, ?)",
+                    ((a["id"], path) for a in attempts for path in a["files"]))
     for kind, ident in dirty:
         if kind == "fact":
             f = state.facts[ident]
             row, fts = _fact_row(f), (f["name"], f["description"], f["body"], "")
         elif kind == "problem":
             p = state.problems[ident]
-            texts = [r[0] for r in con.execute(
-                "SELECT what FROM attempts WHERE problem = ? ORDER BY what", (ident,))]
-            row, fts = _problem_row(p), (p["name"], p["slug"], p["notes"], "\n".join(texts))
+            row = _problem_row(p)
+            fts = (p["name"], p["slug"], p["notes"], _attempt_text(con, ident))
         else:
             continue
         con.execute(RECORD_SQL, row)
@@ -351,13 +371,17 @@ def _incremental(root: Path, con: sqlite3.Connection, saved: dict) -> None:
         _write_summary(con, state.aliases, new_key, root)
 
 
-def _open_saved(root: Path) -> sqlite3.Connection | None:
+def _open_saved(root: Path, *, timeout: float = 5.0) -> sqlite3.Connection | None:
     if not db_path(root).exists():
         return None
+    con = sqlite3.connect(db_path(root), timeout=timeout)
     try:
-        con = sqlite3.connect(db_path(root))
         row = con.execute("SELECT value FROM meta WHERE key='version'").fetchone()
     except sqlite3.Error:
+        con.close()
+        # A busy database must never trigger a replacement during a brief.
+        if timeout == 0:
+            raise
         return None
     if not row or row[0] != STATE_VERSION:
         con.close()
@@ -398,7 +422,8 @@ def update(root: Path | None = None, force_full: bool = False,
     root = root or store.store_dir()
     root.mkdir(parents=True, exist_ok=True)
     with _IndexLock(root, lock_wait):
-        con = None if force_full else _open_saved(root)
+        timeout = 0.0 if lock_wait == 0 else 5.0
+        con = None if force_full else _open_saved(root, timeout=timeout)
         try:
             return _update_locked(root, con, budget_bytes)
         finally:
@@ -451,7 +476,8 @@ def rebuild(root: Path | None = None) -> dict:
 def content_hash(con: sqlite3.Connection) -> str:
     """Hash the canonical, sorted table content. File bytes do not count."""
     digest = hashlib.sha256()
-    for table, order in (("records", "id"), ("attempts", "id"), ("aliases", "alias"),
+    for table, order in (("records", "id"), ("attempts", "id"),
+                         ("attempt_files", "attempt_id, path"), ("aliases", "alias"),
                          ("anomalies", "text")):
         cols = "*" if table != "anomalies" else "text"
         for row in con.execute(f"SELECT {cols} FROM {table} ORDER BY {order}"):
@@ -460,8 +486,8 @@ def content_hash(con: sqlite3.Connection) -> str:
     return digest.hexdigest()
 
 
-def connect(root: Path | None = None) -> sqlite3.Connection:
-    con = sqlite3.connect(db_path(root))
+def connect(root: Path | None = None, *, timeout: float = 5.0) -> sqlite3.Connection:
+    con = sqlite3.connect(db_path(root), timeout=timeout)
     con.row_factory = sqlite3.Row
     return con
 
@@ -471,3 +497,14 @@ def open_index(root: Path | None = None) -> sqlite3.Connection:
     root = root or store.store_dir()
     update(root)
     return connect(root)
+
+
+def open_brief(root: Path) -> sqlite3.Connection:
+    """Check both locks without waiting. Never initialise a missing store."""
+    # Path.glob can hide a directory read error and suggest an empty log.
+    with os.scandir(root):
+        pass
+    with (root / store.LOCK_NAME).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        update(root, lock_wait=0)
+    return connect(root, timeout=0)
