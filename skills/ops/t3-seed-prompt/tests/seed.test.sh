@@ -9,6 +9,14 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 bad() { echo "FAIL: $*"; fails=$((fails + 1)); }
 
+# seed.mjs embeds only the first text fence.
+lines="$(awk '
+  /^```text$/ && !start { start = NR; next }
+  /^```$/ && start { print NR - start - 1; exit }
+' "$here/../circle-rule/SKILL.md")"
+[[ -n "$lines" ]] || bad "missing Circle text fence"
+(( lines <= 32 )) || bad "Circle rule has $lines lines (maximum 32)"
+
 # The chief-of-staff bot relies on these prefixes.
 naming="$here/../t3-thread-naming/SKILL.md"
 check_status() {
@@ -42,6 +50,8 @@ for f in "$tmp"/*.txt; do
     bad "$name leaks private or employer text"
   fi
   grep -q 'CIRCLE RULE' "$f" || bad "$name lacks the Circle rule"
+  grep -Fq 'The parent settles the dead child' "$f" || bad "$name lacks the parent settlement rule"
+  grep -Fq 'skills/ops/circle-rule/reference/search-tree.md' "$f" || bad "$name lacks the Circle playbook"
   check_status "$f" "$name"
   check_small_roles "$f" "$name"
   if [[ "$name" == owner-oneshot.txt ]]; then
