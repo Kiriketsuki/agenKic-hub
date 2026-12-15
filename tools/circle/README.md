@@ -8,7 +8,8 @@ python3 tools/circle/bisect-hunks.py --base main --candidate HEAD \
 ```
 
 Use a trusted command that exits zero on success. The tool runs it at the root of a temporary detached worktree.
-The base must fail and the candidate must pass. Each evaluation requires consecutive passes on clean copies of the same files.
+Every base run must fail. The first passing base run stops the search.
+The candidate and each accepted patch must pass every run. Each run starts from a clean checkout.
 Use `--runs` to set the count (default 1). A timeout aborts the search. The default limit is 120 seconds per command.
 
 The tool first probes halves for a single passing hunk. If that fails, Zeller’s ddmin tests groups and their complements.

@@ -99,7 +99,7 @@ def minimize(
 ) -> tuple[Subset, int]:
     calls = 0
 
-    def check(ref: str, patch: bytes = b"") -> bool:
+    def check(ref: str, patch: bytes = b"", *, expect_pass: bool = True) -> bool:
         nonlocal calls
         for _ in range(args.runs):
             git(tree, "clean", "-ffdxq")
@@ -111,11 +111,11 @@ def minimize(
                     return False
                 git(tree, "apply", data=patch)
                 calls += 1
-            if not verify(tree, args.cmd, args.timeout):
+            if verify(tree, args.cmd, args.timeout) != expect_pass:
                 return False
         return True
 
-    if check(base):
+    if not check(base, expect_pass=False):
         raise ValueError("The base already passes")
     if not check(candidate):
         raise ValueError("The candidate failed verification")

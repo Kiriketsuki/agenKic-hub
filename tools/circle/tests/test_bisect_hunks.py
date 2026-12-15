@@ -101,6 +101,18 @@ def test_abort(repo: Path, cmd: str, error: str) -> None:
     assert not (repo / "unused").exists()
 
 
+@pytest.mark.parametrize("passing_run", [1, 2])
+def test_flaky_base(repo: Path, passing_run: int) -> None:
+    log = repo.parent / "calls"
+    path = shlex.quote(str(log))
+    cmd = (
+        f"head -n 1 data >> {path}; echo dirty > data; "
+        f'test "$(wc -l < {path})" -eq {passing_run}'
+    )
+    run(repo, cmd, "--runs", "2", error="the base already passes")
+    assert log.read_text().splitlines() == ["old0"] * passing_run
+
+
 def test_flaky(repo: Path) -> None:
     flag = shlex.quote(str(repo.parent / "flag"))
     run(
