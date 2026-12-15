@@ -14,8 +14,8 @@ agent takes a different fix strategy, implements it, and runs the test suite. Th
 orchestrator compares results and presents the winning approach.
 
 For Circle tasks, follow the [coordinator playbook](../../ops/circle-rule/reference/search-tree.md)
-for probe budgets, ranking and triple failure. Narrow a passing patch with
-`tools/circle/bisect-hunks.py` when available.
+for probe budgets, ranking and triple failure. Narrow a passing multi-hunk patch with
+`tools/circle/bisect-hunks.py`.
 
 ## Triggers
 
