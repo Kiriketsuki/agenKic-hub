@@ -43,17 +43,33 @@ def cmd_read(args, con) -> int:
     return 0
 
 
+def _text_hits(query: str, eligible: str, params: list) -> tuple[str, list]:
+    """Score each record once, using only attempts that pass the caller's filters."""
+    term = _fts_query(query)
+    sql = f"""
+        SELECT problem, min(score) AS score FROM (
+            SELECT r.id AS problem, bm25(records_fts) AS score
+            FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
+            WHERE records_fts MATCH ?
+            UNION ALL
+            SELECT a.problem, bm25(attempts_fts)
+            FROM attempts_fts JOIN attempts a ON a.rowid = attempts_fts.rowid
+            WHERE attempts_fts MATCH ? AND {eligible}
+        ) GROUP BY problem"""
+    return sql, [term, term, *params]
+
+
 def search(con, query: str, account: str, repo: str, all_scopes: bool = False,
            kind: str | None = None, limit: int = 5) -> list:
     """Return records ranked by bm25 for the free-text query, within scope."""
     where, params = report.scope_clause(account, repo, all_scopes)
-    where = where.replace("account", "r.account").replace("repo IN", "r.repo IN")
+    hits, values = _text_hits(query, where, params)
     kind_sql = "AND r.kind = ?" if kind else ""
-    sql = f"""SELECT r.id, r.kind, r.type, r.name, r.repo, r.status, bm25(records_fts) AS score
-              FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
-              WHERE records_fts MATCH ? AND {where} {kind_sql}
-              ORDER BY score LIMIT ?"""
-    args = [_fts_query(query), *params, *([kind] if kind else []), limit]
+    sql = f"""SELECT r.id, r.kind, r.type, r.name, r.repo, r.status, hits.score
+              FROM ({hits}) hits JOIN records r ON r.id = hits.problem
+              WHERE {where} {kind_sql}
+              ORDER BY hits.score, r.id LIMIT ?"""
+    args = [*values, *params, *([kind] if kind else []), limit]
     return con.execute(sql, args).fetchall()
 
 
@@ -92,11 +108,9 @@ def _hits(files: list[str], query: str, eligible: str, params: list) -> tuple[st
             GROUP BY problem""")
         values.extend([json.dumps([p.rstrip("/") for p in files]), *params])
     if query:
-        sources.append("""
-            SELECT r.id, 0, bm25(records_fts)
-            FROM records_fts JOIN records r ON r.rowid = records_fts.rowid
-            WHERE records_fts MATCH ?""")
-        values.append(_fts_query(query))
+        hits, args = _text_hits(query, eligible, params)
+        sources.append(f"SELECT problem, 0, score FROM ({hits})")
+        values.extend(args)
     if not sources:
         sources.append("SELECT id, 0, 0 FROM records")
     return " UNION ALL ".join(sources), values
@@ -131,7 +145,7 @@ def brief(con: sqlite3.Connection, account: str, repo: str, *, files: list[str],
     eligible = f"{where} AND {FAILED}" if failed_only else where
     sources, values = _hits(files, query, eligible, params)
     sql = f"""
-        WITH hits(problem, overlap, score) AS MATERIALIZED ({sources})
+        WITH hits(problem, overlap, score) AS ({sources})
         SELECT r.id, r.name FROM hits JOIN records r ON r.id = hits.problem
         WHERE r.kind = 'problem' AND r.status != 'merged' AND {where}
           AND EXISTS (SELECT 1 FROM attempts WHERE problem = r.id AND {eligible})

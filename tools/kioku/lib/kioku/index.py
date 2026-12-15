@@ -1,8 +1,8 @@
 """Gitignored SQLite index with FTS5 search, kept in step with the event log.
 
 kioku.db holds two groups of tables. The public tables (records, attempts,
-attempt_files, aliases, anomalies, records_fts) are what the CLI reads. The st_* tables hold
-the fold state, one row per record, plus the read position of each segment.
+attempt_files, aliases, anomalies, records_fts, attempts_fts) serve the CLI.
+The st_* tables hold the fold state and the read position of each segment.
 kioku.db-lock is the flock that one index writer holds at a time.
 
 update() reads each segment once, from a short window before its saved offset
@@ -50,7 +50,9 @@ CREATE INDEX attempts_problem ON attempts (problem);
 CREATE TABLE aliases (alias TEXT PRIMARY KEY, target TEXT NOT NULL);
 CREATE TABLE anomalies (seq INTEGER PRIMARY KEY, text TEXT NOT NULL);
 CREATE VIRTUAL TABLE records_fts USING fts5(
-  name, description, body, attempts, tokenize='porter unicode61');
+  name, description, body, tokenize='porter unicode61');
+CREATE VIRTUAL TABLE attempts_fts USING fts5(
+  what, assumption, missed, fixed, tokenize='porter unicode61');
 CREATE TABLE st_facts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE st_problems (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE st_attempts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
@@ -67,7 +69,10 @@ RECORD_SQL = """INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
   name=excluded.name, description=excluded.description, body=excluded.body,
   account=excluded.account, repo=excluded.repo, status=excluded.status,
   created=excluded.created, updated=excluded.updated, extra=excluded.extra"""
-ATTEMPT_SQL = "INSERT OR REPLACE INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+# An observation updates the same row that the attempt search index references.
+ATTEMPT_SQL = """INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET problem=excluded.problem, observation=excluded.observation
+  RETURNING rowid"""
 
 
 class Busy(Exception):
@@ -213,43 +218,39 @@ def _attempt_row(state: fold.State, a: dict) -> tuple:
             a["account"], a["repo"], a["created"], observation, a["axis"], a["assumption"])
 
 
-def _attempt_text(con: sqlite3.Connection, problem: str) -> str:
-    rows = con.execute("""
-        SELECT what, assumption, observation FROM attempts
-        WHERE problem = ? ORDER BY id""", (problem,))
-    parts = []
-    for what, assumption, raw in rows:
-        parts.extend((what, assumption))
-        if raw:
-            outcome = json.loads(raw)
-            parts.extend(outcome["missed"])
-            parts.extend(outcome["fixed"])
-    return "\n".join(filter(None, parts))
+def _write_attempt(con: sqlite3.Connection, state: fold.State, a: dict) -> None:
+    rowid = con.execute(ATTEMPT_SQL, _attempt_row(state, a)).fetchone()[0]
+    # Observations never change the files. Repeated paths need only one row.
+    con.executemany("INSERT OR IGNORE INTO attempt_files VALUES (?, ?)",
+                    ((a["id"], path) for path in a["files"]))
+    outcome = a["observation"] or {}
+    missed = "\n".join(outcome.get("missed", []))
+    fixed = "\n".join(outcome.get("fixed", []))
+    con.execute("DELETE FROM attempts_fts WHERE rowid = ?", (rowid,))
+    con.execute("INSERT INTO attempts_fts (rowid, what, assumption, missed, fixed) "
+                "VALUES (?,?,?,?,?)", (rowid, a["what"], a["assumption"], missed, fixed))
 
 
 def _write_dirty(con: sqlite3.Connection, state: fold.State) -> None:
-    """Write every record the fold marked dirty. Attempts first, for the FTS text."""
-    dirty = sorted(state.dirty)
-    attempts = [state.attempts[i] for k, i in dirty if k == "attempt"]
-    con.executemany(ATTEMPT_SQL, (_attempt_row(state, a) for a in attempts))
-    # Observations never change the files. Repeated paths need only one row.
-    con.executemany("INSERT OR IGNORE INTO attempt_files VALUES (?, ?)",
-                    ((a["id"], path) for a in attempts for path in a["files"]))
-    for kind, ident in dirty:
+    """Keep each search row in the same scope as the text it indexes."""
+    for kind, ident in sorted(state.dirty):
+        if kind == "attempt":
+            _write_attempt(con, state, state.attempts[ident])
+            continue
         if kind == "fact":
             f = state.facts[ident]
-            row, fts = _fact_row(f), (f["name"], f["description"], f["body"], "")
+            row, fts = _fact_row(f), (f["name"], f["description"], f["body"])
         elif kind == "problem":
             p = state.problems[ident]
             row = _problem_row(p)
-            fts = (p["name"], p["slug"], p["notes"], _attempt_text(con, ident))
+            fts = (p["name"], p["slug"], p["notes"])
         else:
             continue
         con.execute(RECORD_SQL, row)
         rowid = con.execute("SELECT rowid FROM records WHERE id = ?", (ident,)).fetchone()[0]
         con.execute("DELETE FROM records_fts WHERE rowid = ?", (rowid,))
-        con.execute("INSERT INTO records_fts (rowid, name, description, body, attempts) "
-                    "VALUES (?,?,?,?,?)", (rowid, *fts))
+        con.execute("INSERT INTO records_fts (rowid, name, description, body) "
+                    "VALUES (?,?,?,?)", (rowid, *fts))
     state.dirty = set()
 
 
@@ -376,7 +377,9 @@ def _open_saved(root: Path, *, timeout: float = 5.0) -> sqlite3.Connection | Non
         return None
     con = sqlite3.connect(db_path(root), timeout=timeout)
     try:
-        row = con.execute("SELECT value FROM meta WHERE key='version'").fetchone()
+        # Early version 4 indexes still shared one search row across scopes.
+        row = con.execute("""SELECT value FROM meta WHERE key='version'
+            AND EXISTS (SELECT 1 FROM sqlite_master WHERE name='attempts_fts')""").fetchone()
     except sqlite3.Error:
         con.close()
         # A busy database must never trigger a replacement during a brief.

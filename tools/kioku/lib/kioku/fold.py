@@ -167,7 +167,7 @@ def _attempt_add(state: State, e: dict) -> str | None:
         **{k: e.get(k, "") for k in keys}, **_scope(e),
         "created": e["ts"], "observation": None,
     }
-    state.dirty.update({("attempt", e["id"]), ("problem", problem["id"])})
+    state.dirty.add(("attempt", e["id"]))
     return None
 
 
@@ -189,7 +189,6 @@ def _attempt_observe(state: State, e: dict) -> str | None:
     observation = {**{k: e[k] for k in keys}, "ts": e["ts"], "eid": e["eid"]}
     state.attempts[e["attempt"]] = {**attempt, "observation": observation}
     state.dirty.add(("attempt", e["attempt"]))
-    state.dirty.add(("problem", state.resolve(attempt["problem"])))
     return None
 
 

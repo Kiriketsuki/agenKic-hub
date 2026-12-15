@@ -121,7 +121,9 @@ kioku predict "$problem" --what "Serialize writes" --files src/worker.py \
 
 `predict` accepts an optional Circle axis (`A` through `F` or empty) and an optional
 assumption. The index stores each distinct attempt and path pair in `attempt_files`.
-Problem search covers the attempt text, assumptions and the judge's missed and fixed checks.
+Separate FTS5 tables hold record text and attempt text. Both `search` and `brief`
+check each attempt's scope before they rank its text, assumption and judged outcomes.
+A shared problem can match its own name or notes even when its attempts span repos.
 
 `brief` accepts any combination of the flags above. It searches the current account
 and repo, including global records. File matches use exact paths or directory prefixes.

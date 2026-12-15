@@ -66,6 +66,20 @@ def test_v3_rebuild_replays_legacy_segments(root: Path) -> None:
     assert index.update(root) == "fresh"
 
 
+def test_first_open_replaces_shared_search_index(root: Path) -> None:
+    p = problem()
+    store.append([p, dict(attempt(p["id"]), assumption="singleton")], root)
+    with closing(index.open_index(root)) as con:
+        con.executescript("""
+            DROP TABLE attempts_fts;
+            DROP TABLE records_fts;
+            CREATE VIRTUAL TABLE records_fts USING fts5(name, description, body, attempts);
+        """)
+    with closing(index.open_index(root)) as con:
+        assert cli.search(con, "singleton", "personal", "demo")[0]["id"] == p["id"]
+        assert not con.execute("SELECT * FROM anomalies").fetchall()
+
+
 def test_circle_schema() -> None:
     a = attempt(problem()["id"])
     for axis in [*"ABCDEF", ""]:
@@ -135,8 +149,13 @@ def test_incremental_observation_refreshes_canonical_problem(root: Path) -> None
     a = dict(attempt(old["id"]), files=["a", "b", "a"], assumption="singleton", axis="F")
     store.append([a], root)
     assert index.update(root) == "incremental"
+    with closing(index.connect(root)) as con:
+        original = con.execute("SELECT rowid FROM attempts").fetchone()[0]
     store.append([observe(a)], root)
     assert index.update(root) == "incremental"
+
+    with closing(index.connect(root)) as con:
+        assert con.execute("SELECT rowid FROM attempts").fetchone()[0] == original
 
     def snapshot() -> tuple:
         with closing(index.connect(root)) as con:
@@ -146,13 +165,65 @@ def test_incremental_observation_refreshes_canonical_problem(root: Path) -> None
                 "a",
                 "b",
             ]
-            return index.content_hash(con), list(
-                con.execute("SELECT attempts FROM records_fts ORDER BY attempts")
-            )
+            assert con.execute("SELECT count(*) FROM attempts_fts").fetchone()[0] == 1
+            rows = con.execute("""
+                SELECT a.id, f.what, f.assumption, f.missed, f.fixed
+                FROM attempts a JOIN attempts_fts f ON f.rowid = a.rowid""")
+            return index.content_hash(con), list(rows)
 
     before = snapshot()
     assert index.rebuild(root)["anomalies"] == []
     assert snapshot() == before
+
+
+@pytest.mark.parametrize("term", ["alternatequeue", "otherflag", "restart"])
+def test_only_eligible_attempt_text_matches_shared_problem(
+    root: Path, capsys: pytest.CaptureFixture, term: str
+) -> None:
+    p = dict(problem("contention"), repo="*")
+    failed = dict(attempt(p["id"]), assumption="blocking")
+    elsewhere = dict(attempt(p["id"]), repo="elsewhere", assumption="alternatequeue")
+    company = dict(attempt(p["id"]), account="company", assumption="otherflag")
+    success = attempt(p["id"])
+    store.append(
+        [
+            p,
+            failed,
+            observe(failed),
+            elsewhere,
+            company,
+            success,
+            observe(success, fixed=["restart"], missed=[], passed=2),
+        ],
+        root,
+    )
+
+    if term == "restart":
+        assert p["id"] in brief(capsys, "--query", term)
+        assert not brief(capsys, "--query", term, "--failed-only")
+    else:
+        assert not brief(capsys, "--query", term)
+        assert run("search", term) == 0
+        assert p["id"] not in capsys.readouterr().out
+        for args in [("search", term), ("brief", "--query", term)]:
+            assert run("--all-scopes", *args) == 0
+            assert p["id"] in capsys.readouterr().out
+
+    out = brief(capsys, "--query", "contention", "--failed-only")
+    assert p["id"] in out and "blocking" in out and "restart" not in out
+
+
+def test_repeated_text_matches_count_as_one_signal(
+    root: Path, capsys: pytest.CaptureFixture
+) -> None:
+    both, text = problem("timeout"), problem("timeout")
+    a = dict(attempt(both["id"]), files=["target.py"])
+    events = [both, a, text] + [dict(attempt(text["id"]), what="timeout") for _ in range(4)]
+    store.append(events, root)
+    out = brief(capsys, "--files", "target.py", "--query", "timeout")
+    assert both["id"] in out.splitlines()[0] and out.count(text["id"]) == 1
+    assert run("search", "timeout") == 0
+    assert capsys.readouterr().out.count(text["id"]) == 1
 
 
 def test_files_text_scope_and_ranking(root: Path, capsys: pytest.CaptureFixture) -> None:
@@ -264,6 +335,27 @@ def test_fail_open(root: Path, reason: str) -> None:
         result = process(root)
     assert not result.stdout and len(result.stderr.splitlines()) == 1
     assert "kioku" in result.stderr and "Traceback" not in result.stderr
+
+
+def test_directory_read_error_does_not_replace_index(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    store.append([problem()], root)
+    index.update(root)
+    original = index.db_path(root).read_bytes()
+    scandir = os.scandir
+
+    def deny(path: Path) -> object:
+        if path == root:
+            raise PermissionError
+        return scandir(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "scandir", deny)
+        assert run("brief") == 0
+    captured = capsys.readouterr()
+    assert not captured.out and len(captured.err.splitlines()) == 1
+    assert index.db_path(root).read_bytes() == original
 
 
 def test_brief_benchmark(root: Path) -> None:
