@@ -37,7 +37,7 @@ When you use Claude Code alongside Codex CLI, Antigravity (`agy`), or Grok Build
 - Keep one canonical `AGENTS.md` (or `CLAUDE.md`) and import or reference it from sibling harness instruction files.
 - Grok Build loads `AGENTS.md`, `AGENT.md`, and `CLAUDE.md` automatically, while Codex prioritizes `AGENTS.md` and Antigravity loads `GEMINI.md` and `AGENTS.md`.
 - Keep Antigravity rule files compact (`24,000` bytes max per file, `20,000` tokens across always-on rules) by moving situational instructions into on-demand skills.
-- Use `tools/sim/` (`KIMemory`) and the [sim](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/sim/SKILL.md) skill for cross-harness facts and root-cause problem records instead of bloating repo instruction files.
+- Use `tools/kioku/` and the [kioku](https://github.com/Kiriketsuki/agenKic-hub/blob/main/skills/core/kioku/SKILL.md) skill for cross-harness facts and root-cause problem records instead of bloating repo instruction files.
 
 ## What belongs in a repo CLAUDE.md
 

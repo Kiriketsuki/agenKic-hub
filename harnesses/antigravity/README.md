@@ -6,7 +6,7 @@ Config root: `~/.gemini/config/` (global). agy reads lifecycle hooks from
 | File | Purpose |
 |:---|:---|
 | `hooks/agy-hook-adapter.py` | Runs a plain-text hook script and wraps its stdout as `injectSteps` |
-| `hooks.example.json` | Global `hooks.json` that adds the KIMemory index at session start |
+| `hooks.example.json` | Global `hooks.json` that adds the kioku index at session start |
 
 Install:
 
