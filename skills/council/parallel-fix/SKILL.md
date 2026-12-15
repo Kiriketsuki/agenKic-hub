@@ -13,9 +13,10 @@ council-result.json identifies one, this skill spawns 3 agents in isolated git w
 agent takes a different fix strategy, implements it, and runs the test suite. The
 orchestrator compares results and presents the winning approach.
 
-For Circle tasks, follow the [coordinator playbook](../../ops/circle-rule/reference/search-tree.md)
+For Circle tasks, read `reference/search-tree.md` in the `circle-rule` skill
 for probe budgets, ranking and triple failure. Narrow a passing multi-hunk patch with
-`tools/circle/bisect-hunks.py`.
+`circle-bisect` on PATH. If unavailable, run `python3 <hub>/tools/circle/bisect-hunks.py`.
+Replace `<hub>` with the absolute path to the hub checkout.
 
 ## Triggers
 

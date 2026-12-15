@@ -3,7 +3,7 @@
 kioku.db holds two groups of tables. The public tables (records, attempts,
 attempt_files, aliases, anomalies, records_fts, attempts_fts) serve the CLI.
 The st_* tables hold the fold state and the read position of each segment.
-kioku.db-lock is the flock that one index writer holds at a time.
+kioku.db-lock is the lock that one index writer holds at a time.
 
 update() reads each segment once, from a short window before its saved offset
 to the end. The window must match its saved hash and the file must be the same
@@ -15,7 +15,6 @@ only the touched rows, in one transaction. So the incremental result equals a
 full fold for every arrival order.
 """
 
-import fcntl
 import hashlib
 import json
 import os
@@ -24,6 +23,7 @@ import time
 from pathlib import Path
 
 from . import fold, store
+from .lock import lock_fd, unlock_fd
 
 DB_NAME = "kioku.db"
 LOCK_NAME = "kioku.db-lock"
@@ -401,17 +401,22 @@ class _IndexLock:
         deadline = None if self.wait is None else time.monotonic() + self.wait
         while True:
             try:
-                fcntl.flock(self.fd, fcntl.LOCK_EX | (0 if deadline is None else fcntl.LOCK_NB))
+                lock_fd(self.fd, exclusive=True, blocking=deadline is None)
                 return self
             except BlockingIOError:
                 if deadline is None or time.monotonic() >= deadline:
                     os.close(self.fd)
                     raise Busy() from None
                 time.sleep(0.05)
+            except OSError:
+                os.close(self.fd)
+                raise
 
     def __exit__(self, *_):
-        fcntl.flock(self.fd, fcntl.LOCK_UN)
-        os.close(self.fd)
+        try:
+            unlock_fd(self.fd)
+        finally:
+            os.close(self.fd)
 
 
 def update(root: Path | None = None, force_full: bool = False,
@@ -428,10 +433,14 @@ def update(root: Path | None = None, force_full: bool = False,
         timeout = 0.0 if lock_wait == 0 else 5.0
         con = None if force_full else _open_saved(root, timeout=timeout)
         try:
-            return _update_locked(root, con, budget_bytes)
+            mode = _update_locked(root, con, budget_bytes)
         finally:
             if con is not None:
                 con.close()
+        # Windows cannot replace the database while this handle is open.
+        if mode == "full":
+            _full(root)
+        return mode
 
 
 def _update_locked(root: Path, con, budget_bytes) -> str:
@@ -452,7 +461,6 @@ def _update_locked(root: Path, con, budget_bytes) -> str:
                 return "stale"
     elif over:
         return "missing"
-    _full(root)
     return "full"
 
 
@@ -508,6 +516,9 @@ def open_brief(root: Path) -> sqlite3.Connection:
     with os.scandir(root):
         pass
     with (root / store.LOCK_NAME).open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        update(root, lock_wait=0)
+        lock_fd(lock.fileno(), exclusive=False, blocking=False)
+        try:
+            update(root, lock_wait=0)
+        finally:
+            unlock_fd(lock.fileno())
     return connect(root, timeout=0)

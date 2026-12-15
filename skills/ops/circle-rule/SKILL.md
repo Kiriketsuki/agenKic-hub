@@ -7,7 +7,7 @@ description: >-
 ---
 
 ```text
-CIRCLE RULE (6 spokes total, including Spoke 0). Read skills/ops/circle-rule/reference/search-tree.md.
+CIRCLE RULE (6 spokes total, including Spoke 0). Read reference/search-tree.md in the circle-rule skill.
 Before each spoke, run kioku brief. Record the premise and expected checks with kioku predict.
 Start routine work on Spoke 0 alone. Allow at most 3 rounds.
 ROUND = one reviewer verdict plus one fix push. Track finding IDs across verdicts.

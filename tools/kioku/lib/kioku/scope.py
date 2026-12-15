@@ -23,7 +23,7 @@ def _account_map() -> dict:
     """
     from .store import store_dir
     try:
-        data = json.loads((store_dir() / "config" / "accounts.json").read_text())
+        data = json.loads((store_dir() / "config" / "accounts.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -33,9 +33,9 @@ def account_from_path(path: str) -> str | None:
     """Return the account whose config_dirs rule matches path, or None."""
     if not isinstance(path, str) or not path:
         return None
-    posix = path.replace("\\", "/")
+    posix = os.path.normcase(path).replace("\\", "/")
     try:
-        resolved = str(Path(path).expanduser().resolve())
+        resolved = os.path.normcase(Path(path).expanduser().resolve())
     except (OSError, ValueError):
         resolved = posix
     for name, rule in _account_map().items():
@@ -44,15 +44,15 @@ def account_from_path(path: str) -> str | None:
         for entry in rule.get("config_dirs", []):
             if not isinstance(entry, str) or not entry:
                 continue
-            dir_name = Path(entry).name
+            dir_name = os.path.normcase(Path(entry).name)
             if dir_name and (
                 f"/{dir_name}/" in posix
                 or posix.rstrip("/").endswith(f"/{dir_name}")
             ):
                 return name
-            if "/" in entry or entry.startswith("~"):
+            if "/" in entry or os.sep in entry or entry.startswith("~"):
                 try:
-                    prefix = str(Path(entry).expanduser().resolve())
+                    prefix = os.path.normcase(Path(entry).expanduser().resolve())
                 except (OSError, ValueError):
                     continue
                 if resolved == prefix or resolved.startswith(prefix + os.sep):
@@ -75,7 +75,8 @@ def account(cwd: str | None = None) -> str:
         if not valid_account(name) or not isinstance(rule, dict):
             continue
         if config_dir and any(
-            isinstance(d, str) and d and Path(config_dir).name == Path(d).name
+            isinstance(d, str) and d
+            and os.path.normcase(Path(config_dir).name) == os.path.normcase(Path(d).name)
             for d in rule.get("config_dirs", [])
         ):
             return name
@@ -83,8 +84,9 @@ def account(cwd: str | None = None) -> str:
             if not isinstance(prefix, str) or not prefix:
                 continue
             expanded = Path(prefix).expanduser()
-            roots = {str(expanded), str(expanded.resolve())}
-            if any(p == root or p.startswith(root + os.sep) for root in roots for p in paths):
+            roots = {os.path.normcase(expanded), os.path.normcase(expanded.resolve())}
+            if any(p == root or p.startswith(root.rstrip(os.sep) + os.sep)
+                   for root in roots for p in paths):
                 return name
     return "personal"
 
@@ -92,12 +94,12 @@ def account(cwd: str | None = None) -> str:
 def _candidate_paths(cwd: str | None) -> list[str]:
     """Return cwd and, for a linked worktree, the main checkout path."""
     here = Path(cwd or os.getcwd()).resolve()
-    out = [str(here)]
+    out = [os.path.normcase(here)]
     common = git(here, "rev-parse", "--path-format=absolute", "--git-common-dir")
     if common:
         main = Path(common)
         main = main.parent if main.name == ".git" else main
-        out.append(str(main.resolve()))
+        out.append(os.path.normcase(main.resolve()))
     return out
 
 

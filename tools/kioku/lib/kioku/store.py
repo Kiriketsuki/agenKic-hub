@@ -6,11 +6,10 @@ rewrites a segment, because a rename in one clone and an append in the other
 would defeat the union merge. When the newest segment reaches the size limit,
 the writer starts the next segment.
 
-Every write takes an exclusive flock on a gitignored lock file, validates each
+Every write takes an exclusive lock on a gitignored lock file, validates each
 event against its schema, and appends all lines with one write call.
 """
 
-import fcntl
 import json
 import os
 import re
@@ -22,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import schema
+from .lock import lock_fd, unlock_fd
 
 ROTATE_BYTES = int(
     os.environ.get("KIOKU_ROTATE_BYTES")
@@ -110,10 +110,12 @@ def locked(root: Path | None = None):
     root.mkdir(parents=True, exist_ok=True)
     fd = os.open(root / LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o644)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield root
+        lock_fd(fd, exclusive=True, blocking=True)
+        try:
+            yield root
+        finally:
+            unlock_fd(fd)
     finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
 
 
@@ -128,7 +130,8 @@ def append(events: list[dict], root: Path | None = None) -> Path:
     data = b"".join(encode(e) for e in events)
     with locked(root) as base:
         target = _target_segment(base)
-        fd = os.open(target, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0)
+        fd = os.open(target, flags, 0o644)
         try:
             if _missing_newline(target):
                 # A torn last line must not join the next record.

@@ -51,7 +51,7 @@ for f in "$tmp"/*.txt; do
   fi
   grep -q 'CIRCLE RULE' "$f" || bad "$name lacks the Circle rule"
   grep -Fq 'The parent settles the dead child' "$f" || bad "$name lacks the parent settlement rule"
-  grep -Fq 'skills/ops/circle-rule/reference/search-tree.md' "$f" || bad "$name lacks the Circle playbook"
+  grep -Fq 'Read reference/search-tree.md in the circle-rule skill.' "$f" || bad "$name lacks the Circle playbook"
   check_status "$f" "$name"
   check_small_roles "$f" "$name"
   if [[ "$name" == owner-oneshot.txt ]]; then

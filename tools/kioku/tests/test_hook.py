@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -33,16 +34,21 @@ def test_scope_filter(root):
     assert "mine" in text and "other repo" not in text and "work account" not in text
 
 
-def test_hook_script_fails_open_and_prints_marker(root, tmp_path):
+@pytest.mark.parametrize("command", [
+    [sys.executable, str(HOOK.with_suffix(".py"))],
+    pytest.param(["bash", str(HOOK)], marks=pytest.mark.skipif(
+        os.name == "nt", reason="POSIX shell entry point")),
+])
+def test_hook_script_fails_open_and_prints_marker(root, tmp_path, command):
     store.append([problem("hook visible problem")], root)
     env = {**os.environ, "KIOKU_REPO": "demo"}
     payload = json.dumps({"cwd": str(tmp_path), "hook_event_name": "SessionStart"})
-    done = subprocess.run(["bash", str(HOOK)], input=payload, text=True,
+    done = subprocess.run(command, input=payload, text=True,
                           capture_output=True, env=env, timeout=30)
     assert done.returncode == 0
     assert report.MARKER in done.stdout and "hook visible problem" in done.stdout
-    broken_env = {**env, "KIOKU_DIR": "/proc/not-a-store"}
-    done = subprocess.run(["bash", str(HOOK)], input="not json", text=True,
+    broken_env = {**env, "KIOKU_DIR": str(tmp_path / "missing")}
+    done = subprocess.run(command, input="not json", text=True,
                           capture_output=True, env=broken_env, timeout=30)
     assert done.returncode == 0
 
@@ -93,18 +99,19 @@ def test_account_from_path_and_migrate_dirs(root, tmp_path):
         mem.mkdir(parents=True)
         (mem / "note.md").write_text("---\nname: note\ndescription: d\ntype: project\n---\nbody\n")
     migrate_bin = Path(__file__).resolve().parents[1] / "bin" / "kioku-migrate"
-    done = subprocess.run(["python3", str(migrate_bin), "--home", str(home)],
+    done = subprocess.run([sys.executable, str(migrate_bin), "--home", str(home)],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0
     assert "RESULT: PASS" in done.stdout and "2/2 pass" in done.stdout
 
 
 @needs_agy
+@pytest.mark.skipif(os.name == "nt", reason="adapter executes the Bash hook")
 def test_agy_adapter_wraps_hook_output(root):
     store.append([problem("agy visible problem")], root)
     payload = (FIXTURES / "agy-session-start.json").read_text()
     env = {**os.environ, "KIOKU_REPO": "demo"}
-    done = subprocess.run(["python3", str(AGY_ADAPTER), "SessionStart", str(HOOK)],
+    done = subprocess.run([sys.executable, str(AGY_ADAPTER), "SessionStart", str(HOOK)],
                           input=payload, text=True, capture_output=True, env=env, timeout=30)
     assert done.returncode == 0
     message = json.loads(done.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"]
@@ -113,7 +120,7 @@ def test_agy_adapter_wraps_hook_output(root):
 
 @needs_agy
 def test_agy_adapter_fails_open_on_missing_target():
-    done = subprocess.run(["python3", str(AGY_ADAPTER), "SessionStart", "/no/such/hook"],
+    done = subprocess.run([sys.executable, str(AGY_ADAPTER), "SessionStart", "/no/such/hook"],
                           input="{}", text=True, capture_output=True, timeout=30)
     assert done.returncode == 0 and json.loads(done.stdout) == {}
 
@@ -156,3 +163,42 @@ def test_oldest_pending_age_in_header(root):
     con = index.open_index(root)
     head = report.build(con, "personal", "demo", root, None).splitlines()[0]
     assert "2 pending attempts (oldest " in head and "d)" in head
+
+
+def test_python_hook_capture_and_idle_pipe(root: Path) -> None:
+    capture = root / "capture"
+    capture.mkdir()
+    env = {**os.environ, "KIOKU_HOOK_CAPTURE_DIR": str(capture), "KIOKU_HOOK_HARNESS": "test"}
+    command = [sys.executable, str(HOOK.with_suffix(".py"))]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, env=env) as proc:
+        assert proc.wait(timeout=10) == 0
+    assert not list(capture.iterdir())
+    (capture / "enabled").touch()
+    subprocess.run(command, input=b'{"cwd":"."}', env=env, check=True, timeout=10)
+    saved, = capture.glob("test-*.json")
+    assert saved.read_bytes() == b'{"cwd":"."}'
+
+
+def test_account_path_case(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("KIOKU_ACCOUNT", "SIM_ACCOUNT", "CLAUDE_CONFIG_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    (root / "config").mkdir()
+    (root / "config/accounts.json").write_text(json.dumps({
+        "work": {"paths": [str(root / "Work")], "config_dirs": [".Claude-Work"]}
+    }))
+    assert scope.account(str(root / "work/project")) == ("work" if os.name == "nt" else "personal")
+    assert scope.account_from_path("C:/user/.claude-work/msg") == ("work" if os.name == "nt" else None)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows command launchers")
+def test_windows_launchers(root: Path) -> None:
+    tools = HOOK.parents[2]
+    env = {**os.environ, "PATH": os.pathsep.join(
+        [str(HOOK.parent), str(tools / "circle"), os.environ["PATH"]]
+    )}
+    for name in ("kioku", "kioku-migrate", "kioku-recall", "circle-bisect", "kioku-hook"):
+        args = [name] if name == "kioku-hook" else [name, "--help"]
+        result = subprocess.run(["cmd.exe", "/d", "/c", *args], cwd=root, env=env,
+                                input="{}", text=True, capture_output=True, timeout=20)
+        assert result.returncode == 0, result.stderr
+        assert (report.MARKER if name == "kioku-hook" else "usage:") in result.stdout

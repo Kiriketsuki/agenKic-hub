@@ -91,10 +91,13 @@ Use the same trusted verification command as the probes. Choose a fresh output
 path because `--out` overwrites any existing file.
 
 ```sh
-python3 tools/circle/bisect-hunks.py --base "$base" --candidate "$candidate" \
+circle-bisect --base "$base" --candidate "$candidate" \
   --cmd 'python3 -m pytest -q tests/test_cache.py' \
   --runs 2 --timeout 120 --out fix.patch
 ```
+
+If `circle-bisect` is absent from PATH, use `python3 <hub>/tools/circle/bisect-hunks.py` with the same arguments.
+Replace `<hub>` with the absolute path to the hub checkout.
 
 The tool runs each check in a clean, detached worktree. In this example,
 both base runs must fail and both candidate runs must pass. Each run has

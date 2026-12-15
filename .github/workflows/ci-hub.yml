@@ -78,16 +78,20 @@ jobs:
           Invoke-Pester -Configuration $c
 
   kioku-tests:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run the kioku tests
+      - name: Run the Circle and kioku tests
         run: |
           pip install pytest jsonschema
-          python -m pytest -q tools/kioku/tests
+          python -m pytest -q tools/circle/tests tools/kioku/tests
       - name: Run the kioku concurrency stress test
         run: python tools/kioku/tests/stress_concurrency.py 8 500 20
 
@@ -265,4 +269,4 @@ jobs:
       - name: Run the skill and tool tests
         run: |
           pip install pytest
-          python -m pytest -q skills/core/critique-loop/scripts/test_evaluate.py skills/writing/cover-letter/tests skills/writing/kiconmaker/scripts/tests tools/stream-launcher/tests tools/circle/tests
+          python -m pytest -q skills/core/critique-loop/scripts/test_evaluate.py skills/writing/cover-letter/tests skills/writing/kiconmaker/scripts/tests tools/stream-launcher/tests
