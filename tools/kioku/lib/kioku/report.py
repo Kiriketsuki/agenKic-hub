@@ -84,8 +84,10 @@ def build(con, account: str, repo: str, store_root: Path, hub_root: Path | None,
     head = [
         f"{MARKER} {scope_label}: {len(problems)} open problems, "
         f"{len(waiting)} pending attempts (oldest {oldest}).",
-        "Before a skill, hook or rule edit: `kioku cite <id>` or `kioku cite --new`, then "
-        "`kioku predict`. On a failure: `kioku search <words>`. Detail: `kioku show <id>`.",
+        "Before skill, hook or rule edits and Circle spokes, run "
+        "`kioku predict <id-or-slug> --what ...`. A new slug opens a problem automatically. "
+        "You can also use `kioku predict --new NAME --what ...`. "
+        "On a failure: `kioku search <words>`. Detail: `kioku show <id>`.",
     ]
     if stale:
         head.append("WARNING kioku: index stale. New events are not shown yet. "
