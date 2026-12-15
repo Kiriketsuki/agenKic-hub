@@ -19,13 +19,13 @@ Read tried axes, refuted assumptions, missed checks and verified fixes.
 Add `--failed-only` to isolate dead ends. If the store is unavailable,
 continue with the postmortems. An empty digest proves nothing.
 
-Cite the matching problem with `kioku cite "$problem_id"`. If none fits,
-use `kioku cite --new "Cache writes time out under contention"` and keep
-the returned ID. Each author records a prediction before edits and saves
-the attempt ID for the judge. For example, a probe on axis B might run
+Before edits, record a prediction and save the attempt ID for the judge.
+Use a problem ID or a slug. Kioku reuses an open match in the same account
+and repository or opens a problem for a new slug. To start without a slug,
+replace `cache-timeout` with `--new "Cache writes time out under contention"`.
 
 ```sh
-kioku predict "$problem_id" --files src/cache.py,tests/test_cache.py \
+kioku predict cache-timeout --files src/cache.py,tests/test_cache.py \
   --axis B --assumption "Nested writes hold the lock" \
   --what "Move the write outside the lock" --predicted timeout,integrity
 ```

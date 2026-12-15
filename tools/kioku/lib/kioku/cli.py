@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sqlite3
 import sys
 from contextlib import closing
@@ -28,6 +29,21 @@ def _row(con, ident: str):
     target = con.execute("SELECT target FROM aliases WHERE alias = ?", (ident,)).fetchone()
     ident = target[0] if target else ident
     return con.execute("SELECT * FROM records WHERE id = ?", (ident,)).fetchone()
+
+
+def _looks_like_record_id(ident: str) -> bool:
+    return re.fullmatch(r"[a-z0-9][a-z0-9-]*\.[AEFP]-[0-9a-z]+", ident, re.I | re.ASCII) is not None
+
+
+def _find_open_problem_by_slug(con: sqlite3.Connection, account: str, repo: str,
+                               slug: str) -> sqlite3.Row | None:
+    return con.execute("""
+        SELECT * FROM records
+        WHERE kind = 'problem' AND status = 'open' AND account = ? AND repo = ?
+          AND (lower(trim(json_extract(extra, '$.slug'))) = lower(trim(?))
+               OR lower(trim(name)) = lower(trim(?)))
+        ORDER BY updated DESC, id ASC LIMIT 1
+    """, (account, repo, slug, slug)).fetchone()
 
 
 def _fail(text: str) -> int:
@@ -209,26 +225,53 @@ def cmd_cite(args, con) -> int:
         print(pid)
         return 0
     if not args.id:
-        return _fail("cite needs a problem ID or --new NAME")
+        return _fail("cite needs a problem ID, slug or --new NAME")
     row = _row(con, args.id)
+    if row is None and args.id.strip():
+        row = _find_open_problem_by_slug(con, args.account, args.repo, args.id.strip())
     if row is None or row["kind"] != "problem":
-        return _fail(f"no problem {args.id}")
+        return _fail(f'no problem {args.id}. Run kioku cite --new "<cause>".')
     _write(_event(args, "problem.cite", problem=row["id"], note=args.note or ""))
     print(f"{row['id']}  {row['name']}")
     return 0
 
 
 def cmd_predict(args, con) -> int:
-    row = _row(con, args.problem)
-    if row is None or row["kind"] != "problem":
-        return _fail(f"no problem {args.problem}")
+    ident = (args.problem or "").strip()
+    name = (args.new or "").strip()
+    if not (ident or name) or (args.new is not None and not name):
+        return _fail("predict needs a problem ID, slug or --new NAME")
+
+    row = _row(con, ident) if ident else None
+    if row is not None and args.new is not None:
+        return _fail("cannot combine an existing record ID with --new NAME")
+    if (row is not None and row["kind"] != "problem") or (row is None and _looks_like_record_id(ident)):
+        return _fail(f"no problem {ident}. Run kioku read to list IDs, or pass a slug or --new NAME.")
+    if row is None and ident:
+        row = _find_open_problem_by_slug(con, args.account, args.repo, ident)
+
+    events = []
+    if row is None:
+        pid = store.new_id("P")
+        opened = _event(args, "problem.open", id=pid, name=name or ident,
+                        domain=args.domain or args.repo, opened_round=store.now_ts()[:10])
+        if ident:
+            opened["slug"] = ident
+        events.append(opened)
+    else:
+        pid = row["id"]
+
     aid = store.new_id("A")
-    _write(_event(args, "attempt.add", id=aid, problem=row["id"],
-                  author=args.author or scope.agent(), round=args.round or store.now_ts()[:10],
-                  sample=args.sample or "", accepted=True, backfilled=False, what=args.what,
-                  axis=args.axis, assumption=args.assumption,
-                  files=_csv(args.files), predicted=_csv(args.predicted),
-                  domain=args.domain or args.repo))
+    events.append(_event(args, "attempt.add", id=aid, problem=pid,
+                         author=args.author or scope.agent(), round=args.round or store.now_ts()[:10],
+                         sample=args.sample or "", accepted=True, backfilled=False, what=args.what,
+                         axis=args.axis, assumption=args.assumption,
+                         files=_csv(args.files), predicted=_csv(args.predicted),
+                         domain=args.domain or args.repo))
+    _write(*events)
+    if row is None:
+        suffix = f" for {ident}" if ident else ""
+        print(f"kioku: opened {pid}{suffix}", file=sys.stderr)
     print(aid)
     return 0
 
@@ -337,7 +380,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--note")
     s.add_argument("--domain")
     s = sub.add_parser("predict", help="add a pending attempt to a problem")
-    s.add_argument("problem")
+    s.add_argument("problem", nargs="?", help="problem ID or slug. A new slug opens a problem")
+    s.add_argument("--new", metavar="NAME", help="name a new problem, optionally with a slug")
     s.add_argument("--what", required=True)
     s.add_argument("--files", default="")
     s.add_argument("--predicted", default="", help="comma list of checks expected to pass")

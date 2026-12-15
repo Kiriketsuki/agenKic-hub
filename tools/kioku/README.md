@@ -115,9 +115,17 @@ Other entry points:
 
 ```bash
 kioku brief --files src/worker.py,tests/ --query "timeout lock" --failed-only --limit 5
-kioku predict "$problem" --what "Serialize writes" --files src/worker.py \
+kioku predict write-lock --what "Serialize writes" --files src/worker.py \
   --predicted "test_timeout" --axis B --assumption "Two writers compete for the lock"
 ```
+
+Use a problem ID or a slug with `predict`. A slug matches an open problem by slug
+or name in the current account and repository. If none matches, Kioku opens a
+problem and saves the attempt in one batch. Use `kioku cite write-lock` to cite it.
+
+To open a problem without a slug, run `kioku predict --new "Writes time out" --what "Serialize writes"`.
+Kioku prints the attempt ID to stdout and reports a new problem ID on stderr.
+If a record ID fails, check `kioku read` for the problem ID.
 
 `predict` accepts an optional Circle axis (`A` through `F` or empty) and an optional
 assumption. The index stores each distinct attempt and path pair in `attempt_files`.

@@ -195,3 +195,84 @@ def test_lock_modes_and_binary_append(root):
         unlock_fd(writer.fileno())
     event = fact()
     assert store.append([event], root).read_bytes() == store.encode(event)
+
+
+def test_predict_registers_and_reuses_scoped_slug(root, capsys):
+    assert run("predict", "write-lock", "--what", "serialize") == 0
+    output = capsys.readouterr()
+    events, _ = store.read_events(root)
+    by_op = {event["op"]: event for event in events}
+    opened, added = by_op["problem.open"], by_op["attempt.add"]
+    pid = opened["id"]
+    assert opened["name"] == opened["slug"] == "write-lock"
+    assert added["problem"] == pid and ".A-" in added["id"]
+    assert output.out == f"{added['id']}\n"
+    assert output.err == f"kioku: opened {pid} for write-lock\n"
+
+    assert run("predict", " WRITE-LOCK ", "--what", "retry") == 0
+    assert not capsys.readouterr().err
+    assert run("--repo", "other", "predict", "write-lock", "--what", "wait") == 0
+    events, _ = store.read_events(root)
+    attempts = {e["what"]: e["problem"] for e in events if e["op"] == "attempt.add"}
+    assert attempts["retry"] == pid
+    assert attempts["wait"] != pid
+    result = index.rebuild(root)
+    assert result["broken"] == result["anomalies"] == []
+    assert (result["problems"], result["attempts"]) == (2, 3)
+
+
+def test_predict_new_batches_both_events(root, capsys, monkeypatch):
+    batches = []
+    append = store.append
+
+    def record(events):
+        batches.append(events)
+        append(events)
+
+    monkeypatch.setattr(store, "append", record)
+    assert run("predict", "--new", "Lock contention", "--what", "wait") == 0
+    [batch] = batches
+    opened, added = batch
+    assert [opened["op"], added["op"]] == ["problem.open", "attempt.add"]
+    assert opened["name"] == "Lock contention" and added["problem"] == opened["id"]
+    output = capsys.readouterr()
+    assert output.err == f"kioku: opened {opened['id']}\n"
+    assert output.out == f"{added['id']}\n"
+    assert run("predict", "lock contention", "--what", "retry") == 0
+    assert batches[1][0]["problem"] == opened["id"]
+
+
+def test_predict_rejects_invalid_targets_without_writes(root, capsys):
+    f, p = fact(), problem()
+    store.append([f, p], root)
+    for ident in ("host.P-typo", "Other-Host.a-123", f["id"]):
+        assert run("predict", ident, "--what", "wait") == 2
+        error = capsys.readouterr().err
+        assert all(word in error for word in ("kioku read", "slug", "--new"))
+    for args in ((), ("  ",), ("--new", " "), (p["id"], "--new", "duplicate")):
+        assert run("predict", *args, "--what", "wait") == 2
+    assert len(store.read_events(root)[0]) == 2
+
+
+def test_cite_resolves_slug_with_distinct_name(root, capsys):
+    assert run("predict", "lock", "--new", "Slow writes", "--what", "wait") == 0
+    capsys.readouterr()
+    assert run("cite", "LOCK") == 0
+    events, _ = store.read_events(root)
+    by_op = {event["op"]: event for event in events}
+    pid = by_op["problem.open"]["id"]
+    assert by_op["problem.cite"]["problem"] == pid
+    assert capsys.readouterr().out == f"{pid}  Slow writes\n"
+    assert run("cite", "missing") == 2
+    assert 'kioku cite --new "<cause>"' in capsys.readouterr().err
+
+
+def test_predict_skips_closed_and_foreign_matches(root):
+    closed = problem("timeout")
+    foreign = problem("timeout")
+    foreign["account"] = "client-a"
+    store.append([closed, foreign, ev("problem.close", problem=closed["id"], reason="fixed")], root)
+    assert run("predict", "timeout", "--what", "retry") == 0
+    events, _ = store.read_events(root)
+    [added] = [e for e in events if e["op"] == "attempt.add"]
+    assert added["problem"] not in (closed["id"], foreign["id"])
