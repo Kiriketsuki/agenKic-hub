@@ -46,8 +46,11 @@ def payload_cwd(data: dict) -> str:
 
 def _detach(code: str, *args: str, **env: str) -> None:
     if os.name == "nt":
-        options = {"creationflags": subprocess.DETACHED_PROCESS |
-                   subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+        # The helper gets a hidden console, and its git and ssh children inherit it.
+        # Do not add DETACHED_PROCESS. Windows then ignores CREATE_NO_WINDOW, the
+        # helper has no console, and each child opens a visible terminal window.
+        options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP |
+                   subprocess.CREATE_NO_WINDOW}
     else:
         options = {"start_new_session": True}
     try:

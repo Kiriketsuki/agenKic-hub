@@ -202,3 +202,21 @@ def test_windows_launchers(root: Path) -> None:
                                 input="{}", text=True, capture_output=True, timeout=20)
         assert result.returncode == 0, result.stderr
         assert (report.MARKER if name == "kioku-hook" else "usage:") in result.stdout
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows process creation flags")
+def test_detach_keeps_a_hidden_console_on_windows(monkeypatch):
+    """Windows ignores CREATE_NO_WINDOW when DETACHED_PROCESS is set.
+
+    A detached helper has no console, so each console child it starts, such
+    as git or ssh, gets a new console. The default terminal then shows that
+    console as a window. The helper must own a hidden console instead.
+    """
+    from kioku import hook
+    calls = []
+    monkeypatch.setattr(hook.subprocess, "Popen", lambda *a, **kw: calls.append(kw))
+    hook._detach("pass")
+    flags = calls[0]["creationflags"]
+    assert flags & subprocess.CREATE_NO_WINDOW
+    assert flags & subprocess.CREATE_NEW_PROCESS_GROUP
+    assert not flags & subprocess.DETACHED_PROCESS
