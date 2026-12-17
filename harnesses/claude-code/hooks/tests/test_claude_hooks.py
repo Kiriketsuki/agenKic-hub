@@ -683,3 +683,102 @@ def test_pre_push_auth_unknown_remote_and_missing_jq(tmp_path: Path) -> None:
     )
     assert res_no_jq.returncode == 2
     assert "jq is missing" in res_no_jq.stderr
+
+
+# --- stop-verify-gate.sh ---
+
+
+def test_stop_verify_gate_hardening_and_retry_cap(tmp_path: Path) -> None:
+    repo = init_git_repo(tmp_path / "repo")
+    claude_dir = repo / ".claude"
+    claude_dir.mkdir(parents=True)
+    verify = claude_dir / "verify.sh"
+    env = base_env()
+
+    # 1. Stdin is isolated (< /dev/null) so cat inside verify.sh cannot block, and empty fail gets fallback text.
+    verify.write_text("#!/usr/bin/env bash\ncat >/dev/null\nexit 1\n", encoding="utf-8")
+    verify.chmod(0o755)
+    res_empty = run_hook(
+        "stop-verify-gate.sh",
+        {"cwd": str(repo), "stop_hook_active": False, "session_id": "sess-empty"},
+        cwd=repo,
+        env=env,
+    )
+    assert res_empty.returncode == 0
+    out_empty = json.loads(res_empty.stdout)
+    assert out_empty["decision"] == "block"
+    assert "verify.sh failed with no output." in out_empty["reason"]
+
+    # 2. Default MAX_TRIES=1 allows stop when stop_hook_active is true.
+    res_active = run_hook(
+        "stop-verify-gate.sh",
+        {"cwd": str(repo), "stop_hook_active": True, "session_id": "sess-empty"},
+        cwd=repo,
+        env=env,
+    )
+    assert res_active.returncode == 0
+    out_active = json.loads(res_active.stdout)
+    assert "systemMessage" in out_active
+    assert "decision" not in out_active
+
+    # 3. Single huge line is truncated to <= 8000 bytes of tail.
+    verify.write_text(
+        "#!/usr/bin/env bash\npython3 -c 'print(\"A\" * 12000)'\nexit 1\n",
+        encoding="utf-8",
+    )
+    res_long = run_hook(
+        "stop-verify-gate.sh",
+        {"cwd": str(repo), "stop_hook_active": False, "session_id": "sess-long"},
+        cwd=repo,
+        env=env,
+    )
+    assert res_long.returncode == 0
+    out_long = json.loads(res_long.stdout)
+    assert out_long["decision"] == "block"
+    assert len(out_long["reason"].encode("utf-8")) < 8200
+
+    # 4. STOP_VERIFY_MAX_TRIES=2 blocks twice then allows stop on try 3, and clears state on pass.
+    runtime_dir = tmp_path / "runtime"
+    runtime_dir.mkdir()
+    verify.write_text("#!/usr/bin/env bash\necho fail >&2\nexit 1\n", encoding="utf-8")
+    env_cap = base_env(XDG_RUNTIME_DIR=str(runtime_dir), STOP_VERIFY_MAX_TRIES="2")
+
+    r1 = json.loads(
+        run_hook(
+            "stop-verify-gate.sh",
+            {"cwd": str(repo), "stop_hook_active": False, "session_id": "sess-cap"},
+            cwd=repo,
+            env=env_cap,
+        ).stdout
+    )
+    r2 = json.loads(
+        run_hook(
+            "stop-verify-gate.sh",
+            {"cwd": str(repo), "stop_hook_active": True, "session_id": "sess-cap"},
+            cwd=repo,
+            env=env_cap,
+        ).stdout
+    )
+    r3 = json.loads(
+        run_hook(
+            "stop-verify-gate.sh",
+            {"cwd": str(repo), "stop_hook_active": True, "session_id": "sess-cap"},
+            cwd=repo,
+            env=env_cap,
+        ).stdout
+    )
+    assert r1["decision"] == "block"
+    assert r2["decision"] == "block"
+    assert "systemMessage" in r3 and "decision" not in r3
+    assert (runtime_dir / "stop-verify-gate-sess-cap").exists()
+
+    verify.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    res_pass = run_hook(
+        "stop-verify-gate.sh",
+        {"cwd": str(repo), "stop_hook_active": True, "session_id": "sess-cap"},
+        cwd=repo,
+        env=env_cap,
+    )
+    assert res_pass.returncode == 0
+    assert res_pass.stdout == ""
+    assert not (runtime_dir / "stop-verify-gate-sess-cap").exists()
