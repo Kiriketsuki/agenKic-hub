@@ -171,6 +171,38 @@ def test_older_event_appended_in_place_forces_full(root):
     assert current_hash(root) == index.rebuild(root)["hash"]
 
 
+def test_monotonic_ts_under_frozen_clock(root, monkeypatch):
+    fixed_ns = time.time_ns()
+    monkeypatch.setattr(store, "_last_ts_us", 0)
+    monkeypatch.setattr(store.time, "time_ns", lambda: fixed_ns)
+
+    stamps = [store.now_ts() for _ in range(50)]
+    assert all(a < b for a, b in zip(stamps, stamps[1:]))
+
+    p1, p2 = problem("first"), problem("second")
+    store.append([p1, p2], root)
+    assert index.update(root) == "full"
+
+    store.append([fact("inc-1")], root)
+    assert index.update(root) == "incremental"
+    store.append([fact("inc-2")], root)
+    assert index.update(root) == "incremental"
+
+    close = ev("problem.close", problem=p1["id"], reason="old close")
+    store.append([ev("problem.merge", **{"from": p1["id"], "into": p2["id"]})], root)
+    index.update(root)
+    with open(root / "events.jsonl", "ab") as handle:
+        handle.write(store.encode(close))
+    assert index.update(root) == "full"
+    assert current_hash(root) == index.rebuild(root)["hash"]
+    con = index.open_index(root)
+    try:
+        status = con.execute("SELECT status FROM records WHERE id = ?", (p2["id"],)).fetchone()[0]
+    finally:
+        con.close()
+    assert status == "open"
+
+
 def test_replaced_file_forces_full(root):
     store.append(batch(3, "a"), root)
     index.update(root)
