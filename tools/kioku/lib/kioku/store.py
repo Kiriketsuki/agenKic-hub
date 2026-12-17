@@ -15,9 +15,10 @@ import os
 import re
 import secrets
 import socket
+import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import schema
@@ -31,6 +32,9 @@ ROTATE_BYTES = int(
 LOCK_NAME = ".kioku.lock"
 SEGMENT_RE = re.compile(r"^events(?:-(\d{4}))?\.jsonl$")
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_ts_lock = threading.Lock()
+_last_ts_us = 0
 
 
 def store_dir() -> Path:
@@ -65,7 +69,13 @@ def new_id(letter: str) -> str:
 
 
 def now_ts() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    """Return a strictly increasing UTC timestamp within this process."""
+    global _last_ts_us
+    with _ts_lock:
+        current = time.time_ns() // 1_000
+        _last_ts_us = current if current > _last_ts_us else _last_ts_us + 1
+        us = _last_ts_us
+    return (EPOCH + timedelta(microseconds=us)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def make_event(op: str, *, actor: str, account: str, repo: str, **fields) -> dict:
