@@ -205,7 +205,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [t3-seed-prompt](skills/ops/t3-seed-prompt/) | Builds the seed prompt for a new T3 thread from its role, with an opt-in add-on |
 | [t3-thread-naming](skills/ops/t3-thread-naming/) | Names and organizes T3 Code threads with role prefixes, hierarchy, placement, and lifecycle rules |
 
-### Writing (8)
+### Writing (9)
 
 | Skill | What it does |
 |:---|:---|
@@ -214,6 +214,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [cover-letter](skills/writing/cover-letter/) | Cover letter from a job posting, rendered as a LaTeX-quality PDF |
 | [kiconmaker](skills/writing/kiconmaker/) | Designs a consistent custom SVG icon set, renders each icon and its hover motion to check it by eye, and wires the set into the UI |
 | [kilint](skills/writing/kilint/) | Prose linter for the STE house style |
+| [kisometric](skills/writing/kisometric/) | Builds isometric technical SVG drawings from world coordinates with portable OKLab themes, contact sheets, and automated lint checks |
 | [natural-voice](skills/writing/natural-voice/) | Give guides, decks and lesson material a natural, human voice |
 | [ste-writing](skills/writing/ste-writing/) | Rewrite AI-flavored prose into a controlled house style |
 | [visual-explainer](skills/writing/visual-explainer/) | Self-contained HTML pages that explain systems, diffs, and plans visually |
