@@ -665,19 +665,25 @@ export function renderSvgToPng(svg, outPath, { scale = 2, bg = null, renderer = 
     } else if (bin === 'rsvg-convert') {
       execFileSync(bin, ['-z', String(zoom), '-f', 'png', '-o', absOut, tmpSvg], { stdio: 'pipe' });
     } else {
-      execFileSync(
-        bin,
-        [
-          '--headless=new',
-          '--disable-gpu',
-          '--hide-scrollbars',
-          `--force-device-scale-factor=${zoom}`,
-          `--window-size=${Math.ceil(width)},${Math.ceil(height)}`,
-          `--screenshot=${absOut}`,
-          pathToFileURL(tmpSvg).href,
-        ],
-        { stdio: 'pipe' },
-      );
+      const chromeArgs = [
+        '--headless=new',
+        '--disable-gpu',
+        '--hide-scrollbars',
+        `--force-device-scale-factor=${zoom}`,
+        `--window-size=${Math.ceil(width)},${Math.ceil(height)}`,
+        `--screenshot=${absOut}`,
+        pathToFileURL(tmpSvg).href,
+      ];
+      try {
+        execFileSync(bin, chromeArgs, { stdio: 'pipe' });
+      } catch (err) {
+        const stderrText = String(err?.stderr || err?.message || '');
+        if (/No usable sandbox|zygote_host_impl_linux/i.test(stderrText)) {
+          execFileSync(bin, ['--no-sandbox', ...chromeArgs], { stdio: 'pipe' });
+        } else {
+          throw err;
+        }
+      }
     }
     return { path: absOut, renderer: bin, width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) };
   } finally {
