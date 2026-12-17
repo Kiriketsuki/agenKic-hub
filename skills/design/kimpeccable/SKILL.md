@@ -20,6 +20,7 @@ Core principles:
 
 Use sibling skills in `skills/design/` for adjacent phases instead of duplicating their work here:
 
+- Use `ui-research` before designing to study live products, open-source components, and accessibility specs, then settle one interaction direction.
 - Use `taste-extract` before building when you have a visual reference (URL, screenshot, video, or app) to capture as a live token canvas and `DESIGN.md`.
 - Use `ui-polish-loop` after building to run the 5-step browser stress test (worst-case data, layout shift, mobile native, animation review, and screenshot-every-state gate).
 - Use `kiconmaker` when the project needs a consistent custom SVG icon set.

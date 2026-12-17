@@ -177,7 +177,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [council-supervisor](skills/council/council-supervisor/) | Supervised multi-round council with heartbeats, checkpoints, and agent replacement |
 | [parallel-fix](skills/council/parallel-fix/) | Fan out independent fixes to parallel worktree agents |
 
-### Design (4)
+### Design (5)
 
 | Skill | What it does |
 |:---|:---|
@@ -185,6 +185,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [taste-extract](skills/design/taste-extract/) | Extracts a visual reference into a live HTML specimen canvas with `:root` tokens, numeric rules, and an optional `DESIGN.md` freeze |
 | [threejs-webgl2-rendering](skills/design/threejs-webgl2-rendering/) | Realistic Three.js and WebGL2 browser rendering using baked lighting, ambient-cube probes, octahedral reflections, TAA, quality presets, and `?qa` checks |
 | [ui-polish-loop](skills/design/ui-polish-loop/) | Runs a 5-step browser QA loop (worst-case data, layout shift, mobile native, motion review, and screenshot-every-state gate) |
+| [ui-research](skills/design/ui-research/) | Researches live UI products, open-source components, and ARIA specs before design, then delivers one concrete build direction or handoff |
 
 ### Ops (14)
 
