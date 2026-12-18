@@ -8,8 +8,10 @@ stdout.
 - SessionStart, PreInvocation, PostInvocation: plain target stdout wraps as an
   injectSteps systemMessage; JSON objects pass through.
 - PreToolUse: normalizes toolCall args into tool_input/tool_name/session_id,
-  and translates exit 2, permissionDecision=="deny", or decision=="block" into
-  {"decision": "deny", "reason": "..."} on exit 0.
+  translates exit 2, permissionDecision=="deny", or decision=="block" into
+  {"decision": "deny", "reason": "..."}, translates permissionDecision=="ask"
+  into {"decision": "ask", ...}, passes through valid PreToolUse decisions,
+  and returns {"decision": "allow"} on clean pass or fail-open.
 - Stop: sets stop_hook_active from continuationActive, translates
   decision=="block" (or exit 2) into {"decision": "continue", "reason": "..."}
   only when continuationActive is false, and returns {} when already continuing.
@@ -29,7 +31,15 @@ import sys
 from pathlib import Path
 
 INJECT_EVENTS = {"SessionStart", "PreInvocation", "PostInvocation"}
+VALID_PRETOOL_DECISIONS = {"allow", "deny", "ask", "force_ask"}
 DEFAULT_TIMEOUT_SECONDS = 15.0
+
+
+def fail_open(event: str) -> dict:
+    """Return the fail-open response required by Antigravity for an event."""
+    if event == "PreToolUse":
+        return {"decision": "allow"}
+    return {}
 
 
 def parse_json_dict(text: str | bytes) -> dict | None:
@@ -101,23 +111,30 @@ def wrap(
             reason = (value and _deny_reason(value, "")) or stderr.strip() or text or "Blocked by hook."
             return {"decision": "deny", "reason": reason}
         if returncode != 0:
-            return {}
+            return fail_open(event)
         if value is not None:
             specific = value.get("hookSpecificOutput")
             perm = (
-                specific.get("permissionDecision")
-                if isinstance(specific, dict)
-                else value.get("permissionDecision")
+                (specific.get("permissionDecision") if isinstance(specific, dict) else None)
+                or value.get("permissionDecision")
             )
             if perm == "deny" or value.get("decision") == "block":
                 return {
                     "decision": "deny",
                     "reason": _deny_reason(value, stderr.strip() or "Blocked by hook."),
                 }
-            return value
+            if perm == "ask":
+                reason = _deny_reason(value, "")
+                response = {"decision": "ask"}
+                if reason:
+                    response["reason"] = reason
+                return response
+            if value.get("decision") in VALID_PRETOOL_DECISIONS:
+                return value
+            return {"decision": "allow"}
         if text:
             print(text, file=sys.stderr)
-        return {}
+        return {"decision": "allow"}
 
     if event == "Stop":
         continuing = bool((payload_data or {}).get("continuationActive"))
@@ -222,12 +239,13 @@ def target_command(target: str, extra_args: list[str]) -> list[str]:
 
 
 def run(argv: list[str]) -> dict:
+    event = argv[1] if len(argv) > 1 else ""
     if len(argv) < 3:
         print("usage: agy-hook-adapter.py EVENT TARGET [ARGS...]", file=sys.stderr)
-        return {}
-    event, target, extra_args = argv[1], str(Path(argv[2]).expanduser()), argv[3:]
+        return fail_open(event)
+    target, extra_args = str(Path(argv[2]).expanduser()), argv[3:]
     if not os.path.isfile(target):
-        return {}
+        return fail_open(event)
     raw_payload = sys.stdin.buffer.read()
     child_stdin, payload_data = prepare_payload(event, raw_payload)
     timeout = parse_timeout()
@@ -251,7 +269,7 @@ def run(argv: list[str]) -> dict:
             f"agy hook adapter: {target} ran over {timeout} s, killed",
             file=sys.stderr,
         )
-        return {}
+        return fail_open(event)
     stderr = err.decode("utf-8", errors="replace").rstrip()
     if stderr:
         print(stderr, file=sys.stderr)
@@ -265,15 +283,16 @@ def run(argv: list[str]) -> dict:
 
 
 def main() -> int:
+    event = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
         result = run(sys.argv)
     except Exception as error:  # noqa: BLE001 - the adapter must fail open
         print(f"agy hook adapter: {type(error).__name__}: {error}", file=sys.stderr)
-        result = {}
+        result = fail_open(event)
     try:
         print(json.dumps(result))
     except Exception:  # noqa: BLE001
-        print("{}")
+        print(json.dumps(fail_open(event)))
     return 0
 
 
