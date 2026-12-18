@@ -125,4 +125,35 @@ rc=0
 hint_out="$(bash "$rl_hub/setup/relink.sh" 2>&1)" || rc=$?
 if [ "$rc" -ne 0 ] && [[ "$hint_out" == *"VAULT_SKILLS=/path/to/vault/Skills"* ]]; then pass "relink missing vault uses generic Skills hint"; else bad "relink missing vault uses generic Skills hint"; fi
 
+# 7. relink.sh --providers: aligns T3 and Deva Code Antigravity symlinks without touching regular files.
+p_home="$work/p_home"
+mkdir -p "$p_home/.gemini/config/skills" \
+    "$p_home/.t3/userdata/providers/antigravity/inst1/config" \
+    "$p_home/.deva-code/userdata/providers/antigravity/inst2/config"
+echo "# Global" > "$p_home/.gemini/GEMINI.md"
+echo '{}' > "$p_home/.gemini/config/hooks.json"
+echo '{}' > "$p_home/.gemini/config/mcp_config.json"
+echo "custom" > "$p_home/.deva-code/userdata/providers/antigravity/inst2/GEMINI.md"
+
+dry_out="$(HOME="$p_home" bash "$rl_hub/setup/relink.sh" --providers --dry-run 2>&1)"
+if [[ "$dry_out" == *"7 would be updated, 1 skipped"* ]] && [ ! -L "$p_home/.t3/userdata/providers/antigravity/inst1/config/hooks.json" ]; then
+    pass "providers --dry-run previews updates without creating links"
+else
+    bad "providers --dry-run previews updates without creating links"
+fi
+
+prov_out="$(HOME="$p_home" bash "$rl_hub/setup/relink.sh" --providers 2>&1)"
+if [ "$(readlink "$p_home/.t3/userdata/providers/antigravity/inst1/GEMINI.md")" = "$p_home/.gemini/GEMINI.md" ] &&
+   [ "$(readlink "$p_home/.t3/userdata/providers/antigravity/inst1/config/hooks.json")" = "$p_home/.gemini/config/hooks.json" ] &&
+   [ "$(readlink "$p_home/.t3/userdata/providers/antigravity/inst1/config/mcp_config.json")" = "$p_home/.gemini/config/mcp_config.json" ] &&
+   [ "$(readlink "$p_home/.t3/userdata/providers/antigravity/inst1/config/skills")" = "$p_home/.gemini/config/skills" ] &&
+   [ "$(readlink "$p_home/.deva-code/userdata/providers/antigravity/inst2/config/hooks.json")" = "$p_home/.gemini/config/hooks.json" ] &&
+   [ ! -L "$p_home/.deva-code/userdata/providers/antigravity/inst2/GEMINI.md" ] &&
+   [ "$(cat "$p_home/.deva-code/userdata/providers/antigravity/inst2/GEMINI.md")" = "custom" ] &&
+   [[ "$prov_out" == *"7 updated, 1 skipped"* ]]; then
+    pass "providers links T3 and Deva Code while preserving non-symlinks"
+else
+    bad "providers links T3 and Deva Code while preserving non-symlinks"
+fi
+
 exit "$fail"

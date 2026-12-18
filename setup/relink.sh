@@ -17,16 +17,22 @@
 # $HOME/.codex, $HOME/.agents, $HOME/.gemini/config and $HOME/.config/opencode).
 # It repoints a link when its target holds the old repo name agenKic-sKills,
 # or when the link is dangling and points into agenKic-hub. The new target must exist.
+# Pass --providers to sync Antigravity provider symlinks (`GEMINI.md`,
+# `config/hooks.json`, `config/mcp_config.json`, `config/skills`) for every
+# instance under `$HOME/.t3/userdata/providers/antigravity/*` and
+# `$HOME/.deva-code/userdata/providers/antigravity/*`.
 set -u
 
 DRY_RUN=0
 SWEEP=0
+PROVIDERS=0
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=1 ;;
         --sweep) SWEEP=1 ;;
+        --providers) PROVIDERS=1 ;;
         -h|--help)
-            echo "usage: relink.sh [--sweep] [--dry-run]"
+            echo "usage: relink.sh [--sweep | --providers] [--dry-run]"
             exit 0
             ;;
         *)
@@ -110,6 +116,71 @@ EOF
 
 if [ "$SWEEP" = 1 ]; then
     sweep_links
+    exit 0
+fi
+
+# Link one canonical Antigravity item into a provider instance without touching non-symlinks.
+sync_provider_link() {
+    local src="$1" dst="$2" cur
+    if [ ! -e "$src" ] && [ ! -L "$src" ]; then
+        log "skip: missing canonical source $src"
+        return 0
+    fi
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        log "skip: $dst exists and is not a symlink, leaving it alone"
+        PROVIDER_SKIPPED=$((PROVIDER_SKIPPED + 1))
+        return 0
+    fi
+    if [ -L "$dst" ]; then
+        cur="$(readlink "$dst")"
+        if [ "$cur" = "$src" ]; then
+            return 0
+        fi
+        log "provider link: $dst"
+        log "  from: $cur"
+    else
+        log "provider create: $dst"
+    fi
+    log "  to:   $src"
+    if [ "$DRY_RUN" = 1 ]; then
+        log "  [dry] would run: ln -sfn $src $dst"
+        PROVIDER_FIXED=$((PROVIDER_FIXED + 1))
+    elif ln -sfn "$src" "$dst"; then
+        PROVIDER_FIXED=$((PROVIDER_FIXED + 1))
+    else
+        log "  warning: could not link $dst"
+        PROVIDER_SKIPPED=$((PROVIDER_SKIPPED + 1))
+    fi
+}
+
+sync_providers() {
+    local root inst
+    PROVIDER_FIXED=0
+    PROVIDER_SKIPPED=0
+    for root in \
+        "$HOME/.t3/userdata/providers/antigravity" \
+        "$HOME/.deva-code/userdata/providers/antigravity"; do
+        [ -d "$root" ] || continue
+        for inst in "$root"/*; do
+            [ -d "$inst" ] || continue
+            sync_provider_link "$HOME/.gemini/GEMINI.md" "$inst/GEMINI.md"
+            if [ -d "$inst/config" ] || [ "$DRY_RUN" = 0 ]; then
+                [ -d "$inst/config" ] || mkdir -p "$inst/config"
+                sync_provider_link "$HOME/.gemini/config/hooks.json" "$inst/config/hooks.json"
+                sync_provider_link "$HOME/.gemini/config/mcp_config.json" "$inst/config/mcp_config.json"
+                sync_provider_link "$HOME/.gemini/config/skills" "$inst/config/skills"
+            fi
+        done
+    done
+    if [ "$DRY_RUN" = 1 ]; then
+        log "providers finished (dry run): $PROVIDER_FIXED would be updated, $PROVIDER_SKIPPED skipped"
+    else
+        log "providers finished: $PROVIDER_FIXED updated, $PROVIDER_SKIPPED skipped"
+    fi
+}
+
+if [ "$PROVIDERS" = 1 ]; then
+    sync_providers
     exit 0
 fi
 

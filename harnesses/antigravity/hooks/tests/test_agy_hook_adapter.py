@@ -153,3 +153,76 @@ def test_invalid_timeout_on_failing_hook_fails_open(tmp_path):
         env=env,
     )
     assert done.returncode == 0 and json.loads(done.stdout) == {}
+
+
+def test_python_target_and_extra_args_normalize_pretooluse_block(tmp_path):
+    target = tmp_path / "guard.py"
+    target.write_text(
+        "import json, sys\n"
+        "data = json.load(sys.stdin)\n"
+        "if sys.argv[1] == 'bash' and 'blocked' in data['tool_input']['command'] and data['session_id'] == 'conv-1':\n"
+        "    sys.stderr.write('policy block\\n')\n"
+        "    sys.exit(2)\n",
+        encoding="utf-8",
+    )
+    payload = json.dumps({
+        "conversationId": "conv-1",
+        "toolCall": {"name": "run_command", "args": {"CommandLine": "echo blocked"}},
+    }).encode()
+    done = subprocess.run(
+        [sys.executable, str(ADAPTER), "PreToolUse", str(target), "bash"],
+        input=payload,
+        capture_output=True,
+        timeout=30,
+    )
+    assert done.returncode == 0
+    assert json.loads(done.stdout) == {"decision": "deny", "reason": "policy block"}
+
+
+def test_pretooluse_claude_json_deny_and_block_translate_to_deny(tmp_path):
+    out_perm = run(
+        tmp_path,
+        'echo \'{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"nope"}}\'\n',
+        event="PreToolUse",
+    )
+    assert out_perm == {"decision": "deny", "reason": "nope"}
+
+    out_block = run(
+        tmp_path,
+        'echo \'{"decision":"block","reason":"stopped"}\'\n',
+        event="PreToolUse",
+    )
+    assert out_block == {"decision": "deny", "reason": "stopped"}
+
+
+def test_stop_translates_block_and_guards_continuation_loop(tmp_path):
+    capture = tmp_path / "seen.json"
+    script = (
+        f"cat > '{capture}'\n"
+        "echo '{\"decision\":\"block\",\"reason\":\"fix failing test\"}'\n"
+    )
+    out_first = run(
+        tmp_path,
+        script,
+        event="Stop",
+        stdin=json.dumps({"continuationActive": False}).encode(),
+    )
+    assert json.loads(capture.read_text())["stop_hook_active"] is False
+    assert out_first == {"decision": "continue", "reason": "fix failing test"}
+
+    out_loop = run(
+        tmp_path,
+        script,
+        event="Stop",
+        stdin=json.dumps({"continuationActive": True}).encode(),
+    )
+    assert json.loads(capture.read_text())["stop_hook_active"] is True
+    assert out_loop == {}
+
+    out_exit2 = run(
+        tmp_path,
+        "echo 'missing check' >&2; exit 2\n",
+        event="Stop",
+        stdin=json.dumps({"continuationActive": False}).encode(),
+    )
+    assert out_exit2 == {"decision": "continue", "reason": "missing check"}
