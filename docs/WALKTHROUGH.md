@@ -125,7 +125,7 @@ Skills sit under `skills/` in five groups. Each group has its own manifest under
 | `skills/council/` | `skills-council.conf` | adversarial-council, council-fix, council-supervisor, parallel-fix | Debate a change before it merges, see Advanced |
 | `skills/design/` | `skills-design.conf` | kimpeccable, taste-extract, threejs-webgl2-rendering, ui-polish-loop, ui-research | Reference-first token capture, UI prior art research, anti-slop frontend craft, Three.js and WebGL2 rendering, and browser polish |
 | `skills/writing/` | `skills-writing.conf` | animated-artifacts, animation-video, cover-letter, kiconmaker, kilint, kisometric, natural-voice, ste-writing, visual-explainer | The prose house style, natural voice for guides, custom icons, isometric technical drawings, visuals, and `kilint` |
-| `skills/ops/` | `skills-ops.conf` | artifact-prune, circle-rule, croc-send, garden-repo, harness-audit, insights-to-vault, kifune, orchestration-tracker, prompt-audit, release-notes-enricher, repo-hooks, security-scan, t3-seed-prompt, t3-thread-naming | Guard rails, repo gardening, T3 Code orchestration prompts, harness audits, and repo maintenance |
+| `skills/ops/` | `skills-ops.conf` | artifact-prune, circle-rule, croc-send, garden-repo, harness-audit, insights-to-vault, kifune, mcp-improver, orchestration-tracker, prompt-audit, release-notes-enricher, repo-hooks, security-scan, t3-seed-prompt, t3-thread-naming | Guard rails, repo gardening, MCP server cleanup, T3 Code orchestration prompts, harness audits, and repo maintenance |
 
 Basics needs only `skills-core`. Install the rest as Intermediate and Advanced call for them.
 
