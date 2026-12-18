@@ -81,7 +81,7 @@ Record these baseline values using the script in [references/audit-checklist.md]
 ### Step 5: Naming and descriptions
 
 - Use plain `verb_noun` names (`list_projects`, `get_deployment`, `execute_sql`) instead of `area_action` prefixes.
-- Keep every description under 250 characters.
+- Keep every description at most 250 characters.
 - State what the tool does, when to pick it over its closest sibling, and any non-obvious default.
 - Never repeat parameter definitions already in `inputSchema`.
 
