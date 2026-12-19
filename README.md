@@ -46,7 +46,7 @@ Practical setup notes for wiring multiple harnesses, remote control planes, shar
 | Shared memory with `kioku` | Cross-harness kioku (SIM) setup using a private git log, SessionStart hooks, and BM25 search | [docs/tools/kioku.md](docs/tools/kioku.md) |
 | Multi-account Claude Code | Running isolated personal and work config directories switched by workspace path | [docs/tips/multi-account.md](docs/tips/multi-account.md) |
 | Pooled Claude and Codex hub | Sharing subscription quotas across machines with `kliproxy-setup` | [docs/tips/kliproxy-setup.md](docs/tips/kliproxy-setup.md) |
-| Decision models kit | Calibrated yes/no, choice, and rubric calls with `kidecide` | [docs/tips/kidecide.md](docs/tips/kidecide.md) |
+| Decision models kit | Calibrated yes/no, choice, and rubric calls with `deKide` | [docs/tips/dekide.md](docs/tips/dekide.md) |
 | CLAUDE.md curation | Keeping project and cross-harness memory short and free of duplicate rules | [docs/tips/claude-md-curation.md](docs/tips/claude-md-curation.md) |
 | Guard-rail hooks | How lifecycle hooks block bad commits, wrong-account pushes, and syntax errors | [docs/tips/hooks.md](docs/tips/hooks.md) |
 | Prose linting with kilint | Running the STE linter locally and in PR checks | [docs/tips/linters.md](docs/tips/linters.md) |
@@ -135,7 +135,7 @@ Feel none of these? Install nothing.
 | [`skills/`](skills/) | 50 skills in 5 groups (`core`, `council`, `design`, `ops`, `writing`), symlinked into `~/.claude/skills/`, `~/.agents/skills/`, and `~/.gemini/config/skills/`, and auto-discovered by Grok Build |
 | [`workflows/`](workflows/) | 11 multi-agent Workflow scripts plus 2 smoke test harnesses |
 | [`harnesses/`](harnesses/) | 6 runtime directories: landed hooks/adapters for Claude Code, Codex, and Antigravity (`agy`), plus scaffolds for OpenCode, Pi, and Hermes |
-| [`tools/`](tools/) | [`kioku`](docs/tools/kioku.md) (SIM CLI and hook), `kliproxy-setup` (submodule), `kidecide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
+| [`tools/`](tools/) | [`kioku`](docs/tools/kioku.md) (SIM CLI and hook), `kliproxy-setup` (submodule), `deKide` (submodule), `stream-launcher` (WIP), and `check-internal-text.sh` |
 | [`config/`](config/) | Terminal environment: tmux, zsh fragments, statusline pointer |
 | [`setup/`](setup/) | Cross-platform installer with component picker, templates, and relative-link logic |
 | [`docs/`](docs/) | Source for the mkdocs-material documentation site |
@@ -156,7 +156,7 @@ Install skill groups with `./setup/setup.sh` or `.\setup\setup.ps1`. Use `skills
 | [context-handoff](skills/core/context-handoff/) | Write a session handoff before context runs out |
 | [context-resume](skills/core/context-resume/) | Resume work from a previous session handoff |
 | [critique-loop](skills/core/critique-loop/) | Build a rubric, run independent critique rounds, or do both |
-| [decision-models](skills/core/decision-models/) | Route, classify, score, and gate with calibrated decision models (Gemini Decision 1, TypeSafe Jev, and kidecide) |
+| [decision-models](skills/core/decision-models/) | Route, classify, score, and gate with calibrated decision models (Gemini Decision 1, TypeSafe Jev, and deKide) |
 | [feature-spec](skills/core/feature-spec/) | Interview-driven feature spec with Gherkin acceptance scenarios |
 | [goal-writer](skills/core/goal-writer/) | Draft verifiable goals, grill them with your team on a session page, then finalize |
 | [grill-me](skills/core/grill-me/) | Grills a plan until every decision is settled, then writes a brief.md decision record and stops |
@@ -258,7 +258,7 @@ Articles distilled from daily agentic use: the debugging protocol, workflow mode
 | [chrysaki-t3](https://github.com/Kiriketsuki/chrysaki-t3) | T3 Code UI themes and a browser-panel session stats page |
 | [chrysaki-pi](https://github.com/Kiriketsuki/chrysaki-pi) | Theme port for the Pi harness |
 | [kliproxy-setup](https://github.com/Kiriketsuki/kliproxy-setup) | Pooled Claude and Codex proxy hub over Tailscale (`tools/kliproxy-setup` submodule) |
-| [kidecide](https://github.com/Kiriketsuki/kidecide) | Calibrated decision model CLI and library (`tools/kidecide` submodule) |
+| [deKide](https://github.com/Kiriketsuki/deKide) | Calibrated decision model CLI, MCP server, and hooks (`tools/deKide` submodule) |
 
 ## License and attribution
 

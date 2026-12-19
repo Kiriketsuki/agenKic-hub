@@ -6,34 +6,41 @@ Use these patterns to turn calibrated probabilities into reliable control flow i
 
 ### 1. Companion noul plus choice
 
-A `choice` question always spreads probability across its options, even when the input matches none of them. Pair it with a `noul` scope check in the same request, then gate both in code with `companionChoice()` from `tools/kidecide/src/patterns.mjs`.
+A `choice` question always spreads probability across its options, even when the input matches none of them. Pair it with a `noul` scope check in the same request, then gate both in code with `companion_choice` from `dekide` (`tools/deKide`).
 
-```js
-import { decide, companionChoice } from './tools/kidecide/src/index.mjs';
+```rust
+use dekide::{CompanionChoiceOptions, Config, DecisionClient, DecisionRequest, companion_choice};
 
-const res = await decide({
-  input: userPrompt,
-  questions: {
-    in_scope: { type: 'noul', instructions: 'Does this request ask for a coding task?' },
-    role: {
-      type: 'choice',
-      instructions: 'Which specialist role fits first?',
-      criteria: {
-        diagnose: 'Investigate a bug or failing test.',
-        implement: 'Write or edit code.',
-        review: 'Review a diff or pull request.',
-        other: 'Anything outside the roles above.',
-      },
+let request: DecisionRequest = serde_json::from_str(r#"{
+  "input": "Fix the OAuth refresh error.",
+  "questions": {
+    "in_scope": { "type": "noul", "instructions": "Does this request ask for a coding task?" },
+    "role": {
+      "type": "choice",
+      "instructions": "Which specialist role fits first?",
+      "criteria": {
+        "diagnose": "Investigate a bug or failing test.",
+        "implement": "Write or edit code.",
+        "review": "Review a diff or pull request.",
+        "other": "Anything outside the roles above."
+      }
+    }
+  }
+}"#)?;
+
+let res = DecisionClient::new(Config::load()?).decide(&request)?;
+let decision = companion_choice(
+    &res.answers["in_scope"],
+    &res.answers["role"],
+    &CompanionChoiceOptions {
+        scope_threshold: 0.6,
+        choice_threshold: 0.75,
+        fallback: "ask_main_llm".into(),
     },
-  },
-});
-
-const decision = companionChoice(res.answers.in_scope, res.answers.role, {
-  scopeThreshold: 0.6,
-  choiceThreshold: 0.75,
-  fallback: 'ask_main_llm',
-});
+)?;
 ```
+
+Run the same pattern from the CLI with `dekide preset route-skill --input "..."`.
 
 ### 2. Confidence gating
 
