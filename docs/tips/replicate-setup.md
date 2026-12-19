@@ -40,10 +40,10 @@ Move to Profile 2 when you switch between harnesses on one workstation and want 
 - **Grok Build auto-discovery**: Point `grok` at your existing `~/.claude/skills/`, `AGENTS.md`, and `CLAUDE.md` stack. Audit hooks before mirroring `~/.claude/settings.json` into `~/.grok/hooks/` so checks never fire twice.
 - **Ported guard-rail hooks**: Install shell gates from `harnesses/claude-code/hooks/`, Codex adapters from `harnesses/codex/hooks/`, and `agy-hook-adapter.py` from `harnesses/antigravity/hooks/`.
 - **Shared memory (`kioku`)**: Create a private `kioku` git repository, set `KIOKU_DIR`, symlink `tools/kioku/bin/*`, and wire `SessionStart` hooks across harnesses.
-- **Decision models (`kidecide`)**: Initialize `tools/kidecide` (`git submodule update --init tools/kidecide`) to run fast zero-output-token routing, thread triage, and review gates.
+- **Decision models (`deKide`)**: Initialize `tools/deKide` (`git submodule update --init tools/deKide`) to run calibrated routing, thread triage, policy gates, MCP tools, and shadow hooks.
 - **Councils and pipelines**: Install `skills-council`, `skills-design`, and `workflows` once your core spec loop runs smoothly.
 
-Read [Harnesses](../setup/harnesses.md), [Connecting Grok Build](connecting-grok.md), [Hooks](hooks.md), [Shared memory with kioku (SIM)](../tools/kioku.md), and [Decision Models Kit](kidecide.md).
+Read [Harnesses](../setup/harnesses.md), [Connecting Grok Build](connecting-grok.md), [Hooks](hooks.md), [Shared memory with kioku (SIM)](../tools/kioku.md), and [Decision Models Kit](dekide.md).
 
 ## Profile 3: Always-on remote control plane and Chief-of-Staff bot
 
@@ -71,7 +71,7 @@ Keep reusable tooling in your public fork and keep every credential, personal fa
 | Example config fragments (`answers.example.yml`, `hooks.example.json`) | Public | `agenKic-hub` (`setup/`, `harnesses/`) |
 | `kioku` event logs and private account maps | Private git repo | `$KIOKU_DIR` (`events*.jsonl`, `config/accounts.json`) |
 | Personal setup profile (`my-answers.yml`) | Private local file | Outside tracked git repositories |
-| API keys, bearer tokens, and service variables | Private host env | `.env`, `~/.t3/service.env`, `hub.env`, `~/.config/kidecide/*.key` |
+| API keys, bearer tokens, and service variables | Private host env | `.env`, `~/.t3/service.env`, `hub.env`, `~/.config/dekide/*.key` |
 | Automation webhook URLs, T3 pairing tokens, and private hostnames | Private | Password manager and local host environment |
 | Machine-specific workspace notes (`CLAUDE.md`) | Gitignored per repo | `<repo>/CLAUDE.md` |
 
@@ -88,7 +88,7 @@ Skip any component until its friction shows up.
 | `skills-ops-codex` / `skills-ops-agy` | Duplicate skill maintenance across Codex and Antigravity | 2 | [Harnesses](../setup/harnesses.md), [Manual symlinks](../setup/symlinks.md) |
 | `harnesses/` guard-rail hooks | Repeated rule violations, bad commits, wrong-account pushes | 2 | [Hooks](hooks.md), [Claude Code hooks](../patterns/hooks.md) |
 | `tools/kioku/` | Repeated debugging across harnesses and sessions | 2 | [Shared memory with kioku (SIM)](../tools/kioku.md) |
-| `kidecide` (`tools/kidecide`) | Wasted output tokens on closed-set routing and gates | 2 | [Decision Models Kit](kidecide.md), [kidecide](https://github.com/Kiriketsuki/kidecide), [Model tiering](../patterns/model-tiering.md) |
+| `deKide` (`tools/deKide`) | Wasted output tokens on closed-set routing and gates | 2 | [Decision Models Kit](dekide.md), [deKide](https://github.com/Kiriketsuki/deKide), [Model tiering](../patterns/model-tiering.md) |
 | `skills-council` + `workflows` | Unreviewed merges and manual multi-step orchestration | 2 | [Workflows](../workflows/index.md), [Walkthrough](../WALKTHROUGH.md) |
 | T3 Code host + thin clients | Tab juggling across devices and local OS mismatches | 3 | [Setting up T3 Code](t3-code-setup.md) |
 | `chrysaki-t3` | Missing T3 UI theme and session stats inside T3 panels | 3 (extra) | [chrysaki-t3](https://github.com/Kiriketsuki/chrysaki-t3) |

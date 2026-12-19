@@ -42,4 +42,4 @@ Verified specifications for the two built-in decision model providers as of Dece
 
 - Pick **`gemini-decision-1`** for zero-spend prototyping on public data, native PDF, audio, or video inputs, or up to 1,000 parallel questions in one pass.
 - Pick **`jev-latest`** for lower paid input pricing (USD 0.042 vs USD 0.10 per 1M tokens), bounding boxes (`box`), or images inside question criteria.
-- Use **`tools/kidecide`** to write one question spec and switch providers with `--provider gemini` or `--provider typesafe`.
+- Use **`tools/deKide`** (`dekide`) to write one question spec and switch providers with `--provider gemini` or `--provider typesafe`.

@@ -4,8 +4,8 @@ description: >-
   Use when routing prompts, classifying items, scoring candidates against a
   rubric, gating reviews, or triaging agent threads with a calibrated decision
   model instead of a generative LLM (/decision-models). Covers Google Gemini
-  Decision 1, TypeSafe AI Jev, the kidecide CLI and library, and when to use
-  plain code or a generative model instead.
+  Decision 1, TypeSafe AI Jev, the deKide CLI, MCP server, and hooks, and when
+  to use plain code or a generative model instead.
 ---
 
 # Decision models
@@ -35,7 +35,7 @@ Read [references/providers.md](references/providers.md) for verified endpoints, 
 
 - Google may use AI Studio Free Tier data to improve Google products. Send only public, personal, or synthetic inputs on the Free Tier.
 - Use a Paid Tier API key (Google Cloud Billing or Google AI Ultra monthly API credits) or TypeSafe paid API for private or confidential data. Neither paid tier trains on API traffic.
-- Never commit an API key to a repository. Export `GEMINI_API_KEY` or `TYPESAFE_API_KEY`, or store a mode `0600` file at `~/.config/kidecide/<provider>.key`.
+- Never commit an API key to a repository. Export `GEMINI_API_KEY` or `TYPESAFE_API_KEY`, or store a mode `0600` file at `~/.config/dekide/<provider>.key` with `dekide key set <provider>`.
 
 ## Question primitives
 
@@ -64,35 +64,39 @@ Read [references/patterns.md](references/patterns.md) for code patterns and know
 - **Pre-review gating:** Screen diffs or PR summaries for risk level and scope creep before launching a multi-agent review council.
 - **Multimodal UI checks:** Send screenshots to `gemini-decision-1` with binary visual checks (layout overlap, clipped text, broken state) in one pass.
 
-## Quick start with kidecide
+## Quick start with deKide
 
-This hub carries the standalone extensible kit at `tools/kidecide` (`Kiriketsuki/kidecide`). It requires Node.js 20 or newer with zero runtime dependencies.
+This hub carries the Rust kit at `tools/deKide` (`Kiriketsuki/deKide`). It requires Rust 1.88 or newer to install.
 
-Initialize the submodule if it is not yet checked out:
-
-```bash
-git submodule update --init tools/kidecide
-```
-
-Verify your key setup and run a live check:
+Initialize the submodule and install `dekide`:
 
 ```bash
-node tools/kidecide/bin/kidecide.mjs doctor --live
+git submodule update --init tools/deKide
+cargo install --locked --path tools/deKide
 ```
 
-Run shipped presets against any text or `@file`:
+Run setup, verify your key, and check live connectivity:
 
 ```bash
-node tools/kidecide/bin/kidecide.mjs preset route-skill --input "Find why OAuth refresh returns 401."
-node tools/kidecide/bin/kidecide.mjs preset triage-thread --input "Round 3 review still flags the same lock race."
-node tools/kidecide/bin/kidecide.mjs preset gate-review --input "Refactor token verification and session rotation."
+dekide setup
+dekide doctor --live
 ```
 
-Run a custom question spec file or switch providers:
+Run shipped presets or policy bundles against text or `@file`:
 
 ```bash
-node tools/kidecide/bin/kidecide.mjs decide --spec tools/kidecide/presets/classify-item.json --input "Export fails on empty CSV."
-node tools/kidecide/bin/kidecide.mjs preset route-skill --provider typesafe --input "Audit the CI workflow."
+dekide preset route-skill --input "Find why OAuth refresh returns 401."
+dekide preset triage-thread --input "Round 3 review still flags the same lock race."
+dekide preset gate-review --input "Refactor token verification and session rotation."
+dekide policy spec-compliance --input @diff.json
 ```
 
-Import the library directly in Node workflows or register a custom backend with `registerProvider()` from `tools/kidecide/src/index.mjs`.
+Run a custom question spec file, switch providers, or evaluate calibration:
+
+```bash
+dekide decide --spec tools/deKide/presets/classify-item.json --input "Export fails on empty CSV."
+dekide preset route-skill --provider typesafe --input "Audit the CI workflow."
+dekide eval --policy spec-compliance --dataset tools/deKide/evals/datasets/spec-compliance.jsonl --perturb
+```
+
+Use `dekide mcp` to expose the stdio MCP server and `dekide hook <kind> --mode shadow` for opt-in native hooks. Use the `dekide` Rust crate (`Config`, `DecisionClient`, `evaluate_policy`, `gate`, `companion_choice`) for direct integration.
