@@ -56,7 +56,7 @@ def test_v3_rebuild_replays_legacy_segments(root: Path) -> None:
             CREATE TABLE attempts(id TEXT PRIMARY KEY, problem TEXT, files TEXT);
         """)
     with closing(index.open_index(root)) as con:
-        assert dict(con.execute("SELECT * FROM meta"))["version"] == "4"
+        assert dict(con.execute("SELECT * FROM meta"))["version"] == index.STATE_VERSION
         assert dict(con.execute("SELECT * FROM meta"))["broken"] == "[]"
         assert not con.execute("SELECT * FROM anomalies").fetchall()
         assert tuple(con.execute("SELECT axis, assumption FROM attempts").fetchone()) == ("", "")

@@ -130,7 +130,7 @@ def locked(root: Path | None = None):
 
 
 def encode(event: dict) -> bytes:
-    return (json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+    return (json.dumps(event, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
 
 
 def append(events: list[dict], root: Path | None = None) -> Path:

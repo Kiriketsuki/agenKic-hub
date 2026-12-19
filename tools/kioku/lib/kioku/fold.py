@@ -50,6 +50,9 @@ class State:
     facts: Any = field(default_factory=dict)
     problems: Any = field(default_factory=dict)
     attempts: Any = field(default_factory=dict)
+    fact_links: Any = field(default_factory=dict)
+    sirke_loops: Any = field(default_factory=dict)
+    sirke_records: Any = field(default_factory=dict)
     aliases: dict = field(default_factory=dict)
     anomalies: list = field(default_factory=list)
     orphans: Any = field(default_factory=Orphans)
@@ -62,6 +65,23 @@ class State:
             seen.add(problem_id)
             problem_id = self.aliases[problem_id]
         return problem_id
+
+
+def link_key(from_id: str, to_id: str, edge_type: str) -> str:
+    return f"{from_id}|{to_id}|{edge_type}"
+
+
+def split_link_key(key_text: str) -> tuple[str, str, str]:
+    a, b, c = key_text.split("|", 2)
+    return a, b, c
+
+
+def _node_exists(state: State, ident: str) -> str | None:
+    if ident in state.facts:
+        return ident
+    if _problem(state, ident) is not None:
+        return state.resolve(ident)
+    return None
 
 
 def key(event: dict) -> str:
@@ -92,6 +112,48 @@ def _fact_retire(state: State, e: dict) -> str | None:
         return e["id"]
     state.facts[e["id"]] = {**fact, "retired": e["reason"], "updated": e["ts"]}
     state.dirty.add(("fact", e["id"]))
+    return None
+
+
+def _fact_link(state: State, e: dict) -> str | None:
+    src = _node_exists(state, e["from_id"])
+    if src is None:
+        return e["from_id"]
+    dst = _node_exists(state, e["to_id"])
+    if dst is None:
+        return e["to_id"]
+    reason = gate.fact_link_refusal(src, dst)
+    if reason:
+        state.anomalies.append(f"{e['eid']}: fact.link refused, {reason}")
+        return None
+    k = link_key(src, dst, e["edge_type"])
+    old = state.fact_links.get(k)
+    state.fact_links[k] = {
+        "from_id": src,
+        "to_id": dst,
+        "edge_type": e["edge_type"],
+        "note": e.get("note", ""),
+        "weight": float(e["weight"]) if "weight" in e else 1.0,
+        **_scope(e),
+        "actor": e["actor"],
+        "created": old["created"] if old else e["ts"],
+        "updated": e["ts"],
+    }
+    state.dirty.add(("fact_link", k))
+    return None
+
+
+def _fact_unlink(state: State, e: dict) -> str | None:
+    src = _node_exists(state, e["from_id"])
+    if src is None:
+        return e["from_id"]
+    dst = _node_exists(state, e["to_id"])
+    if dst is None:
+        return e["to_id"]
+    k = link_key(src, dst, e["edge_type"])
+    if k in state.fact_links:
+        state.fact_links.pop(k, None)
+        state.dirty.add(("fact_link", k))
     return None
 
 
@@ -151,6 +213,34 @@ def _problem_merge(state: State, e: dict) -> str | None:
     for aid, attempt in state.attempts.items():
         if state.resolve(attempt["problem"]) == target:
             state.dirty.add(("attempt", aid))
+    for old_key, link in list(state.fact_links.items()):
+        new_src = state.resolve(link["from_id"])
+        new_dst = state.resolve(link["to_id"])
+        if new_src == link["from_id"] and new_dst == link["to_id"]:
+            continue
+        state.fact_links.pop(old_key, None)
+        state.dirty.add(("fact_link", old_key))
+        if new_src == new_dst:
+            continue
+        new_key = link_key(new_src, new_dst, link["edge_type"])
+        existing = state.fact_links.get(new_key)
+        if existing is None or link["updated"] > existing["updated"]:
+            created = min(existing["created"], link["created"]) if existing else link["created"]
+            state.fact_links[new_key] = {**link, "from_id": new_src, "to_id": new_dst, "created": created}
+            state.dirty.add(("fact_link", new_key))
+        elif link["created"] < existing["created"]:
+            state.fact_links[new_key] = {**existing, "created": link["created"]}
+            state.dirty.add(("fact_link", new_key))
+    for sid, loop in state.sirke_loops.items():
+        pid = loop.get("problem_id")
+        if pid and state.resolve(pid) != pid:
+            state.sirke_loops[sid] = {**loop, "problem_id": state.resolve(pid)}
+            state.dirty.add(("sirke_loop", sid))
+    for rid, rec in state.sirke_records.items():
+        pid = rec.get("problem_id")
+        if pid and state.resolve(pid) != pid:
+            state.sirke_records[rid] = {**rec, "problem_id": state.resolve(pid)}
+            state.dirty.add(("sirke_record", rid))
     return None
 
 
@@ -192,17 +282,315 @@ def _attempt_observe(state: State, e: dict) -> str | None:
     return None
 
 
+SIRKE_TERMINAL_STATUSES = {"winner", "merged-in", "closed", "escalated", "parked"}
+
+
+def _check_sirke_links(state: State, e: dict) -> tuple[str | None, str | None]:
+    """Validate optional problem_id/attempt_id references. Return (missing, resolved_pid)."""
+    pid = e.get("problem_id")
+    resolved_pid = None
+    if pid is not None:
+        if _problem(state, pid) is None:
+            return pid, None
+        resolved_pid = state.resolve(pid)
+    aid = e.get("attempt_id")
+    if aid is not None and aid not in state.attempts:
+        return aid, None
+    return None, resolved_pid
+
+
+def _sirke_open(state: State, e: dict) -> str | None:
+    sid = e["sirke_id"]
+    if sid in state.sirke_loops:
+        state.anomalies.append(f"{e['eid']}: sirke loop {sid} opened twice")
+        return None
+    missing, resolved_pid = _check_sirke_links(state, e)
+    if missing is not None:
+        return missing
+    depth = e.get("depth", 0)
+    max_depth = e.get("max_depth", 3)
+    if depth > max_depth:
+        state.anomalies.append(f"{e['eid']}: sirke.open depth {depth} exceeds max_depth {max_depth}")
+        return None
+    status = e.get("status", "open")
+    state.sirke_loops[sid] = {
+        "id": sid,
+        "slug": e.get("slug", ""),
+        "title": e["title"],
+        "status": status,
+        **_scope(e),
+        "author": e["author"],
+        "summary": e["summary"],
+        "problem_id": resolved_pid,
+        "attempt_id": e.get("attempt_id"),
+        "max_depth": max_depth,
+        "max_depth_seen": depth,
+        "budget": e.get("budget", 6),
+        "spoke_count": 0,
+        "record_count": 1,
+        "winner_record_id": None,
+        "best_record_id": None,
+        "legacy_id": e.get("legacy_id", ""),
+        "used_axes": {},
+        "created": e["ts"],
+        "updated": e["ts"],
+    }
+    state.sirke_records[sid] = {
+        "id": sid,
+        "sirke_id": sid,
+        "parent_record_id": None,
+        "op": e["op"],
+        "kind": "circle",
+        "depth": depth,
+        "axis": "",
+        "status": status,
+        "author": e["author"],
+        "summary": e["summary"],
+        "findings": list(e.get("findings", [])),
+        "evidence": list(e.get("evidence", [])),
+        "assumption": e.get("assumption", ""),
+        "scores": None,
+        "problem_id": resolved_pid,
+        "attempt_id": e.get("attempt_id"),
+        "winner_record_id": None,
+        "best_record_id": None,
+        "legacy_id": e.get("legacy_id", ""),
+        **_scope(e),
+        "created": e["ts"],
+    }
+    state.dirty.add(("sirke_loop", sid))
+    state.dirty.add(("sirke_record", sid))
+    return None
+
+
+def _sirke_child_setup(state: State, e: dict) -> tuple[str | None, dict | None, str | None, str | None]:
+    """Validate loop, parent, duplicate record ID, depth, and optional SIM links."""
+    sid = e["sirke_id"]
+    loop = state.sirke_loops.get(sid)
+    if loop is None:
+        return sid, None, None, None
+    parent_id = e.get("parent_record_id") or sid
+    parent = state.sirke_records.get(parent_id)
+    if parent is None:
+        return parent_id, None, None, None
+    if parent["sirke_id"] != sid:
+        state.anomalies.append(
+            f"{e['eid']}: {e['op']} parent {parent_id} belongs to loop {parent['sirke_id']}, not {sid}"
+        )
+        return None, None, None, None
+    if e["id"] in state.sirke_records:
+        state.anomalies.append(f"{e['eid']}: sirke record {e['id']} added twice")
+        return None, None, None, None
+    missing, resolved_pid = _check_sirke_links(state, e)
+    if missing is not None:
+        return missing, None, None, None
+    for ref_key in ("winner_record_id", "best_record_id"):
+        ref_id = e.get(ref_key)
+        if ref_id is not None:
+            ref_rec = state.sirke_records.get(ref_id)
+            if ref_rec is None:
+                return ref_id, None, None, None
+            if ref_rec["sirke_id"] != sid:
+                state.anomalies.append(
+                    f"{e['eid']}: {e['op']} {ref_key} {ref_id} belongs to loop {ref_rec['sirke_id']}, not {sid}"
+                )
+                return None, None, None, None
+    if e["depth"] > loop["max_depth"]:
+        state.anomalies.append(
+            f"{e['eid']}: {e['op']} depth {e['depth']} exceeds loop max_depth {loop['max_depth']}"
+        )
+        return None, None, None, None
+    return None, loop, parent_id, resolved_pid
+
+
+def _append_sirke_record(
+    state: State,
+    e: dict,
+    loop: dict,
+    parent_id: str,
+    resolved_pid: str | None,
+    *,
+    kind: str,
+    axis: str = "",
+    status: str,
+    scores: dict | None = None,
+    loop_updates: dict | None = None,
+) -> None:
+    sid = e["sirke_id"]
+    rec_id = e["id"]
+    state.sirke_records[rec_id] = {
+        "id": rec_id,
+        "sirke_id": sid,
+        "parent_record_id": parent_id,
+        "op": e["op"],
+        "kind": kind,
+        "depth": e["depth"],
+        "axis": axis,
+        "status": status,
+        "author": e["author"],
+        "summary": e["summary"],
+        "findings": list(e.get("findings", [])),
+        "evidence": list(e.get("evidence", [])),
+        "assumption": e.get("assumption", ""),
+        "scores": scores,
+        "problem_id": resolved_pid,
+        "attempt_id": e.get("attempt_id"),
+        "winner_record_id": e.get("winner_record_id"),
+        "best_record_id": e.get("best_record_id"),
+        "legacy_id": e.get("legacy_id", ""),
+        **_scope(e),
+        "created": e["ts"],
+    }
+    updates = {
+        "max_depth_seen": max(loop["max_depth_seen"], e["depth"]),
+        "record_count": loop["record_count"] + 1,
+        "updated": e["ts"],
+        **(loop_updates or {}),
+    }
+    state.sirke_loops[sid] = {**loop, **updates}
+    state.dirty.add(("sirke_record", rec_id))
+    state.dirty.add(("sirke_loop", sid))
+
+
+def _sirke_verdict(state: State, e: dict) -> str | None:
+    missing, loop, parent_id, resolved_pid = _sirke_child_setup(state, e)
+    if missing is not None or loop is None:
+        return missing
+    attempt_author = None
+    if e.get("attempt_id"):
+        attempt_author = state.attempts[e["attempt_id"]]["author"]
+    reason = gate.sirke_verdict_refusal(e["author"], e.get("evidence"), attempt_author)
+    if reason:
+        state.anomalies.append(f"{e['eid']}: sirke.verdict refused, {reason}")
+        return None
+    loop_updates = {}
+    if loop["status"] not in SIRKE_TERMINAL_STATUSES:
+        loop_updates["status"] = e["status"]
+    _append_sirke_record(
+        state, e, loop, parent_id, resolved_pid,
+        kind="verdict", status=e["status"], loop_updates=loop_updates,
+    )
+    return None
+
+
+def _sirke_spoke(state: State, e: dict) -> str | None:
+    missing, loop, parent_id, resolved_pid = _sirke_child_setup(state, e)
+    if missing is not None or loop is None:
+        return missing
+    kind = e.get("kind", "spoke")
+    axis = e["axis"]
+    bucket = f"{parent_id}|{e['depth']}|{kind}"
+    siblings = loop["used_axes"].get(bucket, [])
+    reason = gate.sirke_axis_refusal(kind, e["depth"], axis, siblings)
+    if reason:
+        state.anomalies.append(f"{e['eid']}: sirke.spoke refused, {reason}")
+        return None
+    used_axes = loop["used_axes"]
+    if axis:
+        used_axes = {**used_axes, bucket: [*siblings, axis]}
+    loop_updates = {"used_axes": used_axes}
+    if kind == "spoke":
+        loop_updates["spoke_count"] = loop["spoke_count"] + 1
+    if loop["status"] in ("open", "no-go"):
+        loop_updates["status"] = "running"
+    _append_sirke_record(
+        state, e, loop, parent_id, resolved_pid,
+        kind=kind, axis=axis, status=e["status"], loop_updates=loop_updates,
+    )
+    return None
+
+
+def _sirke_compare(state: State, e: dict) -> str | None:
+    missing, loop, parent_id, resolved_pid = _sirke_child_setup(state, e)
+    if missing is not None or loop is None:
+        return missing
+    ev_err = gate.sirke_evidence_refusal(e.get("evidence"))
+    if ev_err:
+        state.anomalies.append(f"{e['eid']}: sirke.compare refused, {ev_err}")
+        return None
+    sc_err = gate.sirke_scores_refusal(e.get("scores"))
+    if sc_err:
+        state.anomalies.append(f"{e['eid']}: sirke.compare refused, {sc_err}")
+        return None
+    _append_sirke_record(
+        state, e, loop, parent_id, resolved_pid,
+        kind="comparison", status=e.get("status", "closed"), scores=e["scores"],
+    )
+    return None
+
+
+def _sirke_decide(state: State, e: dict) -> str | None:
+    missing, loop, parent_id, resolved_pid = _sirke_child_setup(state, e)
+    if missing is not None or loop is None:
+        return missing
+    ev_err = gate.sirke_evidence_refusal(e.get("evidence"))
+    if ev_err:
+        state.anomalies.append(f"{e['eid']}: sirke.decide refused, {ev_err}")
+        return None
+    loop_updates = {}
+    # Branch-level "pruned" decisions do not overwrite the loop's overall status.
+    if e["status"] != "pruned":
+        loop_updates["status"] = e["status"]
+    if e.get("winner_record_id"):
+        loop_updates["winner_record_id"] = e["winner_record_id"]
+    _append_sirke_record(
+        state, e, loop, parent_id, resolved_pid,
+        kind="decision", status=e["status"], scores=e.get("scores"),
+        loop_updates=loop_updates,
+    )
+    return None
+
+
+def _sirke_escalate(state: State, e: dict) -> str | None:
+    missing, loop, parent_id, resolved_pid = _sirke_child_setup(state, e)
+    if missing is not None or loop is None:
+        return missing
+    ev_err = gate.sirke_evidence_refusal(e.get("evidence"))
+    if ev_err:
+        state.anomalies.append(f"{e['eid']}: sirke.escalate refused, {ev_err}")
+        return None
+    status = e.get("status", "escalated")
+    loop_updates = {}
+    if loop["status"] not in ("winner", "merged-in", "closed"):
+        loop_updates["status"] = status
+    if e.get("best_record_id"):
+        loop_updates["best_record_id"] = e["best_record_id"]
+    _append_sirke_record(
+        state, e, loop, parent_id, resolved_pid,
+        kind="escalation", status=status, loop_updates=loop_updates,
+    )
+    return None
+
+
 HANDLERS = {
     "fact.put": _fact_put,
     "fact.retire": _fact_retire,
+    "fact.link": _fact_link,
+    "fact.unlink": _fact_unlink,
     "problem.open": _problem_open,
     "problem.cite": _problem_cite,
     "problem.close": _problem_close,
     "problem.merge": _problem_merge,
     "attempt.add": _attempt_add,
     "attempt.observe": _attempt_observe,
+    "sirke.open": _sirke_open,
+    "sirke.verdict": _sirke_verdict,
+    "sirke.spoke": _sirke_spoke,
+    "sirke.compare": _sirke_compare,
+    "sirke.decide": _sirke_decide,
+    "sirke.escalate": _sirke_escalate,
 }
-CREATES = {"fact.put": "id", "problem.open": "id", "attempt.add": "id"}
+CREATES = {
+    "fact.put": "id",
+    "problem.open": "id",
+    "attempt.add": "id",
+    "sirke.open": "sirke_id",
+    "sirke.verdict": "id",
+    "sirke.spoke": "id",
+    "sirke.compare": "id",
+    "sirke.decide": "id",
+    "sirke.escalate": "id",
+}
 # Ops that only the full fold may run, because they touch many records.
 FULL_ONLY = {"problem.merge"}
 

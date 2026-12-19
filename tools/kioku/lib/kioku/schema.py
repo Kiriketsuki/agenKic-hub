@@ -7,6 +7,7 @@ the reference jsonschema library on accept and reject cases.
 """
 
 import json
+import math
 import re
 from datetime import datetime
 from functools import lru_cache
@@ -25,6 +26,7 @@ TYPES = {
     "string": lambda v: isinstance(v, str),
     "boolean": lambda v: isinstance(v, bool),
     "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v),
 }
 
 
@@ -69,7 +71,7 @@ def errors(value, schema: dict, path: str = "$") -> list[str]:
             out.append(f"{path}: shorter than {schema['minLength']}")
         if "pattern" in schema and not re.search(schema["pattern"], value):
             out.append(f"{path}: does not match {schema['pattern']}")
-    if isinstance(value, int) and not isinstance(value, bool):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         if "minimum" in schema and value < schema["minimum"]:
             out.append(f"{path}: below {schema['minimum']}")
     if isinstance(value, list) and "items" in schema:
@@ -95,13 +97,19 @@ def validate(event: dict) -> None:
     """Raise SchemaError when the event does not match the schema for its op.
 
     The ts pattern checks the shape only. This function also parses ts, so a
-    date such as month 13 fails.
+    date such as month 13 fails. It also enforces RFC 8259 finite JSON numbers
+    across nested objects (rejecting NaN and Infinity, which Python's jsonschema
+    accepts on in-memory floats).
     """
     if not isinstance(event, dict) or not isinstance(event.get("op"), str):
         raise SchemaError("event must be an object with a string 'op'")
     problems = errors(event, load(event["op"]))
     if problems:
         raise SchemaError("; ".join(problems))
+    try:
+        json.dumps(event, allow_nan=False)
+    except ValueError as error:
+        raise SchemaError(f"$: non-RFC-8259 number: {error}") from None
     try:
         datetime.strptime(event["ts"], TS_FORMAT)
     except ValueError as error:

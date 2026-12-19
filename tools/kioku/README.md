@@ -27,7 +27,12 @@ Rules for the event log:
   `write()` call under the lock.
 - Each event must match `schemas/<op>.schema.json` before the write.
 - IDs carry the machine prefix: `<host>.<letter>-<16 Crockford chars>`, for example
-  `dev-laptop.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt.
+  `dev-laptop.P-01M8EVG0FJ4M4P3M`. Letters: E event, F fact, P problem, A attempt,
+  S Sirke loop, R Sirke record.
+- Sirke records and fact links live in the same `events*.jsonl` segments as facts,
+  problems, and attempts. That single stream reuses `.gitattributes` union merge,
+  `.kioku.lock`, atomic cross-entity batches, segment rotation, incremental
+  `st_segments` tracking, and `kioku rebuild --check`.
 - A writer never renames a segment. At 50 MB (`KIOKU_ROTATE_BYTES`, fallback
   `SIM_ROTATE_BYTES`) it starts the next segment. Two clones that start the same new
   segment still merge with the union driver.
@@ -39,9 +44,9 @@ Rules for the event log:
   new bytes and writes only the rows it touched, in one transaction. One new event
   costs about the same at 50k and at 200k events.
 - The index replays the log after a segment rewrite, an out-of-order event, a
-  problem merge or an index version change. Version 4 rebuilds a version 3 index
-  on first open. It leaves the event files intact and uses empty strings for
-  missing `axis` and `assumption` fields.
+  problem merge or an index version change. Version 5 rebuilds older version 3 and
+  version 4 indexes on first open. It leaves the event files intact and adds the
+  `fact_links`, `sirke_loops`, and `sirke_records` tables.
 - The hook reads at most 4 MB of new log (`KIOKU_HOOK_BUDGET_BYTES`, fallback
   `SIM_HOOK_BUDGET_BYTES`). For more, it shows the old index with an "index stale"
   warning and updates the index in the background.
@@ -52,12 +57,20 @@ Rules for the event log:
 |:---|:---|
 | `fact.put` | Create or replace a fact (`user`, `project`, `reference`) |
 | `fact.retire` | Mark a fact as wrong or stale |
+| `fact.link` | Create or update a typed edge between two facts or problems |
+| `fact.unlink` | Remove a typed edge between two facts or problems |
 | `problem.open` | Open a problem: a root-cause hypothesis |
 | `problem.cite` | Count a citation of a problem before an edit |
 | `problem.close` | Close a problem |
 | `problem.merge` | Alias one problem to another. Both attempt lists stay |
 | `attempt.add` | Add an attempt with its prediction. It stays pending |
 | `attempt.observe` | Record the outcome. The judge must differ from the author |
+| `sirke.open` | Open a Sirke search loop and create its root `circle` record |
+| `sirke.verdict` | Record a `go` or `no-go` reviewer verdict with evidence |
+| `sirke.spoke` | Record a spoke, idea, turn, or postmortem with orthogonal axis |
+| `sirke.compare` | Record a comparison of candidate spokes with scores and evidence |
+| `sirke.decide` | Record a branch or loop decision (`winner`, `pruned`, `merged-in`, `parked`, `closed`, `go`) |
+| `sirke.escalate` | Record a loop escalation with evidence and optional best draft |
 
 Every event carries `account` (a lowercase slug, default `personal`) and `repo` (git
 toplevel name, or `*`). Account slugs use 1 to 32 characters matching
@@ -98,10 +111,76 @@ lists anomalies and broken lines.
 
 ## Commands
 
-`kioku read | search | brief | show | cite | predict | observe | pending | fact | merge | rebuild`.
+`kioku read | search | brief | show | cite | predict | observe | pending | fact | graph | sirke | merge | rebuild`.
 Place global flags (`--account`, `--repo`, `--actor`, `--all-scopes`) before the
 subcommand, for example `kioku --all-scopes read` or `kioku --account work pending`.
 Run `kioku <command> --help` for flags. See `skills/core/kioku/SKILL.md` for the workflow.
+
+### Fact graph links
+
+Link facts and problems with typed directed edges (`relates_to`, `supersedes`,
+`contradicts`, `belongs_to`):
+
+```bash
+kioku fact link "$from_id" "$to_id" --type relates_to --note "same failure mode" --weight 0.8 --json
+kioku fact unlink "$from_id" "$to_id" --type relates_to --reason "merged" --json
+kioku graph --json
+```
+
+`kioku graph --json` exports the scoped memory and Sirke graph for external tools
+such as Deva Code:
+
+```json
+{
+  "schemaVersion": 1,
+  "scope": { "account": "personal", "repo": "demo", "allScopes": false },
+  "facts": [],
+  "problems": [],
+  "attempts": [],
+  "factLinks": [],
+  "sirkeLoops": [],
+  "sirkeRecords": []
+}
+```
+
+Scope filtering applies `account = ? AND repo IN (?, '*')` to every table, or drops
+the filter when `--all-scopes` is set. Canonical `problems` exclude merged alias
+stubs and list them in `aliases`. `sirkeRecords` include all records that belong to
+the returned `sirkeLoops`, with both `axis` (`A` to `F` or `""`) and `axis_label`
+(`premise`, `approach`, `scope`, `tool`, `order`, `source_of_truth`).
+
+### Sirke (formalized Circle Rule)
+
+Sirke records Circle Rule loops in `events*.jsonl` and projects them into
+`sirke_loops` and `sirke_records` in `kioku.db`. Every `kioku sirke` subcommand
+supports `--json`:
+
+```bash
+kioku sirke open --title "Fix lock contention" --summary "Start Spoke 0" --slug lock-fix --json
+kioku sirke verdict "$sid" --status no-go --depth 0 --summary "F1 open" --evidence "ci-log" --findings F1 --json
+kioku sirke spoke "$sid" --parent "$vid" --depth 1 --axis B --summary "Split lock" --assumption "shared fd" --json
+kioku sirke compare "$sid" --parent "$vid" --depth 1 --summary "B wins" --evidence "pytest" --scores '{"B":{"failing":0}}' --json
+kioku sirke decide "$sid" --parent "$cid" --depth 1 --status winner --winner "$sp_id" --summary "Ship B" --evidence "pr#1" --json
+kioku sirke escalate "$sid" --depth 2 --summary "Budget exhausted" --evidence "postmortems" --json
+kioku sirke show "$sid" --json
+kioku sirke list --json
+kioku sirke import-circle /path/to/circle/records --json
+```
+
+`gate.py` enforces Sirke invariants on both CLI writes and log folds:
+
+- `sirke.verdict`, `sirke.compare`, `sirke.decide`, and `sirke.escalate` require at
+  least one non-blank evidence entry.
+- `sirke.compare` requires a non-empty `scores` object.
+- `sirke.spoke` requires a non-empty axis (`A` to `F`) at `depth >= 1` for `spoke` and
+  `idea` records, and rejects duplicate axes among siblings sharing the same parent,
+  depth, and `kind`.
+- `sirke.verdict` with a linked `attempt_id` enforces `judge != author` against the
+  linked SIM attempt.
+- `depth` must stay within `0..max_depth` (default `max_depth = 3`).
+- `kioku sirke import-circle <records-dir>` converts legacy Circle JSONL files using
+  deterministic `import.S-*`, `import.R-*`, and `import.E-*` IDs so repeated runs
+  and cross-clone merges stay idempotent.
 
 Other entry points:
 
