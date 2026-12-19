@@ -1,0 +1,78 @@
+# Path routing overrides for docs/.kilint.toml.
+# _deep_merge replaces [[paths]] wholesale, so keep shipped rules here
+# alongside the docs/decks and docs/specs exemptions.
+
+[[paths]]
+glob = "**/journal/**"
+profile = "off"
+
+[[paths]]
+glob = "**/journals/**"
+profile = "off"
+
+[[paths]]
+glob = "**/daily-notes/**"
+profile = "off"
+
+[[paths]]
+glob = "**/diary/**"
+profile = "off"
+
+[[paths]]
+glob = "**/reference/**"
+profile = "off"
+
+[[paths]]
+glob = "**/node_modules/**"
+profile = "off"
+
+[[paths]]
+glob = "**/.git/**"
+profile = "off"
+
+# Long-form writing with a voice.
+[[paths]]
+glob = "**/lectures/**"
+profile = "prose"
+
+[[paths]]
+glob = "**/essays/**"
+profile = "prose"
+
+[[paths]]
+glob = "**/digital-garden/**"
+profile = "prose"
+
+# Procedures and anything a reader follows under pressure.
+[[paths]]
+glob = "**/ERROR*.md"
+profile = "strict"
+
+[[paths]]
+glob = "**/runbook*.md"
+profile = "strict"
+
+[[paths]]
+glob = "**/RUNBOOK*.md"
+profile = "strict"
+
+[[paths]]
+glob = "**/migrations/**"
+profile = "strict"
+
+# Decks and specs under docs/ are exempt from STE prose linting.
+[[paths]]
+glob = "decks/**"
+profile = "off"
+
+[[paths]]
+glob = "**/decks/**"
+profile = "off"
+
+[[paths]]
+glob = "specs/**"
+profile = "off"
+
+[[paths]]
+glob = "**/specs/**"
+profile = "off"

@@ -40,7 +40,7 @@ lists the agent types on the author's machine. It is a snapshot, not the source 
 | Pipeline orchestration | `Agents Orchestrator` | `general-purpose` |
 | MCP server building | `MCP Builder` | `Senior Developer` |
 | Robotics, ROS, vehicle control | `Robotics & ROS Engineer` | `general-purpose` |
-| Aurrigo Visual Explainer pages | `Aurrigo Visual Explainer` | `general-purpose` |
+| Visual Explainer pages | `Visual Explainer` | `general-purpose` |
 | Teaching material, lectures, assessments | `Lecturer Assistant` | `Technical Writer` |
 | Claude Code questions | `claude-code-guide` | -- |
 | Second model on a diagnosis or implementation | `codex:codex-rescue` | `clodeks:codex-exec` |

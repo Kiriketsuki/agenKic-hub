@@ -126,7 +126,7 @@ Produce the enriched release notes in this structure:
 
 Added the core authentication building blocks (login flow, token refresh, session
 persistence) ported from the Phase 8 design handoff document. The implementation
-follows the existing pattern from AutoConnect's auth module but adapted for the
+follows the existing pattern from the core auth module but adapted for the
 component library's composable architecture. Review discussion centered on whether
 to bundle the token store or expose it as a peer dependency — settled on bundling
 for simplicity since downstream consumers all use the same store.

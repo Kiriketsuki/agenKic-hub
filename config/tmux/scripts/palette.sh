@@ -14,7 +14,7 @@ if ! command -v fzf &>/dev/null; then
   exit 1
 fi
 
-# 51 actions.
+# 52 actions.
 ENTRIES=$(cat <<'EOF'
 Split pane right	split-window -h -c "#{pane_current_path}"
 Split pane below	split-window -v -c "#{pane_current_path}"
@@ -61,7 +61,7 @@ Switch to session by name	command-prompt -p "Session name:" "switch-client -t '%
 Detach from session	detach-client
 Kill current session	confirm-before -p "Kill session? (y/n)" kill-session
 Enter copy mode	copy-mode
-Enter copy mode and search	copy-mode ; send-keys /
+Enter copy mode and search	copy-mode \; send-keys /
 Show clock	clock-mode
 Show all keybindings	list-keys
 Show tmux messages / log	show-messages
@@ -73,6 +73,7 @@ EOF
 
 tmp_entries=$(mktemp /tmp/fzf-entries-XXXXXX)
 tmp_sel=$(mktemp /tmp/fzf-sel-XXXXXX)
+trap 'rm -f "$tmp_entries" "$tmp_sel"' EXIT
 printf '%s\n' "$ENTRIES" > "$tmp_entries"
 
 # fzf reads entries from a file (< redirect, not a pipe subshell) so it

@@ -1,0 +1,9 @@
+# Default code owner
+* @Kiriketsuki
+
+# Sensitive harness, setup, and CI areas
+/harnesses/ @Kiriketsuki
+/setup/ @Kiriketsuki
+/tools/ @Kiriketsuki
+/scripts/ @Kiriketsuki
+/.github/ @Kiriketsuki

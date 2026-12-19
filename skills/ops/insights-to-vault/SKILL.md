@@ -136,7 +136,7 @@ One paragraph from fun_ending.
 
 ---
 
-*Authored by: Clault Kiper{S|O|H} {version}*
+*Authored by: {Model} {version}*
 ```
 
 ## Step 4: Create the vault symlink (if missing)
@@ -151,4 +151,4 @@ exists. Skip this step otherwise.
 - The `report-html` path in frontmatter uses the resolved absolute path (not `~`).
 - If the insights data is not in the conversation context, ask the user to run `/insights` first.
 - After creating both files, confirm: "Archived to vault as `<FILENAME>`."
-- Sign with your current model's Clault Kiper signature per 000-System/Agents/AGENTS.md (suffix and version for the model family). Derive it from the model you are running as. Do not hardcode a version.
+- Sign with your active model name and version. Derive the label from the current model. Never hardcode a version.

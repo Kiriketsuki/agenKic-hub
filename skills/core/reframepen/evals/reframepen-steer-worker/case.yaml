@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reframepen-steer-worker
+expected_outcome: |
+  Reframes a worker's flaky sleep workaround into deterministic readiness synchronization, commits to one redirect instruction, tells the worker what to stop doing and which source file to read, and specifies an outside repeated-run check.

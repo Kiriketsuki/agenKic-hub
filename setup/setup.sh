@@ -292,9 +292,9 @@ clear_target() {
     if [ -d "$dst" ]; then
         # A parent symlink can make dst the source directory itself. Then the
         # contents match and a removal would delete the repo copy.
-        if [ "$(cd "$dst" && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then
+        if [ -d "$src" ] && [ "$(cd "$dst" && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then
             log "  skip: $dst resolves to the source directory itself"
-            return 0
+            return 1
         fi
         if same_content "$src" "$dst"; then
             if [ "$DRY_RUN" = 1 ]; then log "  [dry] remove identical directory $dst"; return 0; fi
@@ -310,6 +310,13 @@ clear_target() {
         return 1
     fi
     if [ -e "$dst" ]; then
+        local dst_real src_real
+        dst_real="$(phys_path "$dst" 2>/dev/null || true)"
+        src_real="$(phys_path "$src" 2>/dev/null || true)"
+        if [ -n "$dst_real" ] && [ "$dst_real" = "$src_real" ]; then
+            log "  skip: $dst resolves to the source file itself"
+            return 1
+        fi
         if same_content "$src" "$dst"; then
             if [ "$DRY_RUN" = 1 ]; then log "  [dry] replace identical file $dst"; return 0; fi
             rm -f "$dst" || { fail "cannot remove $dst"; return 1; }
@@ -627,27 +634,45 @@ FILES
 list_components() {
     local c
     for c in "$COMPONENTS_DIR"/*.conf; do
+        [ -f "$c" ] || continue
         read_manifest_key "$c" name
+    done
+}
+
+list_component_rows() {
+    local c name desc
+    for c in "$COMPONENTS_DIR"/*.conf; do
+        [ -f "$c" ] || continue
+        name="$(read_manifest_key "$c" name)"
+        desc="$(read_manifest_key "$c" desc)"
+        printf '%s\t%s\n' "$name" "$desc"
     done
 }
 
 # Simple checkbox picker: toggle by number, a = all, empty line = confirm.
 pick_components() {
-    local names sel i n line
-    names="$(list_components)"
-    n=$(printf '%s\n' "$names" | wc -l | tr -d ' ')
+    local rows sel i n line mark name desc tab
+    tab="$(printf '\t')"
+    rows="$(list_component_rows)"
+    n=$(printf '%s\n' "$rows" | grep -c .)
     sel=""
     while :; do
         i=0
         printf '\nComponents:\n' >&2
-        while IFS= read -r line; do
+        while IFS="$tab" read -r name desc; do
+            [ -n "$name" ] || continue
             i=$((i + 1))
             case " $sel " in
-                *" $i "*) printf '  [x] %2d) %s\n' "$i" "$line" >&2 ;;
-                *)        printf '  [ ] %2d) %s\n' "$i" "$line" >&2 ;;
+                *" $i "*) mark="x" ;;
+                *)        mark=" " ;;
             esac
+            if [ -n "$desc" ]; then
+                printf '  [%s] %2d) %-20s  %s\n' "$mark" "$i" "$name" "$desc" >&2
+            else
+                printf '  [%s] %2d) %s\n' "$mark" "$i" "$name" >&2
+            fi
         done <<EOF
-$names
+$rows
 EOF
         printf 'Toggle number, a = all, enter = confirm: ' >&2
         read -r line || break
@@ -663,11 +688,12 @@ EOF
         fi
     done
     i=0
-    while IFS= read -r line; do
+    while IFS="$tab" read -r name _; do
+        [ -n "$name" ] || continue
         i=$((i + 1))
-        case " $sel " in *" $i "*) printf '%s\n' "$line" ;; esac
+        case " $sel " in *" $i "*) printf '%s\n' "$name" ;; esac
     done <<EOF
-$names
+$rows
 EOF
 }
 
@@ -690,27 +716,42 @@ prompt_variables() {
 main() {
     while [ $# -gt 0 ]; do
         case "$1" in
-            --profile) PROFILE="${2:-}"; shift 2 ;;
+            --profile)
+                [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--profile requires a path"
+                PROFILE="$2"
+                shift 2
+                ;;
             --dry-run) DRY_RUN=1; shift ;;
             --force) FORCE=1; shift ;;
             -h|--help) log "usage: setup.sh [--profile answers.yml] [--dry-run] [--force]"; exit 0 ;;
             *) die "unknown flag: $1" ;;
         esac
     done
-    local selected c name
+    local selected known unknown="" c name
     if [ -n "$PROFILE" ]; then
         load_answers "$PROFILE"
-        selected="$(get_answer components | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$')"
+        selected="$(get_answer components | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$')"
         [ -n "$selected" ] || die "profile has no components: line"
     else
         selected="$(pick_components)"
         [ -n "$selected" ] || { log "nothing selected, exiting"; exit 0; }
         prompt_variables
     fi
+    known="$(list_components)"
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        if ! printf '%s\n' "$known" | grep -Fxq "$name"; then
+            unknown="${unknown:+$unknown, }$name"
+        fi
+    done <<EOF
+$selected
+EOF
+    [ -z "$unknown" ] || die "unknown component(s): $unknown"
     log ""
     for c in "$COMPONENTS_DIR"/*.conf; do
+        [ -f "$c" ] || continue
         name="$(read_manifest_key "$c" name)"
-        if printf '%s\n' "$selected" | grep -qx "$name"; then
+        if printf '%s\n' "$selected" | grep -Fxq "$name"; then
             run_component "$c"
         fi
     done

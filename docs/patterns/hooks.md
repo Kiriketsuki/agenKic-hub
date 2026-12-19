@@ -38,6 +38,18 @@ The hooks in this repo fall into three families.
 
 ## The ported hooks
 
+| Script | Event and matcher | Role |
+|:---|:---|:---|
+| `gh-check-before-create.sh` | `PreToolUse` (`Bash`) | Naming, draft-PR merge block, and relabel checks |
+| `lint-precommit.sh` | `PreToolUse` (`Bash`) | Read-only linter gate before `git commit` |
+| `large-file-check.sh` | `PreToolUse` (`Bash`) | Blocks commits with files over 100MB |
+| `pre-push-auth.sh` | `PreToolUse` (`Bash`) | Verifies remote owner matches active `gh` account |
+| `agent-route-suggest.sh` | `PreToolUse` (`Agent`) | Suggests `agent-route` when the caller omits `subagent_type` |
+| `python-syntax-check.sh` | `PostToolUse` (`Edit\|Write`) | Parses edited `.py` files with `ast` |
+| `playwright-reaper.sh` | `PostToolUse` (`mcp__.*playwright.*`), `SessionStart`, `Stop` | Closes orphan servers and idle Playwright browsers |
+| `stop-verify-gate.sh` | `Stop` | Runs `.claude/verify.sh` before finishing a turn |
+| `preflight-check.sh` | `SessionStart` | Reports lock files, node path, and stale git locks |
+
 ### Guard rails (PreToolUse, matcher `Bash`)
 
 **`gh-check-before-create.sh`** enforces git and GitHub naming. The example settings run it separately with `git` and `gh` arguments via `if` rules, and the script defaults to `all`. It reads `.cwd` from hook input, resolves the target repository with `git -C`, and runs `gh` in that directory. Branch names must match `<type>/<issue>-<kebab-description>`. PR titles must follow conventional commits or a documented bracketed style. Both violations exit 2.
@@ -67,6 +79,10 @@ Commit messages and short issue titles emit warnings only. The hook blocks mergi
 ### Environment health (SessionStart)
 
 **`preflight-check.sh`** prints `[PREFLIGHT]` warnings at session start: package-manager lock files, node availability, and stale git `index.lock` files. A healthy host prints nothing. It always exits 0. The model reads the report and resolves blockers before they surface mid-task.
+
+### Resource cleanup (PostToolUse, SessionStart, Stop)
+
+**`playwright-reaper.sh`** stops Playwright MCP browsers from accumulating across sessions. In `PostToolUse` (matcher `mcp__.*playwright.*`), `mark` updates a timestamp file per Claude session under `$XDG_RUNTIME_DIR/pw-reaper/`. In `SessionStart` and `Stop`, `sweep` detaches a background pass at most once every 60 seconds (`PW_REAPER_SWEEP_SECS`). The pass ends orphan Playwright MCP servers reparented to PID 1 or `systemd` while sparing non-Claude servers. It also closes browsers idle for 10 minutes (`PW_REAPER_IDLE_SECS=600`) while keeping the MCP server up. Pass `run` with `PW_REAPER_DRY_RUN=1` to test in the foreground. It always exits 0 so cleanup never blocks a session.
 
 ## Not ported
 

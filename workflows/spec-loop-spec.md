@@ -81,10 +81,10 @@ sonnet/opus tiering are manual driver work. Large specs are slow and labour-inte
 ## Technical Plan
 
 **Affected Components**:
-- NEW `000-System/Agents/Claude/workflows/spec-loop.mjs`: the orchestrator.
-- NEW `000-System/Agents/Claude/workflows/spec-loop.md`: driver/usage doc.
-- EDIT `000-System/Agents/Claude/workflows/council-loop.mjs`: merge step (`:247-250`). Add `gh pr ready` before `gh pr merge`. Report accurate draft-stop reason.
-- EDIT `000-System/Agents/Claude/workflows/feature-loop.mjs`: add hybrid routing + dynamic-model defaults (`:62-63`, `:167`, `:179`).
+- NEW `workflows/spec-loop.mjs`: the orchestrator.
+- NEW `workflows/spec-loop.md`: driver/usage doc.
+- EDIT `workflows/council-loop.mjs`: merge step (`:247-250`). Add `gh pr ready` before `gh pr merge`. Report accurate draft-stop reason.
+- EDIT `workflows/feature-loop.mjs`: add hybrid routing + dynamic-model defaults (`:62-63`, `:167`, `:179`).
 
 **`spec-loop.mjs` args**:
 ```jsonc
@@ -243,11 +243,8 @@ Feature: Spec-Loop Parallel Orchestrator
 
 ## References
 
-- `000-System/Agents/Claude/workflows/feature-loop.md`: driver model, worktree parallelism, resumability
-- `000-System/Agents/Claude/workflows/feature-loop.mjs`: pipeline + `tryAgent`/`RESUMABLE` pattern to reuse
-- `000-System/Agents/Claude/workflows/council-loop.mjs`: council gate reused serially, merge step patched
+- `workflows/feature-loop.md`: driver model, worktree parallelism, resumability
+- `workflows/feature-loop.mjs`: pipeline + `tryAgent`/`RESUMABLE` pattern to reuse
+- `workflows/council-loop.mjs`: council gate reused serially, merge step patched
 - `~/.claude/skills/agent-route/SKILL.md` + `references/agent-catalog.md`: routing table + fallback logic source
 - Workflow tool semantics: one-level `workflow()` nesting, `agent({isolation:'worktree'})`, `parallel()` concurrency cap
-
----
-*Authored by: Clault KiperO 4.8*

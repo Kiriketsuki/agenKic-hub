@@ -98,5 +98,5 @@ Link the artifact, rubric, and scorecard. Show a short table of rounds and dimen
 - [contracts.md](references/contracts.md): config, rubric, review JSON, and state semantics.
 - [reviewer-prompt.md](references/reviewer-prompt.md): independent reviewer instructions.
 - [defaults.json](references/defaults.json): starting settings.
-- [autoconnect-rubric.json](references/autoconnect-rubric.json): mapping dimensions and original criterion weights with prototype anchors.
+- [soft-matte-rubric.json](references/soft-matte-rubric.json): mapping dimensions and original criterion weights with prototype anchors.
 - [evaluate.py](scripts/evaluate.py): validation, snapshots, and scoring. Requires Python 3.10 or later, with no third-party packages.

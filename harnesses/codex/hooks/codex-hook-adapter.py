@@ -100,15 +100,18 @@ def vault_root() -> Path | None:
     """Return the vault root for the shared Claude hooks, or None.
 
     CODEX_VAULT_ROOT wins when it is set. Otherwise the adapter walks up from
-    its real path to the first directory that holds 000-System. The hub copy
-    and the vault copy both find the vault this way. A machine with no vault
-    gets None, and the target hooks use their own fallback.
+    its real path to the first directory that holds CODEX_VAULT_MARKER
+    (default ".obsidian"). A machine with no matching directory gets None, and
+    the target hooks use their own fallback.
     """
     env = os.environ.get("CODEX_VAULT_ROOT")
     if env:
         return Path(env)
+    marker = os.environ.get("CODEX_VAULT_MARKER", ".obsidian")
+    if not marker:
+        return None
     for parent in Path(__file__).resolve().parents:
-        if (parent / "000-System").is_dir():
+        if (parent / marker).exists():
             return parent
     return None
 

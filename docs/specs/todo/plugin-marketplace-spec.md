@@ -1,5 +1,7 @@
 # Feature: Hub Plugin Marketplace
 
+> **Status:** Unbuilt proposal. None of the plugin marketplace files or layouts below exist in the repository yet.
+
 ## Overview
 
 > **Note (2026-11-25):** The hub removed `continuous-learning-v2`. Drop every row and toggle in this spec that names it, the next time someone revises the spec.
@@ -831,7 +833,7 @@ Feature: Hub Plugin Marketplace
 ## References
 
 - Issue: Kiriketsuki/agenKic-hub#31. PR: #37
-- Related spec: `docs/specs/todo/canon-hub-supercharge-spec.md`
+- Related spec: `docs/specs/done/canon-hub-supercharge-spec.md`
 - Docs read on 2026-10-19: `plugins/overview`, `plugins/create`,
   `plugins/components`, `plugins/manifest-reference`,
   `plugins/create-marketplace`, `plugins/dependencies`, `plugin-evals`,
@@ -839,6 +841,3 @@ Feature: Hub Plugin Marketplace
   `plugins/marketplace-reference`, `plugins/cli-reference` and `skills` for
   cross-checks
 - Bundled reference: the `/workflow-authoring` skill, for `workflow()` nesting
-
----
-*Authored by: Clault KiperO 5.5*

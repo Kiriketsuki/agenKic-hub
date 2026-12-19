@@ -2,7 +2,7 @@
 name: merge-next
 disable-model-invocation: true
 argument-hint: "[optional: next branch name]"
-description: "Squash merge the current branch into its parent, then check out the next sibling branch and rebase it onto the parent."
+description: "Squash merge the current branch into its parent, then check out the next sibling branch and merge the parent into it."
 when_to_use: "Use when the user says \"merge and next\", \"merge-next\", \"done with this feature\", \"merge this and move on\", \"advance to next feature/task/phase\", \"ship this and pick up the next one\", \"wrap up this branch\", or after a council review cycle when the user is satisfied. Also use for any child-to-parent merge followed by advancing to the next sibling, such as an epic into main or a saga. Covers the full hierarchy: task -> feature -> epic -> saga -> main."
 ---
 
@@ -58,8 +58,8 @@ Check for an existing PR:
 gh pr view --json number,title,baseRefName,isDraft,url 2>/dev/null
 ```
 
-**If no PR exists:** Create one. Determine the parent branch (see "Parent Detection" below),
-then create the PR with `gh pr create` targeting the parent as base. Use conventional commit
+**If no PR exists:** Create a draft PR. Determine the parent branch (see "Parent Detection" below),
+then create the PR with `gh pr create --draft` targeting the parent as base. Use conventional commit
 format for the title (e.g., `feat: Trip overview navigation`).
 
 **If a PR exists:** Verify its base branch matches the expected parent. If it does not, warn
@@ -95,13 +95,13 @@ Determine whether there are remaining siblings (see "Sibling Detection" below).
    git fetch origin
    git checkout <next-sibling-branch>
    ```
-3. Rebase onto the parent to pick up the just-merged work and any other previously merged
-   siblings:
+3. Merge the parent into the sibling branch to pick up merged work.
+   The later squash merge drops this merge commit:
    ```bash
-   git rebase origin/<parent-branch>
-   git push --force-with-lease
+   git merge --no-edit origin/<parent-branch>
+   git push
    ```
-4. Report: "Checked out `<branch>`. Rebased onto `<parent>`. Ready to work."
+4. Report: "Checked out `<branch>`. Merged `<parent>` into it. Ready to work."
 
 **If this was the last sibling:**
 1. Report: "That was the last child of `<parent>`. Checking out parent."
@@ -195,8 +195,8 @@ If there is only one, proceed automatically. If there are none, this is the last
 
 ## Edge Cases
 
-**Merge conflicts during rebase:** If the rebase onto the parent produces conflicts, stop and
-report them. Do not auto-resolve -- the user needs to handle these manually or with a
+**Merge conflicts in the parent merge:** If the parent merge produces conflicts, stop and
+report them. Do not auto-resolve. The user needs to handle these manually or with a
 dedicated conflict resolution pass.
 
 **Branch does not exist on remote:** If the next sibling's branch does not exist on the remote
@@ -208,13 +208,13 @@ workflow creates it automatically when someone labels the issue.
 **Current branch is main/saga with no parent:** This skill does not apply -- inform the user
 that they are already at the top level.
 
-**Dirty working tree before rebase:** Stash changes before rebasing, then pop after. Warn the
+**Dirty working tree before the parent merge:** Stash changes before merging, then pop after. Warn the
 user that you reapplied the stashed changes.
 
 ## What NOT to do
 
 - Merge only when the user has given the go for this PR, or an orchestrator merge order names the exact head. Use `--match-head-commit`. The hook does not gate this.
-- Do not force-push to the parent branch
-- Do not delete local branches without asking -- only delete remote branches post-merge
-- Do not skip the rebase step -- the whole point is picking up previously merged work
+- Do not force-push any branch. Merge the parent instead of a rebase.
+- Do not delete local branches without asking. Delete only remote branches after merge.
+- Do not skip the parent merge step. It pulls in previously merged sibling work.
 - Do not create issues or branches for work that does not exist yet

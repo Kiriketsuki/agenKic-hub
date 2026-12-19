@@ -3,7 +3,7 @@
 ## Overview
 
 **User Story**: As the maintainer of both repos, I want a tool to generate
-the Aurrigo fork as an overlay of a pinned hub tag. Then a hub fix
+the private fork as an overlay of a pinned hub tag. Then a hub fix
 reaches the fork through a tag bump instead of a hand copy.
 
 **Problem**: The private work fork is
@@ -41,13 +41,13 @@ until the maintainer overrides it.
 | # | Question | Recommendation | Raised By | Resolved |
 |:--|:---------|:---------------|:----------|:---------|
 | 1 | The hub has no git tag. Its `release.yml` tags only on a merge into a `release` branch, and that branch does not exist. Where do tags come from? | Extend `version-bump.yml` to push an annotated `v<VERSION>` tag after each bump commit on `main`. Tag `v26.0.6.2` by hand once. Hub runners work, so the hub needs no fallback. | Spec author | [ ] |
-| 2 | Where does the fork file map live? The hub is public and the fork is private. | Split it. The hub holds the generic tool and the personal deny list. The fork holds `.hub-overlay.toml` with its include list and owned paths, so no Aurrigo path name reaches the public hub. | Spec author | [ ] |
+| 2 | Where does the fork file map live? The hub is public and the fork is private. | Split it. The hub holds the generic tool and the personal deny list. The fork holds `.hub-overlay.toml` with its include list and owned paths, so no private fork path name reaches the public hub. | Spec author | [ ] |
 | 3 | Allowlist or denylist for the export? | Allowlist. The fork lists the hub paths it takes. The hub deny list stays as a backstop. A new hub file never reaches the fork until the fork lists it. | Spec author | [ ] |
 | 4 | The fork renders `{{workflows_dir}}` in its workflow headers, but `link_children` symlinks workflows and never renders them. Keep the placeholder? | No. Fork headers use the literal `$HOME/.claude/workflows`. The sync tool fails when a header file contains `{{`. | Spec author | [ ] |
 | 5 | Should the hub carry its own `CUSTOMIZE BEFORE FIRST USE` headers? | Yes. Generic headers help hub users too. The sync tool then swaps the hub header block for the fork header block by its marker line. | Spec author | [ ] |
 | 6 | How does the fork bump its version while hosted runners are blocked by billing? | The sync PR carries its own bump commit while `.hub-overlay.toml` sets `version_bump = "local"`. Set it to `"actions"` when runners return, and the tool stops the bump. | Spec author | [ ] |
 | 7 | Which branch type does a sync PR use in the fork? | `task/<n>-sync-hub-<tag>`. The fork already uses `task/` branches, and its bump rules map `task/*` to a patch bump. | Spec author | [ ] |
-| 8 | The fork has an Aurrigo variant of `release-notes-enricher` in `skills/aurrigo/`. The hub has its own copy in `skills/ops/`. Which wins? | The fork variant wins. The fork lists the hub copy under `shadow`, so the tool skips it and the two names never collide in `~/.claude/skills`. | Spec author | [ ] |
+| 8 | The fork has a private variant of `release-notes-enricher` in `skills/<private-group>/`. The hub has its own copy in `skills/ops/`. Which wins? | The fork variant wins. The fork lists the hub copy under `shadow`, so the tool skips it and the two names never collide in `~/.claude/skills`. | Spec author | [ ] |
 | 9 | Do `croc-send` and `insights-to-vault` reach the fork? | No. `croc-send` assumes a personal tailscale relay. `insights-to-vault` writes into a personal vault. Both go on the hub deny list. | Spec author | [ ] |
 | 10 | Should the sync tool create the fork issue itself? | Not in v1. `apply --push` requires `--issue N`. The tool prints the `gh issue create` command when the flag is missing. | Spec author | [ ] |
 | 11 | Does the fork keep `config/hooks/` or adopt `harnesses/claude-code/`? | Keep `config/hooks/` fork-owned until port step P7 lands the settings merge helper in the hub. Then adopt the hub harness and keep only `gh-auth-switch.sh` fork-owned. | Spec author | [ ] |
@@ -158,12 +158,12 @@ tag, because the fork installer must not lose a feature.
 
 | Fork path | Reason |
 |:----------|:-------|
-| `skills/aurrigo/**`, `skills/meetings/**`, `skills/project/**`, `skills/fun/**` | Fork skill groups |
-| `setup/components/skills-aurrigo.conf`, `skills-meetings.conf`, `skills-project.conf`, `skills-fun.conf`, `config-hooks.conf` | Fork components |
+| `skills/<private-group>/**`, `skills/meetings/**`, `skills/project/**`, `skills/fun/**` | Fork skill groups |
+| `setup/components/skills-<private-group>.conf`, `skills-meetings.conf`, `skills-project.conf`, `skills-fun.conf`, `config-hooks.conf` | Fork components |
 | `setup/answers.example.yml`, `setup/hub.conf`, `setup/walkthrough.sh`, `setup/README.md` | Fork variables, brand and onboarding |
 | `setup/**` (phase A only) | The installer stays fork-owned until phase B |
 | `config/**` | Account-aware statusline, the full tmux port, the zsh fragment |
-| `docs/tips/**`, `docs/WALKTHROUGH.md`, `docs/<private-fork>.md`, `docs/deck/**`, `docs/specs/**` | Aurrigo text |
+| `docs/tips/**`, `docs/WALKTHROUGH.md`, `docs/<private-fork>.md`, `docs/deck/**`, `docs/specs/**` | Private fork text |
 | `README.md`, `AGENTS.md`, `VERSION`, `.gitignore`, `.github/**` | Repo identity, version and CI |
 | `.hub-overlay.toml`, `.hub-overlay/**` | The overlay config, lock and headers |
 
@@ -247,24 +247,22 @@ the maintainer machine. Hub CI reads the same list from a repository secret,
 `FORK_SYNC_DENY_PATTERNS`. A missing list fails the gate closed.
 
 **Allowed lines**: an `origin:` frontmatter line or a link that names
-`Kiriketsuki/agenKic-hub`. The hub is public, and the link is attribution. The
-bare word "Aurrigo" stays allowed, because the hub agent catalog names the
-Aurrigo Visual Explainer agent.
+`Kiriketsuki/agenKic-hub`. The hub is public, and the link is attribution.
 
 **Path rules**: the tool rejects a symlink, an absolute path, a path with
 `..`, and any output path outside the fork root. It skips binary files in the
 content gate and lists them in the plan.
 
 **Hub hygiene before the first sync (step M1)**. The scan on 2026-10-19 found
-five tier 1 hits in exportable hub files:
+five tier 1 hits (vault system directory prefixes) in exportable hub files:
 
 | File:line | Hit |
 |:----------|:----|
-| `skills/core/feature-spec/SKILL.md:167` | `000-System/Agents/AGENTS.md` |
-| `skills/writing/kilint/SPEC.md:30` | `000-System/Scripts/kilint/` |
-| `skills/writing/kilint/SPEC.md:293` | `000-System/Scripts/kilint/README.md` |
-| `workflows/spec-loop.md:220` | `000-System/Agents/Claude/workflows/spec-loop.smoke.mjs` |
-| `workflows/spec-loop.smoke.mjs:19` | `000-System/Agents/Claude/workflows/spec-loop.smoke.mjs` |
+| `skills/core/feature-spec/SKILL.md:167` | `<vault-system-dir>/Agents/AGENTS.md` |
+| `skills/writing/kilint/SPEC.md:30` | `<vault-system-dir>/Scripts/kilint/` |
+| `skills/writing/kilint/SPEC.md:293` | `<vault-system-dir>/Scripts/kilint/README.md` |
+| `workflows/spec-loop.md:220` | `<vault-system-dir>/Agents/Claude/workflows/spec-loop.smoke.mjs` |
+| `workflows/spec-loop.smoke.mjs:19` | `<vault-system-dir>/Agents/Claude/workflows/spec-loop.smoke.mjs` |
 
 ### Installer Port Steps
 
@@ -374,7 +372,7 @@ shadow = ["skills/ops/release-notes-enricher/**"]
 
 [fork]
 owned = [
-  "skills/aurrigo/**", "skills/meetings/**",
+  "skills/<private-group>/**", "skills/meetings/**",
   "skills/project/**", "skills/fun/**",
   "setup/**", "config/**",
   "docs/tips/**", "docs/WALKTHROUGH.md", "docs/<private-fork>.md",
@@ -524,7 +522,7 @@ first. Phase B (M9) moves the installer once the ports land.
 
 | Risk | Likelihood | Mitigation |
 |:-----|:-----------|:-----------|
-| A personal path reaches the private fork, or an Aurrigo path reaches the public hub through a port step | Medium | Tier 1 and tier 3 gates in hub CI, in `plan` and in `apply`. The allowlist keeps new hub files out until the fork lists them |
+| A personal path reaches the private fork, or a private fork path reaches the public hub through a port step | Medium | Tier 1 and tier 3 gates in hub CI, in `plan` and in `apply`. The allowlist keeps new hub files out until the fork lists them |
 | The first sync overwrites a fork edit to a shared file | High | Before M8, the M8 PR description lists every hub-managed path where the fork is ahead. The maintainer ports each edit to the hub or moves the path to `owned` |
 | The skill regroup leaves dangling links in `~/.claude/skills` | High | The fork installer already prunes stale links on `--update`. The M8 PR body tells each user to run it |
 | The fork bumps its version twice when runners return | Medium | `version_bump` in `.hub-overlay.toml` is one switch. The tool reads it on each run |
@@ -540,7 +538,7 @@ first. Phase B (M9) moves the installer once the ports land.
 
 ```gherkin
 Feature: Fork Overlay
-  As the maintainer of the hub and the Aurrigo fork
+  As the maintainer of the hub and the private fork
   I want the fork generated as an overlay of a pinned hub tag
   So that a hub fix reaches the fork through a tag bump
 
@@ -679,11 +677,8 @@ Feature: Fork Overlay
 - Issue: Kiriketsuki/agenKic-hub#32
 - Related issues: #31 (plugin marketplace), #34 (council-loop as the single
   council engine), #26 (the council gates the fork lacks)
-- Spec format: `docs/specs/todo/canon-hub-supercharge-spec.md`,
+- Spec format: `docs/specs/done/canon-hub-supercharge-spec.md`,
   `skills/core/feature-spec/SKILL.md`
 - Fork, read only: the private work fork, its
   `setup/setup.sh`, `setup/setup.ps1`, `.github/workflows/ci.yml`
 - Hub installer: `setup/setup.sh`, `setup/setup.ps1`, `setup/components/`
-
----
-*Authored by: Clault KiperO 5.5*

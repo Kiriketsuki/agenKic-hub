@@ -1,17 +1,20 @@
-# AutoConnect Slack posting guard
+# Slack posting guard
 
-Install this hook in the provider profiles that T3 uses. The guard blocks
-message posts, thread replies, schedules, draft creation, and file shares for
-`C0CP8Q5FX7D`. A send with a draft ID uses the same destination check.
-Reads, unshared uploads, and writes to other channel IDs pass. Rigo runs outside these profiles.
+Install this hook in the provider profiles that T3 uses. Set `SLACK_BLOCKED_CHANNELS`
+to a comma-separated list of restricted Slack channel IDs. The guard blocks message
+posts, thread replies, schedules, draft creation, and file shares for those channels.
+A send with a draft ID uses the same destination check. Reads, unshared uploads, and
+writes to other channel IDs pass. When `SLACK_BLOCKED_CHANNELS` is unset or empty, the
+guard fails open and exits 0. Set `SLACK_BLOCK_REASON` to customize the denial text,
+using `{channel}` as a placeholder for the matched channel ID.
 
-## Register on Arch and Windows
+## Register on Linux and Windows
 
 Use Python 3.9 or newer. Keep the script in a stable checkout or copy it to a
 stable local directory. Run one command from that location to generate the
 registration with absolute paths.
 
-- Arch: `python3 slack-posting-guard.py --entry`
+- Linux/macOS: `python3 slack-posting-guard.py --entry`
 - Windows PowerShell: `py -3 .\slack-posting-guard.py --entry`
 
 Merge the printed object into the `hooks.PreToolUse` array in the active
@@ -29,14 +32,14 @@ Use a profile dedicated to T3 if the same provider also runs sessions outside T3
 
 ## Check the installation
 
-Run the command from the generated entry with this JSON on stdin. Expect exit
-code 2 and a denial on stderr.
+Set `SLACK_BLOCKED_CHANNELS=C0EXAMPLE01`. Run the command from the generated entry
+with this JSON on stdin. Expect exit code 2 and a denial on stderr.
 
 ```json
-{"tool_name":"mcp__codex_apps__slack_slack_send_message","tool_input":{"channel_id":"C0CP8Q5FX7D","thread_ts":"123.4"}}
+{"tool_name":"mcp__codex_apps__slack_slack_send_message","tool_input":{"channel_id":"C0EXAMPLE01","thread_ts":"123.4"}}
 ```
 
-Replace the channel with `C0CHV835YPM` and expect exit code 0. These checks
+Replace the channel with `C0ALLOWED02` and expect exit code 0. These checks
 exercise the script without contacting Slack. For provider dispatch verification,
 use an isolated T3 profile with a stub Slack MCP server. Give its send and read
 tools the same names and argument shapes as the connector. Check that the stub

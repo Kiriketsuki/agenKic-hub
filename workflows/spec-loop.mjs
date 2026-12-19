@@ -163,7 +163,7 @@ const ROUTE = Object.freeze({
   'performance': { agentType: 'general-purpose', model: 'sonnet' },
   'rapid prototype': { agentType: 'Senior Developer', model: 'sonnet' },
   'teaching': { agentType: 'Lecturer Assistant', model: 'sonnet' },
-  'visual explainer': { agentType: 'Aurrigo Visual Explainer', model: 'sonnet' },
+  'visual explainer': { agentType: 'Visual Explainer', model: 'sonnet' },
   'claude code': { agentType: 'claude-code-guide', model: 'sonnet' },
 })
 
@@ -765,7 +765,7 @@ if (uniqDomains.length) {
 `You are the AGENT ROUTER. Pick the best agentType + model tier for a build leaf whose domain was not in the static routing table.
 Domain (may be empty/unknown): "${dom || '(none)'}"
 ${dom ? '' : `Because the domain is empty, classify from the leaf's title + briefing instead.\nTitle: ${reps[i] ? reps[i].title : ''}\nBriefing: ${reps[i] ? reps[i].briefing : ''}`}
-Choose agentType from the available agent catalog. Full catalog (all valid values): "Senior Developer", "Backend Architect", "Frontend Developer", "Python Specialist", "Robotics & ROS Engineer", "Technical Writer", "Security Engineer", "Software Architect", "Code Reviewer", "Agents Orchestrator", "MCP Builder", "Git Workflow Master", "Aurrigo Visual Explainer", "Lecturer Assistant", "general-purpose", "Explore", "Plan", "diagnosis", "claude-code-guide", "statusline-setup", "codex:codex-rescue", "clodeks:codex-exec". Choose model from {sonnet, opus, haiku}: opus for complex/cross-cutting/architecture/security work, sonnet for normal implementation, haiku only for trivial/search work. Give a one-line rationale.
+Choose agentType from the available agent catalog. Full catalog (all valid values): "Senior Developer", "Backend Architect", "Frontend Developer", "Python Specialist", "Robotics & ROS Engineer", "Technical Writer", "Security Engineer", "Software Architect", "Code Reviewer", "Agents Orchestrator", "MCP Builder", "Git Workflow Master", "Visual Explainer", "Lecturer Assistant", "general-purpose", "Explore", "Plan", "diagnosis", "claude-code-guide", "statusline-setup", "codex:codex-rescue", "clodeks:codex-exec". Choose model from {sonnet, opus, haiku}: opus for complex/cross-cutting/architecture/security work, sonnet for normal implementation, haiku only for trivial/search work. Give a one-line rationale.
 Return ROUTE_SCHEMA.`,
     { label: `router:${dom || 'none'}`, phase: 'Route', model: MODELS.router, schema: ROUTE_SCHEMA }))
   const routerResults = await parallel(routerThunks)

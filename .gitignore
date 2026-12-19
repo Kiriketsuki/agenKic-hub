@@ -1,6 +1,8 @@
 .claude/
 *.stackdump
 __pycache__/
+.pytest_cache/
+*.pyc
 site/
 
 # Private skills synced alongside this repo stay untracked

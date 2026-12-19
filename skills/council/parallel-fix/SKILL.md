@@ -13,8 +13,10 @@ council-result.json identifies one, this skill spawns 3 agents in isolated git w
 agent takes a different fix strategy, implements it, and runs the test suite. The
 orchestrator compares results and presents the winning approach.
 
-This eliminates the single-agent guess-and-iterate loop. Three strategies race in
-parallel. The best one wins.
+For Circle tasks, read `reference/search-tree.md` in the `circle-rule` skill
+for probe budgets, ranking and triple failure. Narrow a passing multi-hunk patch with
+`circle-bisect` on PATH. If unavailable, run `python3 <hub>/tools/circle/bisect-hunks.py`.
+Replace `<hub>` with the absolute path to the hub checkout.
 
 ## Triggers
 
@@ -107,7 +109,7 @@ Agent:
     ## Instructions
     1. Read all files in scope to understand the current state
     2. Implement your fix using your assigned strategy
-    3. Run the test command through the governor: `HEAVY_MAX_LOAD=20 /home/kiriketsuki/.local/share/agent-governor/heavy.sh [TEST_COMMAND]`.
+    3. Run the test command through the governor: `HEAVY_MAX_LOAD=20 ${AGENT_GOVERNOR:-$HOME/.local/share/agent-governor/heavy.sh} [TEST_COMMAND]`.
        Cap parallelism inside the job (`go test -p 2`, `pytest -n 2`, `vitest --maxWorkers=2`). Use `-race` only on packages that need it.
     4. If tests pass: report SUCCESS with the list of files you changed
     5. If tests fail: iterate up to 3 times. After 3 failures, report FAILED

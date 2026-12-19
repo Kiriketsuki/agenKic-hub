@@ -3,7 +3,7 @@
 Use this guide in Steps 0, 1, and 4 to audit T3 Code, Antigravity (agy),
 Codex CLI, Claude Code, OpenCode, or custom agent runtimes.
 
-## T3 Code
+## T3 Code and Deva Code
 
 ### Surfaces and exclusions
 
@@ -11,15 +11,15 @@ Codex CLI, Claude Code, OpenCode, or custom agent runtimes.
   scripts, shared `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, and T3
   orchestration skills (such as thread-naming or delegation skills).
 - **User-level surfaces (only when named in scope)**:
-  - `~/.t3/workflows/`
+  - `~/.t3/workflows/` and `~/.deva-code/` non-secret UI or provider metadata
   - `~/.t3/userdata/model-manifest.json`
   - Non-secret keys in `~/.t3/userdata/settings.json`: `defaultModelSelection`,
     `fallbackModelSelection`, `reviewGuideModelSelection`, `favorites`,
     `providerInstances` (enabled/model fields only), `projectSettingsOverrides`,
     `idleCompaction`, `autoResumeLimitedThreads`, `snoozeLimitedThreads`,
     `reviewGuidesEnabled`, `workflowsEnabled`, `linkedEnvironmentsEnabled`.
-  - Nested provider configs under `~/.t3/userdata/providers/` (for example,
-    `~/.t3/userdata/providers/antigravity/*/config/`).
+  - Nested provider configs under `~/.t3/userdata/providers/` and
+    `~/.deva-code/userdata/providers/` (for example, `antigravity/*/config/`).
   - `~/.t3/userdata/logs/` (counts and error classes only. Never quote lines).
 - **Never read**: `~/.t3/userdata/secrets/`, `~/.t3/service.env`,
   `~/.t3/userdata/clerk/`, `~/.t3/userdata/server-runtime.json`, `statev2.sqlite`
@@ -31,7 +31,7 @@ Codex CLI, Claude Code, OpenCode, or custom agent runtimes.
 | Pattern | Mechanism | Action |
 |---|---|---|
 | Retired or stale models in `defaultModelSelection`, `fallbackModelSelection`, `reviewGuideModelSelection`, `favorites`, or `projectSettingsOverrides` | Threads inherit older models or fail over to mismatched capability tiers | `re-set` or `flag` stale model selections against `model-manifest.json` |
-| Nested provider config drift (`~/.t3/userdata/providers/antigravity/*/config/` diverging from `~/.gemini/config/`) | Antigravity runs with different rules, skills, or hooks inside T3 than in standalone CLI | `flag` the divergence and recommend symlinking or aligning the canonical config |
+| Nested provider config drift (`~/.t3/userdata/providers/antigravity/*/config/` or `~/.deva-code/userdata/providers/antigravity/*/config/` diverging from `~/.gemini/config/`) | Antigravity runs with different rules, skills, or hooks inside T3 or Deva Code than in standalone CLI | `flag` the divergence and run `setup/relink.sh --providers` to align canonical symlinks |
 | Polling delegated tasks (`task_status` loops, shell `sleep`, timers) in orchestration prompts or workflow scripts | Burns turns and tokens while T3 delivers completion notifications reactively | `rewrite` to wait on reactive notifications and follow the delegate's `next` |
 | Reusing `t3_thread_send` for fresh review rounds or delegating trivial one-file fixes | Pollutes reviewer context with prior bias or pays full child startup cost for tiny edits | `rewrite` to start a fresh `delegate_task` for new reviews and fix small items directly |
 | Missing `isolation: "worktree"` for parallel writing delegates or shell-created worktrees in delegate prompts | Parallel writers clobber files or leave T3 worktree state unbound | `rewrite` to use `isolation: "worktree"` or `workspaceStrategy` |
@@ -92,6 +92,7 @@ Codex CLI, Claude Code, OpenCode, or custom agent runtimes.
 | Divergent duplicate skills across `~/.agents/skills/` and `~/.codex/skills/` | Loading precedence masks updates and creates inconsistent behavior | `flag` duplicates and recommend symlinking to one canonical source |
 | `AGENTS.override.md` shadowing repository `AGENTS.md` without noting what it overrides | Drops repo conventions silently in subdirectories | `flag` or `rewrite` so shared repo rules stay active |
 | Bloated `[projects."..."]` entries for deleted worktrees or overly broad `~/.codex/rules/*.rules` | Clutters config or weakens command approval boundaries | `flag` stale worktree entries and overly permissive prefix rules |
+| Standalone `~/.codex/hooks.json` regular file diverging from canonical hooks or missing `Stop` / safety guards | Hook fixes in one harness silently miss Codex runs | `rewrite` to symlink `~/.codex/hooks.json` and align `PreToolUse` and `Stop` entries |
 
 ## Claude Code
 
@@ -117,12 +118,14 @@ Codex CLI, Claude Code, OpenCode, or custom agent runtimes.
 | Heavy Bash `PreToolUse` hook missing a narrow `if` permission filter | Runs on every shell command and slows every turn | `rewrite` to scope the hook with a narrow command matcher or `if` rule |
 | Skill file containing `$` before a digit outside fenced code blocks | Skill loader substitutes `$0`..`$9` as argument placeholders | `High`: `rewrite` currency or examples (for example, `USD 0.05`) |
 | Safety hook failing open when `jq` or a dependency is missing | Silently bypasses a security or pre-push guard | `High`: `rewrite` safety hooks to fail closed (exit 2) and keep advisory hooks failing open |
+| Shell alias or wrapper passing `--dangerously-skip-permissions`, or `settings.local.json` accumulating one-off `permissions.allow` rules | Bypasses `autoMode` protections or cements broad one-off shell allows | `High`: switch to `--permission-mode auto`, clear stale local allows, add `Read` secret deny rules, and include `$defaults` plus `classifyAllShell` in `autoMode` |
 
 ## OpenCode and custom agent harnesses
 
 - **OpenCode**: check `AGENTS.md` and non-secret keys in
   `~/.config/opencode/opencode.json` for retired models, stale provider
-  mappings, and duplicate instructions against Claude/Codex configs.
+  mappings, missing `"permission"` rules (`read` / `bash` guards), stale command
+  signature footers, and duplicate instructions against Claude/Codex configs.
 - **Custom agent harnesses**: apply all four groups in
   [references/harness-patterns.md](harness-patterns.md) across loop bounds,
   tool wrappers, compaction, subagent routers, caching, and error handling.

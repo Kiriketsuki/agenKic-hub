@@ -43,10 +43,7 @@ function claude {
 }
 ```
 
-The hub ships this fragment in `config/zsh/`. Do not use direnv for
-`CLAUDE_CONFIG_DIR`. A `.envrc` export has a timing race on first entry, so
-the variable may never reach the session. The function approach needs no
-shell restart and no per-directory setup.
+Add this function to `~/.zshrc` directly (`config/zsh/` exports only a static `CLAUDE_CONFIG_DIR`). Do not use direnv for `CLAUDE_CONFIG_DIR`, because `.envrc` exports have a timing race on first directory entry. The function needs no shell restart and no per-directory setup.
 
 ## Step 3: Log in to the work account
 
@@ -92,8 +89,7 @@ claude /config   # should show your personal account
 
 ## Account-aware statusline
 
-The templated statusline in `config/statusline/` shows the active account
-and its usage. Two details matter:
+The `ext-statusline` component installs [chrysaki-claude](https://github.com/Kiriketsuki/chrysaki-claude), which shows the active account and its usage. Two details matter:
 
 - **Per-account usage cache.** The statusline writes one cache file per
   config dir, for example `/tmp/.claude_usage_cache_.claude` and
@@ -104,8 +100,7 @@ and its usage. Two details matter:
   the parent Claude session. The statusline script repeats the same
   workspace-path check the zsh function uses.
 
-Fill in the `{{template_vars}}` in the statusline templates during
-`setup/setup.sh`, or by hand.
+Follow the configuration guide in [chrysaki-claude](https://github.com/Kiriketsuki/chrysaki-claude) to add custom workspace-path account rules.
 
 ## Adding a third account
 

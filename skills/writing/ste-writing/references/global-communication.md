@@ -65,6 +65,16 @@ User guides, how-to pages, slide decks for an audience, lesson notes, lab sheets
 homework briefs do not follow this policy. Strict STE reads as robotic there. Use the
 `natural-voice` skill for them.
 
+## Strip-Numbers Rule
+
+Keep user-facing updates readable without ticket numbers or label codes.
+
+- Never use a bare issue or PR number (`#123`), `Item X`, or `Wave N` in place of a work name.
+- Put the plain work name or canonical two to three word kebab slug first, so removing every number leaves complete sentences.
+- Never place an issue number and a PR number side by side for the same item.
+- Prefix any surrogate key with its repository name (`api#42`, `docs#17`) whenever a technical or cross-repo note cites a number.
+- Put only pure workstream slugs in Owner-level `WAITING ON:` lines. Keep issue numbers and PR numbers inside `Orch` and child threads.
+
 ## Self-check before every user message
 
 1. Split each sentence that exceeds the selected word limit.
@@ -73,6 +83,7 @@ homework briefs do not follow this policy. Strict STE reads as robotic there. Us
 4. Replace filler, marketing language, and needless long words.
 5. Use one name for each thing throughout the message.
 6. Keep quoted and machine-owned text unchanged.
+7. Remove bare numbers, `Item` labels, and `Wave` labels, and qualify any cross-repo technical key (`api#42`).
 
 Use kilint for files and saved drafts. Do not invent a kilint score for an unsaved chat
 message.

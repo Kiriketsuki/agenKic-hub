@@ -20,7 +20,7 @@ Then rewrite the prompt to ask for exactly that. Deeper means the same deliverab
 
 - Ask the agent to prototype each choice that an experiment can settle, and to recommend an option from what it observed.
 - Leave product and preference choices that no experiment can settle to the user. Follow the "Asking the user" table in the global policy. If the user is away, the agent takes the recommended option and logs it.
-- Route each heavy experiment (tests, builds, installs) through the governor: `HEAVY_MAX_LOAD=20 /home/kiriketsuki/.local/share/agent-governor/heavy.sh <cmd>`.
+- Route each heavy experiment (tests, builds, installs) through the governor: `HEAVY_MAX_LOAD=20 ${AGENT_GOVERNOR:-$HOME/.local/share/agent-governor/heavy.sh} <cmd>`.
 - Write the rewritten prompt in STE `flavored` form.
 
 ## Output
@@ -30,4 +30,4 @@ Then rewrite the prompt to ask for exactly that. Deeper means the same deliverab
 
 ## Hand-off
 
-Offer one line at the end. `/goal-writer` turns the prompt into a Codex goal. `/critique-loop` builds a rubric from answer 4. Do not start the next skill unless the user asks.
+Offer one line at the end. `/goal-writer` turns the prompt into a Codex goal. `/critique-loop` builds a rubric from answer 4. Coordinators who need reframing before sharpening can run [reframepen](../reframepen/SKILL.md). Do not start the next skill unless the user asks.

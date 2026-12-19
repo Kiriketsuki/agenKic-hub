@@ -5,7 +5,7 @@ name: CI hub
 # workflow script. The skills job checks the SKILL.md frontmatter. The harness
 # job runs the hook adapter tests and the setup tests. The setup-ps1 job runs
 # the Pester tests of setup.ps1 on Windows PowerShell 5.1 and PowerShell 7.
-# The sim-tests job runs the sim tests, with jsonschema for the schema check,
+# The kioku-tests job runs the kioku tests, with jsonschema for the schema check,
 # and the concurrency stress test.
 
 on:
@@ -35,6 +35,8 @@ jobs:
             bash "$f"
             echo "::endgroup::"
           done
+      - name: Lint shell scripts with shellcheck
+        run: shellcheck -S warning scripts/check.sh setup/setup.sh setup/walkthrough.sh setup/relink.sh config/tmux/scripts/palette.sh tools/check-internal-text.sh harnesses/claude-code/hooks/*.sh skills/ops/t3-seed-prompt/tests/seed.test.sh setup/tests/setup-regression.test.sh
 
   setup-ps1:
     name: setup.ps1 Pester (${{ matrix.shell }})
@@ -75,19 +77,23 @@ jobs:
           $c.Output.Verbosity = 'Detailed'
           Invoke-Pester -Configuration $c
 
-  sim-tests:
-    runs-on: ubuntu-latest
+  kioku-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run the sim tests
+      - name: Run the Circle and kioku tests
         run: |
           pip install pytest jsonschema
-          python -m pytest -q tools/sim/tests
-      - name: Run the sim concurrency stress test
-        run: python tools/sim/tests/stress_concurrency.py 8 500 20
+          python -m pytest -q tools/circle/tests tools/kioku/tests
+      - name: Run the kioku concurrency stress test
+        run: python tools/kioku/tests/stress_concurrency.py 8 500 20
 
   kilint-tests:
     runs-on: ubuntu-latest
@@ -252,3 +258,19 @@ jobs:
           fetch-depth: 0
       - name: Scan the tree and the history for internal text
         run: tools/check-internal-text.sh --history
+
+  skill-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run the skill and tool tests
+        run: |
+          pip install pytest
+          python -m pytest -q skills/core/critique-loop/scripts/test_evaluate.py skills/writing/cover-letter/tests skills/writing/kiconmaker/scripts/tests tools/stream-launcher/tests
+          node --test skills/writing/kisometric/tests/kisometric.test.mjs

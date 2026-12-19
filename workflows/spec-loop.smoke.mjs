@@ -16,7 +16,7 @@
  *        that sentinel and top-level `return`s BEFORE any phase()/agent() orchestration runs.
  *
  * Exit code is NONZERO on any failed assertion or syntax error. Invoke directly:
- *   node 000-System/Agents/Claude/workflows/spec-loop.smoke.mjs
+ *   node workflows/spec-loop.smoke.mjs
  *
  * Repo root is detected dynamically (this file's own directory) — never hardcoded.
  */

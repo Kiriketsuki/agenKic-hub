@@ -64,13 +64,10 @@ paragraph true. Review for accuracy separately.
 
 ## The CI gate
 
-CI runs kilint on `docs/` for every PR. The gate fails the build when a
-changed doc scores above the threshold. The workflow lives in
-`.github/workflows/` and runs the same command you run locally, so a local
-pass predicts a CI pass:
+Every pull request runs `.github/workflows/ste-lint.yml`. That workflow executes `python3 skills/writing/kilint/ci/pr_lint.py` against the PR title, PR body, commit messages, and changed Markdown files. A `kilint` error fails the check, while warnings and notices appear in job summaries and annotations.
+
+Run `kilint` locally before pushing any docs change:
 
 ```bash
-python3 skills/writing/kilint/bin/kilint docs/
+python3 skills/writing/kilint/bin/kilint README.md docs/
 ```
-
-Run this before you push any docs change.

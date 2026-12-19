@@ -1,10 +1,36 @@
 {
-  "kimemory-index": {
+  "kioku-index": {
     "SessionStart": [
       {
         "type": "command",
-        "command": "python3 ~/.local/bin/agy-hook-adapter SessionStart ~/.local/bin/sim-hook",
+        "command": "python3 ~/.local/bin/agy-hook-adapter SessionStart ~/.local/bin/kioku-hook",
         "timeout": 20
+      }
+    ]
+  },
+  "shared-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.local/bin/agy-hook-adapter PreToolUse ~/.claude/hooks/gh-check-before-create.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.local/bin/agy-hook-adapter PreToolUse ~/.claude/hooks/pre-push-auth.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ~/.local/bin/agy-hook-adapter Stop ~/.claude/hooks/stop-verify-gate.sh",
+        "timeout": 30
       }
     ]
   }

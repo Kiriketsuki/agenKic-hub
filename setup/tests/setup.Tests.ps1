@@ -272,3 +272,112 @@ Describe 'CreateSymbolicLinkW errors' {
         }
     }
 }
+
+Describe 'Run-Component type=external' {
+    It 'skips type=external without requiring source or target' {
+        $t = New-TestTree
+        $script:logged = @()
+        Mock Write-Host { $script:logged += [string]$Object }
+        try {
+            $conf = Join-Path $t.Root 'ext-demo.conf'
+            Set-Content -LiteralPath $conf -Value @(
+                'name=ext-demo'
+                'type=external'
+                'repo=example/demo'
+                'clone_to=~/demo-ext'
+                'method=clone'
+            )
+            Run-Component $conf @{}
+            ($script:logged -join "`n") | Should -Match 'type=external is not supported on Windows yet, skipped'
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+}
+
+Describe 'Install-File and Render-Template byte-identical skip' {
+    It 'skips backup and write when Render-Template target is byte-identical' {
+        $t = New-TestTree
+        try {
+            $src = Join-Path $t.Root 'demo.conf.tmpl'
+            $dst = Join-Path $t.Root 'out\demo.conf'
+            [System.IO.File]::WriteAllText($src, 'hello {{user_name}}', $Utf8NoBom)
+            Render-Template $src $dst @{ user_name = 'Alice' }
+            $before = (Get-Item -LiteralPath $dst -Force).LastWriteTimeUtc
+
+            $script:logged = @()
+            Mock Write-Host { $script:logged += [string]$Object }
+            Render-Template $src $dst @{ user_name = 'Alice' }
+            ($script:logged -join "`n") | Should -Match 'unchanged'
+            Test-Path -LiteralPath "$dst.bak" | Should -BeFalse
+            (Get-Item -LiteralPath $dst -Force).LastWriteTimeUtc | Should -Be $before
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+
+    It 'backs up and rewrites when Render-Template target differs by BOM' {
+        $t = New-TestTree
+        try {
+            $src = Join-Path $t.Root 'demo.conf.tmpl'
+            $dst = Join-Path $t.Root 'out\demo.conf'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null
+            [System.IO.File]::WriteAllText($src, 'hello Alice', $Utf8NoBom)
+            [System.IO.File]::WriteAllText($dst, 'hello Alice', (New-Object System.Text.UTF8Encoding($true)))
+
+            Render-Template $src $dst @{}
+            Test-Path -LiteralPath "$dst.bak" | Should -BeTrue
+            $bytes = [System.IO.File]::ReadAllBytes($dst)
+            $bytes.Length | Should -Be 11
+            $bytes[0] | Should -Not -Be 0xEF
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+
+    It 'skips backup and write when Install-File copy target is byte-identical' {
+        $t = New-TestTree
+        try {
+            $src = Join-Path $t.Root 'plain.txt'
+            $dst = Join-Path $t.Root 'out\plain.txt'
+            [System.IO.File]::WriteAllText($src, 'hello world', $Utf8NoBom)
+            Install-File $src $dst @{}
+
+            $script:logged = @()
+            Mock Write-Host { $script:logged += [string]$Object }
+            Install-File $src $dst @{}
+            ($script:logged -join "`n") | Should -Match 'unchanged'
+            Test-Path -LiteralPath "$dst.bak" | Should -BeFalse
+
+            [System.IO.File]::WriteAllText($dst, 'changed', $Utf8NoBom)
+            Install-File $src $dst @{}
+            Test-Path -LiteralPath "$dst.bak" | Should -BeTrue
+            [System.IO.File]::ReadAllText($dst, $Utf8NoBom) | Should -Be 'hello world'
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+}
+
+Describe 'Profile validation and Pick-Components' {
+    It 'throws on unknown component names in -Profile' {
+        $t = New-TestTree
+        try {
+            $profile = Join-Path $t.Root 'bad.yml'
+            Set-Content -LiteralPath $profile -Value 'components: skills-core, nonexistent-comp'
+            $setupPath = Join-Path $PSScriptRoot '..\setup.ps1'
+            { & $setupPath -Profile $profile } | Should -Throw '*unknown component(s) in profile: nonexistent-comp*'
+        } finally {
+            Remove-TestRoot $t.Root
+        }
+    }
+
+    It 'prints component descriptions next to names in Pick-Components' {
+        $script:logged = @()
+        Mock Read-Host { '' }
+        Mock Write-Host { $script:logged += [string]$Object }
+        $picked = Pick-Components @('comp-one') @{ 'comp-one' = 'First test description' }
+        $picked | Should -BeNullOrEmpty
+        ($script:logged -join "`n") | Should -Match 'comp-one\s+First test description'
+    }
+}

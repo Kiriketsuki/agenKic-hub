@@ -35,3 +35,5 @@ If the description can name more than one problem, list the two or three candida
 ## Hand-off
 
 The rewritten description is the input for the next step. Offer one line at the end: `/brainstorm` for a design, `/feature-spec` for a spec, or `/sharpen` for a deeper task prompt. Do not start the next skill unless the user asks.
+
+For combined reframing, direction selection, and sharpening inside one coordinator turn, run [reframepen](../reframepen/SKILL.md).

@@ -10,6 +10,15 @@ body:
 
               **Hierarchical Workflow**: If this bug is related to a specific Feature or Task, add it as a sub-issue to that issue for automatic parent tracking.
 
+    - type: input
+      id: slug
+      attributes:
+          label: Slug
+          description: Optional 2 to 3 word lowercase kebab slug used across the branch, PR title, and status lines.
+          placeholder: "upload-timeout"
+      validations:
+          required: false
+
     - type: textarea
       id: description
       attributes:

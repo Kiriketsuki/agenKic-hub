@@ -133,7 +133,7 @@ Claude: "What is 'the thing' -- which component or system?"
   -> User answers
 Claude: "And what would the rewrite involve -- language, framework, scope?"
   -> User answers
-Motion: "Rewrite the AutoConnect HUD renderer in React
+Motion: "Rewrite the telemetry HUD renderer in React
          instead of the current vanilla JS implementation"
 ```
 
