@@ -42,3 +42,12 @@ T3 exposes runs and messages, but no review/fix round event. A run can
 contain several actions or no review activity. Use rising `runCount` or a
 missing `Circle:` line as a cue to inspect the reviews and commits. A
 run-count hook cannot reliably enforce the round limit.
+
+## Structured Sirke records
+
+Record Circle search loops natively in Kioku with `kioku sirke` (`open`,
+`verdict`, `spoke`, `compare`, `decide`, `escalate`, `show`, `list`). Kioku
+stores Sirke events in `$KIOKU_DIR/events*.jsonl` and indexes them in
+`kioku.db`. It enforces distinct axes per parent, depth, and record kind,
+non-empty evidence, and independent judges on linked SIM attempts. Migrate
+legacy JSONL logs with `kioku sirke import-circle <records-dir>`.

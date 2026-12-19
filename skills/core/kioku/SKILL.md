@@ -78,6 +78,15 @@ with `kioku show <id>`.
 - Add: `kioku fact add --type user|project|reference --name ... --description ... --body ...`
 - List in scope: `kioku fact list`
 - Retire a wrong fact: `kioku fact retire <id> --reason "..."`
+- Link facts or problems: `kioku fact link <from-id> <to-id> --type relates_to|supersedes|contradicts|belongs_to [--note "..."] [--weight 1.0]`
+- Remove a link: `kioku fact unlink <from-id> <to-id> --type <edge-type> [--reason "..."]`
+
+## Sirke (Circle Rule search loops)
+
+- Open a loop: `kioku sirke open --title "..." --summary "..." [--slug ...] [--problem <id>] [--attempt <id>] --json`
+- Record verdicts, spokes, comparisons, decisions, or escalations: `kioku sirke verdict|spoke|compare|decide|escalate <sirke-id> ... --json`
+- Inspect loops: `kioku sirke show <id-or-slug> --json`, `kioku sirke list --json`
+- Import legacy Circle JSONL logs idempotently: `kioku sirke import-circle <records-dir> --json`
 
 ## Other commands
 
@@ -85,6 +94,7 @@ with `kioku show <id>`.
 |:---|:---|
 | `kioku read [--full]` | Print the index of open problems in scope |
 | `kioku pending` | List attempts with no outcome, oldest first |
+| `kioku graph --json` | Export scoped facts, problems, attempts, fact links, and Sirke loops |
 | `kioku merge FROM INTO` | Merge two problems. Both attempt histories stay |
 | `kioku merge --identical` | List open problems with the same name |
 | `kioku rebuild --check` | Rebuild the index. List broken lines and anomalies |

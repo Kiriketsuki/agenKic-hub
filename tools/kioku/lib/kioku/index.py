@@ -27,7 +27,7 @@ from .lock import lock_fd, unlock_fd
 
 DB_NAME = "kioku.db"
 LOCK_NAME = "kioku.db-lock"
-STATE_VERSION = "4"
+STATE_VERSION = "5"
 WINDOW = 64 * 1024
 SCHEMA_SQL = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -47,6 +47,38 @@ CREATE TABLE attempt_files (
   attempt_id TEXT NOT NULL, path TEXT NOT NULL, PRIMARY KEY (attempt_id, path));
 CREATE INDEX attempt_files_path ON attempt_files (path);
 CREATE INDEX attempts_problem ON attempts (problem);
+CREATE TABLE fact_links (
+  from_id TEXT NOT NULL, to_id TEXT NOT NULL, edge_type TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '', weight REAL NOT NULL DEFAULT 1.0,
+  account TEXT NOT NULL, repo TEXT NOT NULL, actor TEXT NOT NULL,
+  created TEXT NOT NULL, updated TEXT NOT NULL,
+  PRIMARY KEY (from_id, to_id, edge_type));
+CREATE INDEX fact_links_to ON fact_links (to_id);
+CREATE INDEX fact_links_scope ON fact_links (account, repo);
+CREATE TABLE sirke_loops (
+  id TEXT PRIMARY KEY, slug TEXT NOT NULL DEFAULT '', title TEXT NOT NULL,
+  status TEXT NOT NULL, account TEXT NOT NULL, repo TEXT NOT NULL,
+  author TEXT NOT NULL, summary TEXT NOT NULL, problem_id TEXT,
+  attempt_id TEXT, max_depth INTEGER NOT NULL DEFAULT 3,
+  max_depth_seen INTEGER NOT NULL DEFAULT 0, budget INTEGER NOT NULL DEFAULT 6,
+  spoke_count INTEGER NOT NULL DEFAULT 0, record_count INTEGER NOT NULL DEFAULT 1,
+  winner_record_id TEXT, best_record_id TEXT, legacy_id TEXT NOT NULL DEFAULT '',
+  created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX sirke_loops_scope ON sirke_loops (account, repo);
+CREATE INDEX sirke_loops_problem ON sirke_loops (problem_id);
+CREATE TABLE sirke_records (
+  id TEXT PRIMARY KEY, sirke_id TEXT NOT NULL, parent_record_id TEXT,
+  op TEXT NOT NULL, kind TEXT NOT NULL, depth INTEGER NOT NULL,
+  axis TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, author TEXT NOT NULL,
+  summary TEXT NOT NULL, findings TEXT NOT NULL DEFAULT '[]',
+  evidence TEXT NOT NULL DEFAULT '[]', assumption TEXT NOT NULL DEFAULT '',
+  scores TEXT, problem_id TEXT, attempt_id TEXT, winner_record_id TEXT,
+  best_record_id TEXT, legacy_id TEXT NOT NULL DEFAULT '',
+  account TEXT NOT NULL, repo TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX sirke_records_loop ON sirke_records (sirke_id, created);
+CREATE INDEX sirke_records_parent ON sirke_records (parent_record_id);
+CREATE INDEX sirke_records_problem ON sirke_records (problem_id);
+CREATE INDEX sirke_records_attempt ON sirke_records (attempt_id);
 CREATE TABLE aliases (alias TEXT PRIMARY KEY, target TEXT NOT NULL);
 CREATE TABLE anomalies (seq INTEGER PRIMARY KEY, text TEXT NOT NULL);
 CREATE VIRTUAL TABLE records_fts USING fts5(
@@ -56,6 +88,9 @@ CREATE VIRTUAL TABLE attempts_fts USING fts5(
 CREATE TABLE st_facts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE st_problems (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE st_attempts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE st_fact_links (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE st_sirke_loops (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE st_sirke_records (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE st_seen (eid TEXT PRIMARY KEY) WITHOUT ROWID;
 CREATE TABLE st_orphans (missing TEXT NOT NULL, eid TEXT NOT NULL, data TEXT NOT NULL,
   PRIMARY KEY (missing, eid)) WITHOUT ROWID;
@@ -73,6 +108,29 @@ RECORD_SQL = """INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
 ATTEMPT_SQL = """INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
   ON CONFLICT(id) DO UPDATE SET problem=excluded.problem, observation=excluded.observation
   RETURNING rowid"""
+FACT_LINK_SQL = """INSERT INTO fact_links VALUES (?,?,?,?,?,?,?,?,?,?)
+  ON CONFLICT(from_id, to_id, edge_type) DO UPDATE SET
+  note=excluded.note, weight=excluded.weight, account=excluded.account,
+  repo=excluded.repo, actor=excluded.actor, created=excluded.created, updated=excluded.updated"""
+SIRKE_LOOP_SQL = """INSERT INTO sirke_loops VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET slug=excluded.slug, title=excluded.title,
+  status=excluded.status, account=excluded.account, repo=excluded.repo,
+  author=excluded.author, summary=excluded.summary, problem_id=excluded.problem_id,
+  attempt_id=excluded.attempt_id, max_depth=excluded.max_depth,
+  max_depth_seen=excluded.max_depth_seen, budget=excluded.budget,
+  spoke_count=excluded.spoke_count, record_count=excluded.record_count,
+  winner_record_id=excluded.winner_record_id, best_record_id=excluded.best_record_id,
+  legacy_id=excluded.legacy_id, created=excluded.created, updated=excluded.updated"""
+SIRKE_RECORD_SQL = """INSERT INTO sirke_records VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET sirke_id=excluded.sirke_id,
+  parent_record_id=excluded.parent_record_id, op=excluded.op, kind=excluded.kind,
+  depth=excluded.depth, axis=excluded.axis, status=excluded.status,
+  author=excluded.author, summary=excluded.summary, findings=excluded.findings,
+  evidence=excluded.evidence, assumption=excluded.assumption, scores=excluded.scores,
+  problem_id=excluded.problem_id, attempt_id=excluded.attempt_id,
+  winner_record_id=excluded.winner_record_id, best_record_id=excluded.best_record_id,
+  legacy_id=excluded.legacy_id, account=excluded.account, repo=excluded.repo,
+  created=excluded.created"""
 
 
 class Busy(Exception):
@@ -93,11 +151,14 @@ def _dump(value) -> str:
 
 # ---------------------------------------------------------------- state in rows
 
+_MISSING = object()
+
+
 class RowMap:
     """A dict-like view of one st_* table. It loads rows on demand."""
 
     def __init__(self, con: sqlite3.Connection, table: str):
-        self.con, self.table, self.cache, self.changed = con, table, {}, set()
+        self.con, self.table, self.cache, self.changed, self.deleted = con, table, {}, set(), set()
 
     def get(self, ident, default=None):
         if ident not in self.cache:
@@ -118,15 +179,39 @@ class RowMap:
 
     def __setitem__(self, ident, value) -> None:
         self.cache[ident] = value
+        self.deleted.discard(ident)
         self.changed.add(ident)
+
+    def __delitem__(self, ident) -> None:
+        if self.get(ident) is None:
+            raise KeyError(ident)
+        self.cache[ident] = None
+        self.changed.discard(ident)
+        self.deleted.add(ident)
+
+    def pop(self, ident, default=_MISSING):
+        value = self.get(ident)
+        if value is None:
+            if default is _MISSING:
+                raise KeyError(ident)
+            return default
+        self.cache[ident] = None
+        self.changed.discard(ident)
+        self.deleted.add(ident)
+        return value
 
     def items(self):
         raise NeedFull("a scan of all records needs the full fold")
 
     def flush(self) -> None:
-        self.con.executemany(f"INSERT OR REPLACE INTO {self.table} VALUES (?, ?)",
-                             [(i, _dump(self.cache[i])) for i in sorted(self.changed)])
-        self.changed = set()
+        if self.deleted:
+            self.con.executemany(f"DELETE FROM {self.table} WHERE id = ?",
+                                 [(i,) for i in sorted(self.deleted)])
+            self.deleted = set()
+        if self.changed:
+            self.con.executemany(f"INSERT OR REPLACE INTO {self.table} VALUES (?, ?)",
+                                 [(i, _dump(self.cache[i])) for i in sorted(self.changed)])
+            self.changed = set()
 
 
 class RowSet:
@@ -170,22 +255,39 @@ class RowOrphans(fold.Orphans):
 
 
 def _load_state(con: sqlite3.Connection) -> fold.State:
-    state = fold.State(facts=RowMap(con, "st_facts"), problems=RowMap(con, "st_problems"),
-                       attempts=RowMap(con, "st_attempts"), orphans=RowOrphans(con),
-                       seen=RowSet(con))
+    state = fold.State(
+        facts=RowMap(con, "st_facts"),
+        problems=RowMap(con, "st_problems"),
+        attempts=RowMap(con, "st_attempts"),
+        fact_links=RowMap(con, "st_fact_links"),
+        sirke_loops=RowMap(con, "st_sirke_loops"),
+        sirke_records=RowMap(con, "st_sirke_records"),
+        orphans=RowOrphans(con),
+        seen=RowSet(con),
+    )
     state.aliases = dict(con.execute("SELECT alias, target FROM aliases"))
     return state
 
 
 def _flush_state(con: sqlite3.Connection, state: fold.State) -> None:
-    for part in (state.facts, state.problems, state.attempts, state.seen, state.orphans):
+    for part in (
+        state.facts, state.problems, state.attempts,
+        state.fact_links, state.sirke_loops, state.sirke_records,
+        state.seen, state.orphans,
+    ):
         part.flush()
     con.executemany("INSERT INTO st_anomalies VALUES (?)", [(a,) for a in state.anomalies])
 
 
 def _dump_state(con: sqlite3.Connection, state: fold.State) -> None:
-    for table, values in (("st_facts", state.facts), ("st_problems", state.problems),
-                          ("st_attempts", state.attempts)):
+    for table, values in (
+        ("st_facts", state.facts),
+        ("st_problems", state.problems),
+        ("st_attempts", state.attempts),
+        ("st_fact_links", state.fact_links),
+        ("st_sirke_loops", state.sirke_loops),
+        ("st_sirke_records", state.sirke_records),
+    ):
         con.executemany(f"INSERT INTO {table} VALUES (?, ?)",
                         [(i, _dump(v)) for i, v in values.items()])
     con.executemany("INSERT INTO st_seen VALUES (?)", [(e,) for e in state.seen])
@@ -231,11 +333,59 @@ def _write_attempt(con: sqlite3.Connection, state: fold.State, a: dict) -> None:
                 "VALUES (?,?,?,?,?)", (rowid, a["what"], a["assumption"], missed, fixed))
 
 
+def _fact_link_row(link: dict) -> tuple:
+    return (
+        link["from_id"], link["to_id"], link["edge_type"], link["note"],
+        float(link["weight"]), link["account"], link["repo"], link["actor"],
+        link["created"], link["updated"],
+    )
+
+
+def _sirke_loop_row(loop: dict) -> tuple:
+    return (
+        loop["id"], loop["slug"], loop["title"], loop["status"],
+        loop["account"], loop["repo"], loop["author"], loop["summary"],
+        loop["problem_id"], loop["attempt_id"], loop["max_depth"],
+        loop["max_depth_seen"], loop["budget"], loop["spoke_count"],
+        loop["record_count"], loop["winner_record_id"], loop["best_record_id"],
+        loop["legacy_id"], loop["created"], loop["updated"],
+    )
+
+
+def _sirke_record_row(rec: dict) -> tuple:
+    scores = _dump(rec["scores"]) if rec["scores"] is not None else None
+    return (
+        rec["id"], rec["sirke_id"], rec["parent_record_id"], rec["op"],
+        rec["kind"], rec["depth"], rec["axis"], rec["status"], rec["author"],
+        rec["summary"], _dump(rec["findings"]), _dump(rec["evidence"]),
+        rec["assumption"], scores, rec["problem_id"], rec["attempt_id"],
+        rec["winner_record_id"], rec["best_record_id"], rec["legacy_id"],
+        rec["account"], rec["repo"], rec["created"],
+    )
+
+
 def _write_dirty(con: sqlite3.Connection, state: fold.State) -> None:
     """Keep each search row in the same scope as the text it indexes."""
     for kind, ident in sorted(state.dirty):
         if kind == "attempt":
             _write_attempt(con, state, state.attempts[ident])
+            continue
+        if kind == "fact_link":
+            link = state.fact_links.get(ident)
+            if link is None:
+                from_id, to_id, edge_type = fold.split_link_key(ident)
+                con.execute(
+                    "DELETE FROM fact_links WHERE from_id = ? AND to_id = ? AND edge_type = ?",
+                    (from_id, to_id, edge_type),
+                )
+            else:
+                con.execute(FACT_LINK_SQL, _fact_link_row(link))
+            continue
+        if kind == "sirke_loop":
+            con.execute(SIRKE_LOOP_SQL, _sirke_loop_row(state.sirke_loops[ident]))
+            continue
+        if kind == "sirke_record":
+            con.execute(SIRKE_RECORD_SQL, _sirke_record_row(state.sirke_records[ident]))
             continue
         if kind == "fact":
             f = state.facts[ident]
@@ -478,6 +628,9 @@ def rebuild(root: Path | None = None) -> dict:
             "facts": count("SELECT COUNT(*) FROM records WHERE kind='fact'"),
             "problems": count("SELECT COUNT(*) FROM records WHERE kind='problem'"),
             "attempts": count("SELECT COUNT(*) FROM attempts"),
+            "fact_links": count("SELECT COUNT(*) FROM fact_links"),
+            "sirke_loops": count("SELECT COUNT(*) FROM sirke_loops"),
+            "sirke_records": count("SELECT COUNT(*) FROM sirke_records"),
             "hash": content_hash(con),
         }
     finally:
@@ -488,7 +641,11 @@ def content_hash(con: sqlite3.Connection) -> str:
     """Hash the canonical, sorted table content. File bytes do not count."""
     digest = hashlib.sha256()
     for table, order in (("records", "id"), ("attempts", "id"),
-                         ("attempt_files", "attempt_id, path"), ("aliases", "alias"),
+                         ("attempt_files", "attempt_id, path"),
+                         ("fact_links", "from_id, to_id, edge_type"),
+                         ("sirke_loops", "id"),
+                         ("sirke_records", "id"),
+                         ("aliases", "alias"),
                          ("anomalies", "text")):
         cols = "*" if table != "anomalies" else "text"
         for row in con.execute(f"SELECT {cols} FROM {table} ORDER BY {order}"):
