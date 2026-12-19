@@ -37,7 +37,7 @@ Run the guided setup wizard or set keys and defaults directly:
 ```bash
 dekide setup
 dekide key set gemini
-dekide config set default-provider gemini
+dekide config set provider gemini
 dekide config set paid-tier true
 dekide doctor --live
 ```
