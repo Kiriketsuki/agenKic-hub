@@ -62,7 +62,7 @@ Commit messages and short issue titles emit warnings only. The hook blocks mergi
 
 ### Auth safety (PreToolUse, matcher `Bash`)
 
-**`pre-push-auth.sh`** intercepts `git push` and reads the origin remote URL from `.cwd`, or from the folder of a plain `cd` before the push. It checks an inline `GH_TOKEN="$(gh auth token --user ...)"` first. For a push without one, it checks the session `GH_TOKEN` or reads local `gh auth status`. It works offline and does not change global auth state. When the active account differs from the mapped owner, the hook exits 2 and prints a `GH_TOKEN` command on stderr. The owner-to-account mapping is a small case block you edit once. Unknown remotes pass through untouched.
+**`pre-push-auth.sh`** intercepts `git push` and reads the origin remote URL from `.cwd`, or from `DIR` when the command starts with `cd DIR &&` and changes the folder only once. It checks an inline `GH_TOKEN="$(gh auth token --user ...)"` first. For a push without one, it checks the session `GH_TOKEN` or reads local `gh auth status`. It works offline and does not change global auth state. When the active account differs from the mapped owner, the hook exits 2 and prints a `GH_TOKEN` command on stderr. The owner-to-account mapping is a small case block you edit once. Unknown remotes pass through untouched.
 
 ### Suggestion hooks
 

@@ -725,12 +725,17 @@ def test_pre_push_auth_follows_cd_before_the_push(tmp_path: Path) -> None:
         (personal_repo, f"cd ../work-repo && {personal}", 2),
         (personal_repo, "cd ../work-repo && git push origin main", 2),
         (personal_repo, f'cd "{work_repo}/sub dir" && {work}', 0),
-        (personal_repo, f"cd .. && cd 'work-repo' && git add . && {work}", 0),
+        (personal_repo, f"cd '../work-repo' && git add . && {work}", 0),
         (work_repo, "cd ../personal-repo && git push origin main", 0),
         (work_repo, f"cd ../personal-repo && {work}", 2),
-        # A folder without an origin or an unknown folder falls back to the cwd.
-        (work_repo, "echo 'a; cd ../plain; b' && git push origin main", 2),
+        # The folder is not certain, so the hook checks the cwd. Each push here runs in the work repo.
+        (work_repo, "(cd ../personal-repo && git pull) && git push origin main", 2),
+        (work_repo, "cd ../personal-repo && git pull && cd - && git push origin main", 2),
+        (work_repo, 'cd ../personal-repo && git pull && cd "$WORK" && git push origin main', 2),
+        (work_repo, "cd ../personal-repo && git push && cd ../work-repo && git push", 2),
+        (work_repo, "cat > a.sh <<'E'\ncd ../personal-repo\nE\ngit push origin main", 2),
         (work_repo, 'cd "$UNKNOWN" && git push origin main', 2),
+        (work_repo, "cd ../plain && git push origin main", 2),
     ]
     for cwd, command, expected in cases:
         res = run_hook(

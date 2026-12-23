@@ -57,28 +57,25 @@ active_github_account() {
 
 case "$cmd" in
   *"git push"*)
-    # Follow each plain `cd DIR` before the first push, because the push runs there.
-    # A folder that is a variable or does not exist yet stays unknown, so the last known one counts.
+    # Follow one `cd DIR` at the start of the command, because then each push runs there.
+    # After any other folder change the folder is not certain, so check the cwd of the session.
     nl=$'\n'
-    cd_re="(^|[;&|($nl])[[:space:]]*cd[[:space:]]+(\"([^\"\$\`]+)\"|'([^'\$\`]+)'|([^[:space:];&|\"'\$\`]+))[[:space:]]*(&&|;|$nl)"
+    cd_re="^[[:space:]]*cd[[:space:]]+(\"([^\"\$\`]+)\"|'([^'\$\`]+)'|([^[:space:];&|()\"'\$\`]+))[[:space:]]*(&&|;|$nl)"
+    move_re='(^|[^[:alnum:]_./-])(cd|pushd|popd)([[:space:];&|)]|$)'
     dir="$cwd"
-    before="${cmd%%git push*}"
-    while [[ "$before" =~ $cd_re ]]; do
-      to="${BASH_REMATCH[3]}${BASH_REMATCH[4]}${BASH_REMATCH[5]}"
-      before="${before#*"${BASH_REMATCH[0]}"}"
+    if [[ "$cmd" =~ $cd_re ]]; then
+      to="${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+      after="${cmd#*"${BASH_REMATCH[0]}"}"
       case "$to" in
         [~] | [~]/*) to="$HOME${to#[~]}" ;;
         /* | [A-Za-z]:*) ;;
-        *) to="$dir/$to" ;;
+        *) to="$cwd/$to" ;;
       esac
-      [ -d "$to" ] && dir="$to"
-    done
-    remote=$(git -C "$dir" remote get-url origin 2>/dev/null)
-    # A push cannot work in a folder without an origin, so a `cd` to one was only text. Check cwd then.
-    if [ -z "$remote" ]; then
-      dir="$cwd"
-      remote=$(git -C "$dir" remote get-url origin 2>/dev/null)
+      if ! [[ "$after" =~ $move_re ]] && git -C "$to" remote get-url origin >/dev/null 2>&1; then
+        dir="$to"
+      fi
     fi
+    remote=$(git -C "$dir" remote get-url origin 2>/dev/null)
     case "$remote" in
       # EDIT ME: map remote owner substrings to gh account logins.
       *my-work-org*)      target="my-work-account" ;;
@@ -92,6 +89,9 @@ case "$cmd" in
     push_re='git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push'
     target_token=$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)
     fix="Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ... (checked the origin of $dir)"
+    if [ "$dir" = "$cwd" ] && [[ "$cmd" =~ $move_re ]]; then
+      fix="The command changes folders and this hook checked only $dir. Run the push on its own: cd DIR && GH_TOKEN=\"\$(gh auth token --user ACCOUNT)\" git push ..."
+    fi
     rest="$cmd"
     each=""
     while [[ "$rest" =~ $inline_re ]]; do
