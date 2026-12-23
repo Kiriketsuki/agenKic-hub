@@ -65,28 +65,38 @@ case "$cmd" in
       *)                  exit 0 ;;  # unknown remote, do not interfere
     esac
 
+    # An inline token decides the account of its own push, so check it before the session token.
+    # Remove each checked push. A push that is left has no inline token and needs the session check.
+    inline_re='(^|[[:space:];&|(])GH_TOKEN=["'"'"']?\$\(gh[[:space:]]+auth[[:space:]]+token[[:space:]]+--user[[:space:]=]+["'"'"']?([^"'"'"');&|[:space:]]+)["'"'"']?\)["'"'"']?([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)*[[:space:]]+git[[:space:]]+push'
+    rest="$cmd"
+    each=""
+    while [[ "$rest" =~ $inline_re ]]; do
+      inline_push="${BASH_REMATCH[0]}"
+      inline_user="${BASH_REMATCH[2]}"
+      if [ "$inline_user" != "$target" ] || [ -z "$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)" ]; then
+        echo "[pre-push-auth] Inline GH_TOKEN user ($inline_user) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
+        exit 2
+      fi
+      rest="${rest/"$inline_push"/ }"
+      each=" Put the token before each git push in the command."
+    done
+    case "$rest" in
+      *"git push"*) ;;
+      *) exit 0 ;;
+    esac
+
     if [ -n "${GH_TOKEN:-}" ]; then
       target_token=$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)
       if [ -n "$target_token" ] && [ "$GH_TOKEN" = "$target_token" ]; then
         exit 0
       fi
-      echo "[pre-push-auth] GH_TOKEN does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
-      exit 2
-    fi
-
-    inline_re='(^|[[:space:];&|(])GH_TOKEN=["'"'"']?\$\(gh[[:space:]]+auth[[:space:]]+token[[:space:]]+--user[[:space:]=]+["'"'"']?([^"'"'"');&|[:space:]]+)["'"'"']?\)["'"'"']?([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)*[[:space:]]+git[[:space:]]+push'
-    if [[ "$cmd" =~ $inline_re ]]; then
-      inline_user="${BASH_REMATCH[2]}"
-      if [ "$inline_user" = "$target" ] && [ -n "$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)" ]; then
-        exit 0
-      fi
-      echo "[pre-push-auth] Inline GH_TOKEN user ($inline_user) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
+      echo "[pre-push-auth] GH_TOKEN does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ...$each" >&2
       exit 2
     fi
 
     active=$(active_github_account)
     if [ "$active" != "$target" ]; then
-      echo "[pre-push-auth] Active gh account (${active:-none}) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
+      echo "[pre-push-auth] Active gh account (${active:-none}) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ...$each" >&2
       exit 2
     fi
     ;;

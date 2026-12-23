@@ -659,6 +659,44 @@ def test_pre_push_auth_status_offline_and_inline_token(tmp_path: Path) -> None:
     assert "switch" not in log_text
 
 
+def test_pre_push_auth_inline_token_wins_over_session_token(tmp_path: Path) -> None:
+    repo = init_git_repo(tmp_path / "work-repo", "https://github.com/my-work-org/app.git")
+    bin_dir = tmp_path / "bin"
+    make_gh_auth_shim(
+        bin_dir,
+        tmp_path / "gh.log",
+        "github.com\n"
+        "  ✓ Logged in to github.com account my-personal-account (keyring)\n"
+        "  - Active account: true\n",
+        {"my-work-account": "tok-work", "my-personal-account": "tok-personal"},
+    )
+    work = 'GH_TOKEN="$(gh auth token --user "my-work-account")" git push'
+    personal = 'GH_TOKEN="$(gh auth token --user "my-personal-account")" git push'
+
+    # Each case: session token, command, expected exit code.
+    cases = [
+        # The inline token decides, so a wrong session token does not matter.
+        ("tok-personal", f"{work} origin main", 0),
+        ("tok-personal", f"cd app && {work} -u origin main 2>&1 | tail -3", 0),
+        ("tok-personal", f"{work} origin a && {work} origin b", 0),
+        # A wrong inline token fails, also when the session token is correct.
+        ("tok-work", f"{personal} origin main", 2),
+        ("tok-work", f"{work} origin a && {personal} origin b", 2),
+        # A push without an inline token still gets the session check.
+        ("tok-personal", f"{work} origin a && git push origin b", 2),
+        ("tok-personal", f"git push origin a && {work} origin b", 2),
+        ("tok-work", f"{work} origin a && git push origin b", 0),
+    ]
+    for session_token, command, expected in cases:
+        res = run_hook(
+            "pre-push-auth.sh",
+            {"tool_input": {"command": command}, "cwd": str(repo)},
+            cwd=tmp_path,
+            env=base_env(bin_dir, GH_TOKEN=session_token),
+        )
+        assert res.returncode == expected, (session_token, command, res.stderr)
+
+
 def test_pre_push_auth_unknown_remote_and_missing_jq(tmp_path: Path) -> None:
     unknown_repo = init_git_repo(tmp_path / "unknown-repo", "https://github.com/other-org/app.git")
     res_unknown = run_hook(
