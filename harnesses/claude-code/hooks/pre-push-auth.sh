@@ -67,7 +67,7 @@ case "$cmd" in
       to="${BASH_REMATCH[3]}${BASH_REMATCH[4]}${BASH_REMATCH[5]}"
       before="${before#*"${BASH_REMATCH[0]}"}"
       case "$to" in
-        "~" | "~/"*) to="$HOME${to#\~}" ;;
+        [~] | [~]/*) to="$HOME${to#[~]}" ;;
         /* | [A-Za-z]:*) ;;
         *) to="$dir/$to" ;;
       esac
