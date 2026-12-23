@@ -57,7 +57,26 @@ active_github_account() {
 
 case "$cmd" in
   *"git push"*)
-    remote=$(git -C "$cwd" remote get-url origin 2>/dev/null)
+    # Follow one `cd DIR` at the start of the command, because then each push runs there.
+    # After any other folder change the folder is not certain, so check the cwd of the session.
+    nl=$'\n'
+    cd_re="^[[:space:]]*cd[[:space:]]+(\"([^\"\$\`]+)\"|'([^'\$\`]+)'|([^[:space:];&|()\"'\$\`]+))[[:space:]]*(&&|;|$nl)"
+    move_re='(^|[^[:alnum:]_./-])(cd|pushd|popd)([[:space:];&|)]|$)|[[:space:]](-C|--git-dir)[[:space:]=]'
+    dir="$cwd"
+    if [[ "$cmd" =~ $cd_re ]]; then
+      to="${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+      unquoted="${BASH_REMATCH[4]}"
+      after="${cmd#*"${BASH_REMATCH[0]}"}"
+      case "$to" in
+        [~] | [~]/*) [ -n "$unquoted" ] && to="$HOME${to#[~]}" ;;
+        /* | [A-Za-z]:*) ;;
+        *) to="$cwd/$to" ;;
+      esac
+      if ! [[ "$after" =~ $move_re ]] && git -C "$to" remote get-url origin >/dev/null 2>&1; then
+        dir="$to"
+      fi
+    fi
+    remote=$(git -C "$dir" remote get-url origin 2>/dev/null)
     case "$remote" in
       # EDIT ME: map remote owner substrings to gh account logins.
       *my-work-org*)      target="my-work-account" ;;
@@ -65,28 +84,44 @@ case "$cmd" in
       *)                  exit 0 ;;  # unknown remote, do not interfere
     esac
 
+    # An inline token decides the account of its own push, so check it before the session token.
+    # Remove each checked push. A push that is left has no inline token and needs the session check.
+    inline_re='(^|[[:space:];&|(])GH_TOKEN=["'"'"']?\$\(gh[[:space:]]+auth[[:space:]]+token[[:space:]]+--user[[:space:]=]+["'"'"']?([^"'"'"');&|[:space:]]+)["'"'"']?\)["'"'"']?([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)*[[:space:]]+git[[:space:]]+push'
+    push_re='git([[:space:]]+-[^[:space:]]+([[:space:]]+("[^"]*"|'"'"'[^'"'"']*'"'"'|[^-[:space:]][^[:space:]]*))?)*[[:space:]]+push'
+    target_token=$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)
+    fix="Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ... (checked the origin of $dir)"
+    if [ "$dir" = "$cwd" ] && [[ "$cmd" =~ $move_re ]]; then
+      fix="The command changes folders and this hook checked only $dir. Run the push on its own: cd DIR && GH_TOKEN=\"\$(gh auth token --user ACCOUNT)\" git push ..."
+    fi
+    rest="$cmd"
+    each=""
+    while [[ "$rest" =~ $inline_re ]]; do
+      inline_push="${BASH_REMATCH[0]}"
+      inline_user="${BASH_REMATCH[2]}"
+      if [ "$inline_user" != "$target" ]; then
+        echo "[pre-push-auth] Inline GH_TOKEN user ($inline_user) does not match $target. $fix" >&2
+        exit 2
+      fi
+      if [ -z "$target_token" ]; then
+        echo "[pre-push-auth] gh has no token for $target. Sign in with: gh auth login" >&2
+        exit 2
+      fi
+      rest="${rest/"$inline_push"/ }"
+      each=". Put the token before each git push. If the other git push is only text, run the push as its own command."
+    done
+    [[ "$rest" =~ $push_re ]] || exit 0
+
     if [ -n "${GH_TOKEN:-}" ]; then
-      target_token=$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)
       if [ -n "$target_token" ] && [ "$GH_TOKEN" = "$target_token" ]; then
         exit 0
       fi
-      echo "[pre-push-auth] GH_TOKEN does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
-      exit 2
-    fi
-
-    inline_re='(^|[[:space:];&|(])GH_TOKEN=["'"'"']?\$\(gh[[:space:]]+auth[[:space:]]+token[[:space:]]+--user[[:space:]=]+["'"'"']?([^"'"'"');&|[:space:]]+)["'"'"']?\)["'"'"']?([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)*[[:space:]]+git[[:space:]]+push'
-    if [[ "$cmd" =~ $inline_re ]]; then
-      inline_user="${BASH_REMATCH[2]}"
-      if [ "$inline_user" = "$target" ] && [ -n "$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)" ]; then
-        exit 0
-      fi
-      echo "[pre-push-auth] Inline GH_TOKEN user ($inline_user) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
+      echo "[pre-push-auth] GH_TOKEN does not match $target. $fix$each" >&2
       exit 2
     fi
 
     active=$(active_github_account)
     if [ "$active" != "$target" ]; then
-      echo "[pre-push-auth] Active gh account (${active:-none}) does not match $target. Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ..." >&2
+      echo "[pre-push-auth] Active gh account (${active:-none}) does not match $target. $fix$each" >&2
       exit 2
     fi
     ;;

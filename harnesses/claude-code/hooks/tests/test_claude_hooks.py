@@ -659,6 +659,97 @@ def test_pre_push_auth_status_offline_and_inline_token(tmp_path: Path) -> None:
     assert "switch" not in log_text
 
 
+def test_pre_push_auth_inline_token_wins_over_session_token(tmp_path: Path) -> None:
+    repo = init_git_repo(tmp_path / "work-repo", "https://github.com/my-work-org/app.git")
+    bin_dir = tmp_path / "bin"
+    make_gh_auth_shim(
+        bin_dir,
+        tmp_path / "gh.log",
+        "github.com\n"
+        "  ✓ Logged in to github.com account my-personal-account (keyring)\n"
+        "  - Active account: true\n",
+        {"my-work-account": "tok-work", "my-personal-account": "tok-personal"},
+    )
+    work = 'GH_TOKEN="$(gh auth token --user "my-work-account")" git push'
+    personal = 'GH_TOKEN="$(gh auth token --user "my-personal-account")" git push'
+
+    # Each case: session token, command, expected exit code.
+    cases = [
+        # The inline token decides, so a wrong session token does not matter.
+        ("tok-personal", f"{work} origin main", 0),
+        ("tok-personal", f"cd app && {work} -u origin main 2>&1 | tail -3", 0),
+        ("tok-personal", f"{work} origin a && {work} origin b", 0),
+        # A wrong inline token fails, also when the session token is correct.
+        ("tok-work", f"{personal} origin main", 2),
+        ("tok-work", f"{work} origin a && {personal} origin b", 2),
+        # A push without an inline token still gets the session check.
+        ("tok-personal", f"{work} origin a && git push origin b", 2),
+        ("tok-personal", f"git push origin a && {work} origin b", 2),
+        ("tok-work", f"{work} origin a && git push origin b", 0),
+        ("tok-personal", f"{work} origin a && git -C ../other push origin b", 2),
+        ("tok-personal", f'{work} origin a && git -C "../my repo" push origin b', 2),
+        ("tok-personal", f"{work} origin a && git  push origin b", 2),
+        ("tok-personal", f"{work} origin a && git stash push", 0),
+    ]
+    for session_token, command, expected in cases:
+        res = run_hook(
+            "pre-push-auth.sh",
+            {"tool_input": {"command": command}, "cwd": str(repo)},
+            cwd=tmp_path,
+            env=base_env(bin_dir, GH_TOKEN=session_token),
+        )
+        assert res.returncode == expected, (session_token, command, res.stderr)
+
+
+def test_pre_push_auth_follows_cd_before_the_push(tmp_path: Path) -> None:
+    work_repo = init_git_repo(tmp_path / "work-repo", "https://github.com/my-work-org/app.git")
+    personal_repo = init_git_repo(
+        tmp_path / "personal-repo", "https://github.com/my-personal-name/site.git"
+    )
+    (work_repo / "sub dir").mkdir()
+    (tmp_path / "plain").mkdir()
+    bin_dir = tmp_path / "bin"
+    make_gh_auth_shim(
+        bin_dir,
+        tmp_path / "gh.log",
+        "github.com\n"
+        "  ✓ Logged in to github.com account my-personal-account (keyring)\n"
+        "  - Active account: true\n",
+        {"my-work-account": "tok-work", "my-personal-account": "tok-personal"},
+    )
+    work = 'GH_TOKEN="$(gh auth token --user "my-work-account")" git push origin main'
+    personal = 'GH_TOKEN="$(gh auth token --user "my-personal-account")" git push origin main'
+
+    # Each case: cwd of the session, command, expected exit code. The session token is personal.
+    cases = [
+        (personal_repo, f"cd ../work-repo && {work}", 0),
+        (personal_repo, f"cd ../work-repo && {personal}", 2),
+        (personal_repo, "cd ../work-repo && git push origin main", 2),
+        (personal_repo, f'cd "{work_repo}/sub dir" && {work}', 0),
+        (personal_repo, f"cd '../work-repo' && git add . && {work}", 0),
+        (work_repo, "cd ../personal-repo && git push origin main", 0),
+        (work_repo, f"cd ../personal-repo && {work}", 2),
+        # The folder is not certain, so the hook checks the cwd. Each push here runs in the work repo.
+        (work_repo, "(cd ../personal-repo && git pull) && git push origin main", 2),
+        (work_repo, "cd ../personal-repo && git pull && cd - && git push origin main", 2),
+        (work_repo, 'cd ../personal-repo && git pull && cd "$WORK" && git push origin main', 2),
+        (work_repo, "cd ../personal-repo && git push && cd ../work-repo && git push", 2),
+        (work_repo, "cat > a.sh <<'E'\ncd ../personal-repo\nE\ngit push origin main", 2),
+        (work_repo, "cd ../personal-repo && git push && git -C ../work-repo push", 2),
+        (work_repo, 'cd "~/personal-repo"; git push origin main', 2),
+        (work_repo, 'cd "$UNKNOWN" && git push origin main', 2),
+        (work_repo, "cd ../plain && git push origin main", 2),
+    ]
+    for cwd, command, expected in cases:
+        res = run_hook(
+            "pre-push-auth.sh",
+            {"tool_input": {"command": command}, "cwd": str(cwd)},
+            cwd=tmp_path,
+            env=base_env(bin_dir, GH_TOKEN="tok-personal"),
+        )
+        assert res.returncode == expected, (str(cwd), command, res.stderr)
+
+
 def test_pre_push_auth_unknown_remote_and_missing_jq(tmp_path: Path) -> None:
     unknown_repo = init_git_repo(tmp_path / "unknown-repo", "https://github.com/other-org/app.git")
     res_unknown = run_hook(
