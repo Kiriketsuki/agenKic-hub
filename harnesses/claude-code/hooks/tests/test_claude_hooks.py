@@ -687,6 +687,7 @@ def test_pre_push_auth_inline_token_wins_over_session_token(tmp_path: Path) -> N
         ("tok-personal", f"git push origin a && {work} origin b", 2),
         ("tok-work", f"{work} origin a && git push origin b", 0),
         ("tok-personal", f"{work} origin a && git -C ../other push origin b", 2),
+        ("tok-personal", f'{work} origin a && git -C "../my repo" push origin b', 2),
         ("tok-personal", f"{work} origin a && git  push origin b", 2),
         ("tok-personal", f"{work} origin a && git stash push", 0),
     ]
@@ -734,6 +735,8 @@ def test_pre_push_auth_follows_cd_before_the_push(tmp_path: Path) -> None:
         (work_repo, 'cd ../personal-repo && git pull && cd "$WORK" && git push origin main', 2),
         (work_repo, "cd ../personal-repo && git push && cd ../work-repo && git push", 2),
         (work_repo, "cat > a.sh <<'E'\ncd ../personal-repo\nE\ngit push origin main", 2),
+        (work_repo, "cd ../personal-repo && git push && git -C ../work-repo push", 2),
+        (work_repo, 'cd "~/personal-repo"; git push origin main', 2),
         (work_repo, 'cd "$UNKNOWN" && git push origin main', 2),
         (work_repo, "cd ../plain && git push origin main", 2),
     ]

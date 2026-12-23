@@ -61,13 +61,14 @@ case "$cmd" in
     # After any other folder change the folder is not certain, so check the cwd of the session.
     nl=$'\n'
     cd_re="^[[:space:]]*cd[[:space:]]+(\"([^\"\$\`]+)\"|'([^'\$\`]+)'|([^[:space:];&|()\"'\$\`]+))[[:space:]]*(&&|;|$nl)"
-    move_re='(^|[^[:alnum:]_./-])(cd|pushd|popd)([[:space:];&|)]|$)'
+    move_re='(^|[^[:alnum:]_./-])(cd|pushd|popd)([[:space:];&|)]|$)|[[:space:]](-C|--git-dir)[[:space:]=]'
     dir="$cwd"
     if [[ "$cmd" =~ $cd_re ]]; then
       to="${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+      unquoted="${BASH_REMATCH[4]}"
       after="${cmd#*"${BASH_REMATCH[0]}"}"
       case "$to" in
-        [~] | [~]/*) to="$HOME${to#[~]}" ;;
+        [~] | [~]/*) [ -n "$unquoted" ] && to="$HOME${to#[~]}" ;;
         /* | [A-Za-z]:*) ;;
         *) to="$cwd/$to" ;;
       esac
@@ -86,7 +87,7 @@ case "$cmd" in
     # An inline token decides the account of its own push, so check it before the session token.
     # Remove each checked push. A push that is left has no inline token and needs the session check.
     inline_re='(^|[[:space:];&|(])GH_TOKEN=["'"'"']?\$\(gh[[:space:]]+auth[[:space:]]+token[[:space:]]+--user[[:space:]=]+["'"'"']?([^"'"'"');&|[:space:]]+)["'"'"']?\)["'"'"']?([[:space:]]+[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)*[[:space:]]+git[[:space:]]+push'
-    push_re='git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push'
+    push_re='git([[:space:]]+-[^[:space:]]+([[:space:]]+("[^"]*"|'"'"'[^'"'"']*'"'"'|[^-[:space:]][^[:space:]]*))?)*[[:space:]]+push'
     target_token=$(env -u GH_TOKEN gh auth token --user "$target" 2>/dev/null)
     fix="Run: GH_TOKEN=\"\$(gh auth token --user \"$target\")\" git push ... (checked the origin of $dir)"
     if [ "$dir" = "$cwd" ] && [[ "$cmd" =~ $move_re ]]; then
